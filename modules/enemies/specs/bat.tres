@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_napy0"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/bat.png" id="2_qaigc"]
+
+[resource]
+script = ExtResource("1_napy0")
+id = &"bat"
+display_name = "Bat"
+description = "Flutters straight through walls toward players. One fast ball pops it; a weak hit shoves it across the room."
+behavior = &"bat"
+mobility = 3
+sprite = ExtResource("2_qaigc")
+sprite_offset = Vector2(0, 0)
+animate_fps = 10.0
+color = Color(0.55, 0.72, 1, 1)
+body_size = Vector2(30, 24)
+body_radius = 16.0
+min_hit_speed = 380.0
+score = 35
+splat_ball_retain = 1.0
+move_speed = 100.0
+accel = 460.0
+nudge_scale = 1.15
+deflect_speed = 180.0
+deflect_retain = 0.6
+deflect_upward = 60.0
+fly_speed = 92.0
+fly_wobble = 36.0
+fly_wobble_speed = 3.4

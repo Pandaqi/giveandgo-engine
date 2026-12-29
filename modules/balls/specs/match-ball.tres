@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BallSpec" format=3]
+
+[ext_resource type="Script" path="res://modules/balls/ball-spec.gd" id="1_hlkal"]
+
+[resource]
+script = ExtResource("1_hlkal")
+description = "Balanced all-rounder. One strong hit splats most monsters; slow hits shove them."

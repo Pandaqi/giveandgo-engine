@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TileTheme" format=3]
+
+[ext_resource type="Texture2D" path="res://modules/arenas/themes/sky-citadel/atlas.png" id="1_x8cq6"]
+[ext_resource type="Texture2D" path="res://modules/arenas/themes/sky-citadel/background.png" id="2_tko6v"]
+[ext_resource type="Script" path="res://modules/arenas/themes/tile-theme.gd" id="3_1jstn"]
+
+[resource]
+script = ExtResource("3_1jstn")
+display_name = "Sky Citadel"
+atlas = ExtResource("1_x8cq6")
+background = ExtResource("2_tko6v")
+accent = Color(1, 0.86, 0.55, 1)

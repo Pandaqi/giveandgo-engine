@@ -1,0 +1,50 @@
+; Engine configuration file.
+; Template for a new game on the towerfall-like-games framework.
+; Copy it to the new project root as project.godot, then set config/name and
+; config/description for your game. Keep the physics, warning and display
+; sections: the framework's physics guarantees, tests and UI assume them.
+;
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Towerfall-like Game"
+config/description="A local multiplayer game built on the towerfall-like-games framework."
+run/main_scene="res://modules/lobby/main-menu.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://core/art/icon.svg"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+gdscript/warnings/inference_on_variant=1
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[layer_names]
+
+2d_physics/layer_1="world"
+2d_physics/layer_2="ball"
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/physics_interpolation=true
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.05, 0.06, 0.12, 1)

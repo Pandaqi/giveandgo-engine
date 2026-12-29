@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_8f1yy"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/slime.png" id="2_n0a3f"]
+
+[resource]
+script = ExtResource("1_8f1yy")
+description = "Hops back and forth in one direction and turns at walls. It hops after a nearby player it can see. A fast ball splats it; a weak or slow ball shoves it instead — push it into spikes or into its neighbours."
+sprite = ExtResource("2_n0a3f")
+sprite_offset = Vector2(0, -1)
+color = Color(0.72, 0.5, 0.96, 1)
+min_hit_speed = 420.0
+move_speed = 100.0
+accel = 800.0
+gravity = 1450.0
+max_fall_speed = 860.0
+hop_velocity = -380.0
+aggro_range = 150.0
+deflect_speed = 190.0

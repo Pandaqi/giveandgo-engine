@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_x0qj8"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/shellback.png" id="2_rwm26"]
+
+[resource]
+script = ExtResource("1_x0qj8")
+id = &"shellback"
+display_name = "Shellback"
+description = "A slow armoured crawler. Patrols its platform, turns at walls and ledges, and turns toward a nearby player it can see. Fast balls chip its shell; a Heavy Ball deals double damage. Its armour shrugs off most shoves."
+behavior = &"shellback"
+mobility = 2
+sprite = ExtResource("2_rwm26")
+animate_fps = 5.0
+color = Color(0.9, 0.72, 0.5, 1)
+body_size = Vector2(40, 30)
+body_radius = 22.0
+max_health = 3
+min_hit_speed = 300.0
+score = 60
+splat_ball_retain = 0.8
+move_speed = 70.0
+accel = 560.0
+gravity = 1450.0
+aggro_range = 130.0
+aggro_height = 56.0
+nudge_scale = 0.45
+deflect_speed = 240.0
+deflect_retain = 0.4
+deflect_upward = 80.0

@@ -1,0 +1,467 @@
+[gd_resource type="Resource" script_class="InputCatalog" format=3]
+
+[ext_resource type="Script" path="res://core/input/schemes/gamepad-layout.gd" id="1_vkwvf"]
+[ext_resource type="Script" path="res://core/input/schemes/key-binding.gd" id="2_f3eg2"]
+[ext_resource type="Script" path="res://core/input/schemes/mouse-binding.gd" id="3_kliw3"]
+[ext_resource type="Script" path="res://core/input/schemes/input-scheme.gd" id="4_fs5gl"]
+[ext_resource type="Script" path="res://core/input/schemes/input-catalog.gd" id="5_p5vuu"]
+
+[sub_resource type="Resource" id="Resource_eqsj5"]
+script = ExtResource("1_vkwvf")
+
+[sub_resource type="Resource" id="Resource_qshtw"]
+resource_name = "Gamepad 2"
+script = ExtResource("4_fs5gl")
+id = &"gamepad"
+label = "Gamepad"
+hint = "L-stick move · R-stick aim · A jump · RB dash/throw"
+device_kind = 2
+gamepad_layout = SubResource("Resource_eqsj5")
+
+[sub_resource type="Resource" id="Resource_wdb3r"]
+script = ExtResource("1_vkwvf")
+
+[sub_resource type="Resource" id="Resource_1rp04"]
+resource_name = "Gamepad 3"
+script = ExtResource("4_fs5gl")
+id = &"gamepad-3"
+label = "Gamepad"
+hint = "L-stick move · R-stick aim · A jump · RB dash · Y throw/grab"
+device_kind = 2
+button_setup = 3
+gamepad_layout = SubResource("Resource_wdb3r")
+
+[sub_resource type="Resource" id="Resource_uawex"]
+script = ExtResource("1_vkwvf")
+
+[sub_resource type="Resource" id="Resource_ek8db"]
+resource_name = "Gamepad 4"
+script = ExtResource("4_fs5gl")
+id = &"gamepad-4"
+label = "Gamepad"
+hint = "L-stick move · R-stick aim · A jump · RB dash · X grab · Y throw"
+device_kind = 2
+button_setup = 4
+gamepad_layout = SubResource("Resource_uawex")
+
+[sub_resource type="Resource" id="Resource_67q3x"]
+script = ExtResource("2_f3eg2")
+
+[sub_resource type="Resource" id="Resource_8r1vy"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 68
+
+[sub_resource type="Resource" id="Resource_ihgvn"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 87
+
+[sub_resource type="Resource" id="Resource_mdcm3"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 83
+
+[sub_resource type="Resource" id="Resource_b47a3"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 32
+
+[sub_resource type="Resource" id="Resource_ui7de"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 76
+
+[sub_resource type="Resource" id="Resource_6pd6s"]
+resource_name = "Keyboard Left 2"
+script = ExtResource("4_fs5gl")
+id = &"kb-left"
+label = "Keyboard Left"
+hint = "A/D move · W/S aim · Space jump · L dash/throw"
+family = &"kb-left"
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_67q3x"), SubResource("Resource_8r1vy"), SubResource("Resource_ihgvn"), SubResource("Resource_mdcm3"), SubResource("Resource_b47a3"), SubResource("Resource_ui7de")])
+
+[sub_resource type="Resource" id="Resource_uvem0"]
+script = ExtResource("2_f3eg2")
+
+[sub_resource type="Resource" id="Resource_y4p50"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 68
+
+[sub_resource type="Resource" id="Resource_ka1vw"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 87
+
+[sub_resource type="Resource" id="Resource_db5ej"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 83
+
+[sub_resource type="Resource" id="Resource_74agv"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 32
+
+[sub_resource type="Resource" id="Resource_h08gs"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 76
+
+[sub_resource type="Resource" id="Resource_lgiqc"]
+script = ExtResource("2_f3eg2")
+action = 6
+key = 75
+
+[sub_resource type="Resource" id="Resource_ar18p"]
+resource_name = "Keyboard Left 3"
+script = ExtResource("4_fs5gl")
+id = &"kb-left-3"
+label = "Keyboard Left"
+hint = "A/D move · W/S aim · Space jump · L dash · K throw/grab"
+family = &"kb-left"
+button_setup = 3
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_uvem0"), SubResource("Resource_y4p50"), SubResource("Resource_ka1vw"), SubResource("Resource_db5ej"), SubResource("Resource_74agv"), SubResource("Resource_h08gs"), SubResource("Resource_lgiqc")])
+
+[sub_resource type="Resource" id="Resource_q6xkr"]
+script = ExtResource("2_f3eg2")
+
+[sub_resource type="Resource" id="Resource_hhqee"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 68
+
+[sub_resource type="Resource" id="Resource_58p0x"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 87
+
+[sub_resource type="Resource" id="Resource_emajc"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 83
+
+[sub_resource type="Resource" id="Resource_swnyy"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 32
+
+[sub_resource type="Resource" id="Resource_yc0es"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 76
+
+[sub_resource type="Resource" id="Resource_d1icx"]
+script = ExtResource("2_f3eg2")
+action = 6
+key = 75
+
+[sub_resource type="Resource" id="Resource_d4daq"]
+script = ExtResource("2_f3eg2")
+action = 7
+key = 74
+
+[sub_resource type="Resource" id="Resource_xrwmm"]
+resource_name = "Keyboard Left 4"
+script = ExtResource("4_fs5gl")
+id = &"kb-left-4"
+label = "Keyboard Left"
+hint = "A/D move · W/S aim · Space jump · L dash · J grab · K throw"
+family = &"kb-left"
+button_setup = 4
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_q6xkr"), SubResource("Resource_hhqee"), SubResource("Resource_58p0x"), SubResource("Resource_emajc"), SubResource("Resource_swnyy"), SubResource("Resource_yc0es"), SubResource("Resource_d1icx"), SubResource("Resource_d4daq")])
+
+[sub_resource type="Resource" id="Resource_rvll5"]
+script = ExtResource("2_f3eg2")
+key = 4194319
+
+[sub_resource type="Resource" id="Resource_peo8y"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 4194321
+
+[sub_resource type="Resource" id="Resource_dl731"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 4194320
+
+[sub_resource type="Resource" id="Resource_fa3vs"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 4194322
+
+[sub_resource type="Resource" id="Resource_myhxc"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 4194325
+
+[sub_resource type="Resource" id="Resource_78lfw"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 46
+
+[sub_resource type="Resource" id="Resource_f47ch"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 47
+
+[sub_resource type="Resource" id="Resource_k6fcv"]
+resource_name = "Keyboard Right 2"
+script = ExtResource("4_fs5gl")
+id = &"kb-right"
+label = "Keyboard Right"
+hint = "Arrows move/aim · R-Shift jump · . or / dash/throw"
+family = &"kb-right"
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_rvll5"), SubResource("Resource_peo8y"), SubResource("Resource_dl731"), SubResource("Resource_fa3vs"), SubResource("Resource_myhxc"), SubResource("Resource_78lfw"), SubResource("Resource_f47ch")])
+
+[sub_resource type="Resource" id="Resource_5cu7w"]
+script = ExtResource("2_f3eg2")
+key = 4194319
+
+[sub_resource type="Resource" id="Resource_uokpo"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 4194321
+
+[sub_resource type="Resource" id="Resource_skp00"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 4194320
+
+[sub_resource type="Resource" id="Resource_nsmtx"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 4194322
+
+[sub_resource type="Resource" id="Resource_ify27"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 4194325
+
+[sub_resource type="Resource" id="Resource_wdmfl"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 47
+
+[sub_resource type="Resource" id="Resource_s5opu"]
+script = ExtResource("2_f3eg2")
+action = 6
+key = 44
+
+[sub_resource type="Resource" id="Resource_6o5vx"]
+resource_name = "Keyboard Right 3"
+script = ExtResource("4_fs5gl")
+id = &"kb-right-3"
+label = "Keyboard Right"
+hint = "Arrows move/aim · R-Shift jump · / dash · , throw/grab"
+family = &"kb-right"
+button_setup = 3
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_5cu7w"), SubResource("Resource_uokpo"), SubResource("Resource_skp00"), SubResource("Resource_nsmtx"), SubResource("Resource_ify27"), SubResource("Resource_wdmfl"), SubResource("Resource_s5opu")])
+
+[sub_resource type="Resource" id="Resource_kf460"]
+script = ExtResource("2_f3eg2")
+key = 4194319
+
+[sub_resource type="Resource" id="Resource_1uphl"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 4194321
+
+[sub_resource type="Resource" id="Resource_r54st"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 4194320
+
+[sub_resource type="Resource" id="Resource_s1bdq"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 4194322
+
+[sub_resource type="Resource" id="Resource_qkrg1"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 4194325
+
+[sub_resource type="Resource" id="Resource_qtykm"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 47
+
+[sub_resource type="Resource" id="Resource_3fg61"]
+script = ExtResource("2_f3eg2")
+action = 6
+key = 44
+
+[sub_resource type="Resource" id="Resource_lgqr4"]
+script = ExtResource("2_f3eg2")
+action = 7
+key = 46
+
+[sub_resource type="Resource" id="Resource_am0pf"]
+resource_name = "Keyboard Right 4"
+script = ExtResource("4_fs5gl")
+id = &"kb-right-4"
+label = "Keyboard Right"
+hint = "Arrows move/aim · R-Shift jump · / dash · . grab · , throw"
+family = &"kb-right"
+button_setup = 4
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_kf460"), SubResource("Resource_1uphl"), SubResource("Resource_r54st"), SubResource("Resource_s1bdq"), SubResource("Resource_qkrg1"), SubResource("Resource_qtykm"), SubResource("Resource_3fg61"), SubResource("Resource_lgqr4")])
+
+[sub_resource type="Resource" id="Resource_0xhvd"]
+script = ExtResource("2_f3eg2")
+
+[sub_resource type="Resource" id="Resource_r8kwh"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 68
+
+[sub_resource type="Resource" id="Resource_84ajl"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 87
+
+[sub_resource type="Resource" id="Resource_euw5d"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 83
+
+[sub_resource type="Resource" id="Resource_5sesr"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 32
+
+[sub_resource type="Resource" id="Resource_6ssos"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 4194325
+
+[sub_resource type="Resource" id="Resource_mwa1k"]
+script = ExtResource("3_kliw3")
+
+[sub_resource type="Resource" id="Resource_qc7jg"]
+resource_name = "Keyboard + Mouse 2"
+script = ExtResource("4_fs5gl")
+id = &"kb-mouse"
+label = "Keyboard + Mouse"
+hint = "WASD move · mouse aim · Space jump · LMB/Shift dash/throw"
+family = &"kb-left"
+device_kind = 1
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_0xhvd"), SubResource("Resource_r8kwh"), SubResource("Resource_84ajl"), SubResource("Resource_euw5d"), SubResource("Resource_5sesr"), SubResource("Resource_6ssos")])
+mouse_bindings = Array[ExtResource("3_kliw3")]([SubResource("Resource_mwa1k")])
+join_uses_pointer_only = true
+
+[sub_resource type="Resource" id="Resource_f8ojd"]
+script = ExtResource("2_f3eg2")
+
+[sub_resource type="Resource" id="Resource_svgmd"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 68
+
+[sub_resource type="Resource" id="Resource_ai5wr"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 87
+
+[sub_resource type="Resource" id="Resource_4a6c3"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 83
+
+[sub_resource type="Resource" id="Resource_ni2gq"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 32
+
+[sub_resource type="Resource" id="Resource_0j51r"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 4194325
+
+[sub_resource type="Resource" id="Resource_qlkpt"]
+script = ExtResource("3_kliw3")
+
+[sub_resource type="Resource" id="Resource_fstbh"]
+script = ExtResource("3_kliw3")
+action = 6
+button = 2
+
+[sub_resource type="Resource" id="Resource_ebcp2"]
+resource_name = "Keyboard + Mouse 3"
+script = ExtResource("4_fs5gl")
+id = &"kb-mouse-3"
+label = "Keyboard + Mouse"
+hint = "WASD move · mouse aim · Space jump · LMB/Shift dash · RMB throw/grab"
+family = &"kb-left"
+device_kind = 1
+button_setup = 3
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_f8ojd"), SubResource("Resource_svgmd"), SubResource("Resource_ai5wr"), SubResource("Resource_4a6c3"), SubResource("Resource_ni2gq"), SubResource("Resource_0j51r")])
+mouse_bindings = Array[ExtResource("3_kliw3")]([SubResource("Resource_qlkpt"), SubResource("Resource_fstbh")])
+join_uses_pointer_only = true
+
+[sub_resource type="Resource" id="Resource_sh6qt"]
+script = ExtResource("2_f3eg2")
+
+[sub_resource type="Resource" id="Resource_o06g3"]
+script = ExtResource("2_f3eg2")
+action = 1
+key = 68
+
+[sub_resource type="Resource" id="Resource_p7qq3"]
+script = ExtResource("2_f3eg2")
+action = 2
+key = 87
+
+[sub_resource type="Resource" id="Resource_t3af3"]
+script = ExtResource("2_f3eg2")
+action = 3
+key = 83
+
+[sub_resource type="Resource" id="Resource_17nr8"]
+script = ExtResource("2_f3eg2")
+action = 4
+key = 32
+
+[sub_resource type="Resource" id="Resource_4tlyf"]
+script = ExtResource("2_f3eg2")
+action = 5
+key = 4194325
+
+[sub_resource type="Resource" id="Resource_4vlev"]
+script = ExtResource("2_f3eg2")
+action = 6
+key = 69
+
+[sub_resource type="Resource" id="Resource_48rs3"]
+script = ExtResource("3_kliw3")
+
+[sub_resource type="Resource" id="Resource_q7rjf"]
+script = ExtResource("3_kliw3")
+action = 6
+button = 2
+
+[sub_resource type="Resource" id="Resource_k4vv8"]
+script = ExtResource("3_kliw3")
+action = 7
+button = 2
+
+[sub_resource type="Resource" id="Resource_iyr4j"]
+resource_name = "Keyboard + Mouse 4"
+script = ExtResource("4_fs5gl")
+id = &"kb-mouse-4"
+label = "Keyboard + Mouse"
+hint = "WASD move · mouse aim · Space jump · LMB/Shift dash · RMB grab · E throw"
+family = &"kb-left"
+device_kind = 1
+button_setup = 4
+key_bindings = Array[ExtResource("2_f3eg2")]([SubResource("Resource_sh6qt"), SubResource("Resource_o06g3"), SubResource("Resource_p7qq3"), SubResource("Resource_t3af3"), SubResource("Resource_17nr8"), SubResource("Resource_4tlyf"), SubResource("Resource_4vlev")])
+mouse_bindings = Array[ExtResource("3_kliw3")]([SubResource("Resource_48rs3"), SubResource("Resource_q7rjf"), SubResource("Resource_k4vv8")])
+join_uses_pointer_only = true
+
+[resource]
+resource_name = "Input Catalog"
+script = ExtResource("5_p5vuu")
+schemes = Array[ExtResource("4_fs5gl")]([SubResource("Resource_6pd6s"), SubResource("Resource_ar18p"), SubResource("Resource_xrwmm"), SubResource("Resource_k6fcv"), SubResource("Resource_6o5vx"), SubResource("Resource_am0pf"), SubResource("Resource_qc7jg"), SubResource("Resource_ebcp2"), SubResource("Resource_iyr4j")])
+gamepad_template = SubResource("Resource_qshtw")
+gamepad_templates = Array[ExtResource("4_fs5gl")]([SubResource("Resource_qshtw"), SubResource("Resource_1rp04"), SubResource("Resource_ek8db")])

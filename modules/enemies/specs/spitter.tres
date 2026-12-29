@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_tunfl"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/spitter.png" id="2_rl68w"]
+
+[resource]
+script = ExtResource("1_tunfl")
+id = &"spitter"
+display_name = "Spitter"
+description = "Rooted in place, it lobs slow orbs at the nearest player. One fast ball hit is enough; weak hits knock it about without uprooting it."
+behavior = &"spitter"
+mobility = 4
+sprite = ExtResource("2_rl68w")
+sprite_offset = Vector2(0, -3)
+animate_fps = 6.0
+color = Color(0.62, 0.92, 0.48, 1)
+body_size = Vector2(32, 36)
+body_radius = 19.0
+min_hit_speed = 420.0
+score = 45
+splat_ball_retain = 1.0
+move_speed = 0.0
+accel = 900.0
+gravity = 1450.0
+deflect_speed = 200.0
+deflect_retain = 0.5
+deflect_upward = 70.0
+shot_interval = 2.8
+shot_speed = 210.0

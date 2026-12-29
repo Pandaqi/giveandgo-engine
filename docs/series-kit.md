@@ -1,0 +1,147 @@
+# Series kit: re-using the framework for the next game
+
+Kickback! is meant to be the first game of a series (food delivery, boomerang,
+other couch co-op twists on the same world). This page records the audit of
+how reusable the framework actually is, what was improved to make a new game
+cheap, and the exact steps for building the next one.
+
+## Audit: what a new game can reuse as-is
+
+| Need | Where it lives | Reuse |
+| --- | --- | --- |
+| Tile arena, wrapping gaps, carving + mirroring, arena gate rules | `modules/arenas/` (`ArenaSpec`, `ArenaRules`, `MapBuilder`), `tools/authoring/arena-gates.gd` | as-is; add a campaign arena entry in `arena-campaign.gd` (or build one in `author-arenas.gd`) |
+| Actors, ball physics, body kicks, swept contacts, catch, 360° aim/throw, stomp, respawn | `modules/players/`, `modules/balls/`, `modules/stage/` | as-is |
+| Enemies + behaviours (slime, bat, shellback, spitter) | `modules/enemies/` | as-is; add a behaviour script + `EnemySpec` for new foes |
+| Gates/boons (speed, ward, extra ball) | `modules/goals/` | as-is; add a `GoalSpec` + small rule hook for new boons |
+| Shared stage, feedback, camera, hit-stop, audio, input hub, debug | `modules/stage/game-stage.gd`, `core/{input,fx,audio,tuning}/` | as-is |
+| Mode shell: pause menu, join cards, results panel, debug/tuning chrome | `core/ui/{pause-menu,join-cards,results-panel}.gd`, `modules/stage/game-chrome.gd` | as-is |
+| Main menu, one shared login screen, session hand-off, versus template | `modules/lobby/` (`MainMenu`, `LoginScreen`, `LobbySession`, `VersusRules`) | as-is; add an entry in `MainMenu.ENTRIES` and reuse the login + `LobbySession` for a new play mode |
+| Screen + HUD look (panels, cards, plates, ribbons, bubbles, buttons, keycaps, icons, fonts) | `core/ui/ui-kit.gd`, `core/ui/ui-theme.gd`, `core/ui/art/` | as-is; restyle only the new mode's HUD |
+| Series motif: pop burst, checker bands, stickers, halftone, scene fades, checker bouncy pads | `core/ui/pop-style.gd`, `tools/art/uikit.py`, `tools/art/arenas.py` | as-is for every game in the series; call `PopStyle` from each new screen |
+| Tuning sections, presets, live panel | `core/tuning/` | as-is; a mode adds its numbers via `TuningProfile.extra_sections` |
+| Ball types and ball behaviour | `modules/balls/ball-spec.gd`, `behaviors/` | data + registry: a new flight rule is one `BallBehavior` script |
+| Flow / skill meter | `core/math/flow-meter.gd`, `modules/campaign/flow/flow-rules.gd` | meter as-is; copy the rules table for new skill events |
+| World map, levels, modes, unlocks, links to side modes | `modules/campaign/` (`CampaignSpec`, `LevelSpec`, `ModeSpec`, `ModeLink`) | as-is; any mode built on `StageLayout` works as a `LevelSpec` |
+| Test kit + runner | `core/testing/test-kit.gd`, `tools/run-tests.gd` | as-is |
+
+## What was improved in this pass
+
+- **Mode links are data.** `ModeLink` (`modules/campaign/specs/mode-link.gd`,
+  `title` + `scene_path`) lives in `CampaignSpec.links`. `WorldMap` no longer
+  knows arcade or lab; it emits `link_requested(scene_path)` and the director
+  loads the guarded scene. A new side mode is one link entry in
+  `author-campaign.gd`, no world-map or director code.
+- **Ball behaviours are a registry.** `BallSpec.behavior` selects a
+  `BallBehavior` via `BallBehaviors.create` (`standard`, `boomerang`).
+  The boomerang is the reference implementation: throws fly for
+  `return_delay`, then home back to the thrower with `return_accel`, pass
+  through the owner's body, and can be caught or re-kicked. A new ball type is
+  a `BallSpec` in `author-specs.gd`; a new flight rule is one script added to
+  the match in `ball-behaviors.gd`.
+- **Modes can ship tunables without touching core.** `TuningProfile.extra_sections`
+  appends any `Resource` sections after the seven built-ins; `get_sections()`
+  feeds the tuning panel and the preset store automatically, and
+  `ensure_valid()` drops nulls. A mode builds its section resource, appends
+  it to the profile, done.
+- **Reusable charge meter.** `FlowMeter` (`core/math/flow-meter.gd`) is pure
+  rules: `add(amount)` carries overflow, `fraction()`, `surges`, `reset()`.
+  The campaign's FLOW meter is `FlowMeter` + `FlowRules` + `FlowRun`.
+- **Debug text is opt-in per mode.** `GameChrome.debug_visible()` gates debug
+  text in campaign, arcade and lab; a new mode gets the same guard for free.
+- **Reused input buffers.** `GameStage.poll_inputs()` fills one reusable
+  `_aim_origins` dictionary per poll instead of allocating a fresh one every
+  tick, and `UiKit` styles are cached so shared UI costs nothing per screen.
+- **One UI kit, fewer boxes.** Every screen builds from `UiKit` styles
+  (nine-patch panel/card/plate/ribbon/bubble/buttons/keycaps, tinted icons,
+  `heading`, `caption`) on the pixel theme. Information sits directly on the
+  screen with an outline or shadow wherever it can; boxes are kept for things
+  that really group (cards, modal boards, popups). New modes should use the
+  same vocabulary instead of styling controls by hand.
+
+## Audit: what still costs work for a new game
+
+- **Module allow-list is explicit.** A new mode folder must be added to
+  `ALLOWED` in `tools/lint-structure.py` (plus `NAV_PATHS` if other modes
+  link to it). That is deliberate: the dependency law is reviewed.
+- **A mode still brings its own director.** `TargetRushDirector`, `Lab` and
+  `CampaignDirector` each own their mode's state machine, HUD and rules.
+  The shared parts are the stage, actors, data resources and chrome, not the
+  game loop itself.
+- **Results text is campaign-shaped.** `RunReport` builds the campaign lines;
+  another mode with a scoring run can call `ResultsPanel` directly (arcade
+  already does) or pass `extras` lines like campaign does.
+- **Art generators are per theme.** New arena themes are new painters under
+  `tools/art/` using `arenas.py` helpers; sprites are tinted shared greyscale
+  sheets, so recolouring is free but new silhouettes are generator work.
+- **Navigation is by guarded scene paths** (`ResourceLoader.exists`), not a
+  scene registry. Links are data, but other modes still name each other's
+  `res://modules/<mode>/<scene>.tscn` path strings inside `NAV_PATHS`.
+
+## Recipe: the next game (worked example: "Rush Order", food delivery)
+
+Goal: a new couch co-op mode on the same stage where players carry dishes to
+tables. Estimated change set:
+
+1. **Module skeleton.** Copy `modules/arcade/` to `modules/delivery/`. Keep
+   the root scene pattern: a director script + `GameChrome` + `GameStage` +
+   a HUD root. Rename classes (`DeliveryDirector`, `DeliveryHud`, ...).
+   Add a `&"delivery"` entry to `MainMenu.ENTRIES` and `LoginScreen.MODES`
+   so the shared menu and login screen launch it.
+2. **Register the module.** Add `"delivery": {"stage", "arenas", "players", "balls", "enemies", "goals", "lobby"}`
+   to `ALLOWED`, add `"delivery"` to the `NAV_PATHS` sets of the modes
+   that link to it (`campaign`, `arcade`, `lab`), and add its scene path to
+   the lobby's `NAV_PATHS` (`main-menu.gd` / `login-screen.gd`).
+3. **Data first.** Add any new resources (e.g. `DishSpec`) as `@export`
+   scripts in `modules/delivery/specs/`, and author them in
+   `tools/authoring/author-delivery.gd` (register it in
+   `author-resources.gd`).
+4. **Tunables.** If the mode has numbers, make `DeliveryTune extends Resource`,
+   append it to the shipped profile's `extra_sections` in
+   `tools/authoring/author-tuning.gd`; the tuning panel and presets pick it up
+   with no further code.
+5. **Arena.** Add the layout to `arena-campaign.gd` (campaign: 1–3 wrap gaps
+   per axis, pad headroom, spike placement, strict monster probe and grown
+   1–2 gates from `arena-gates.gd`) or build it in `author-arenas.gd`
+   (side-mode arenas can stay walled like arcade). Draft with
+   `tools/dev/arena-draft.gd` before authoring. It is a `StageLayout`
+   resource, so the same arena works in the lab too.
+6. **Link it.** The mode is picked on the main menu through the shared login
+   (`LobbySession`). To also list it in the world map's top-right link row,
+   add a `ModeLink` (`title = "RUSH ORDER"`, `scene_path = "res://modules/delivery/delivery.tscn"`)
+   to `CampaignSpec.links` in `author-campaign.gd`; the director navigates
+   through the guarded loader.
+7. **Boons/balls.** Reuse the goal gates as they are, or add a `GoalSpec` +
+   a small `StageContacts.on_goal_triggered` branch. For a boomerang-style
+   item, set `BallSpec.behavior = &"boomerang"`; for a new flight rule, add
+   one `BallBehavior` script and a `match` arm in `BallBehaviors.create`.
+8. **HUD and screens.** Build the HUD from `UiKit` (`heading`, `caption`,
+   `style_bar`, `keycap_style`, `ribbon_style`) with unboxed elements;
+   `JoinCards`, `PauseMenu`, `ResultsPanel` and `GameChrome` already work.
+9. **Skill rewards.** If the mode wants a flow meter, reuse `FlowMeter` and
+   copy `FlowRules`/`FlowRun` with the mode's own skill events and rewards
+   (extra time, shield, revive, bonus delivery).
+10. **Tests.** Add `modules/delivery/tests/test_delivery.gd` with `TestKit`;
+    `tools/run-tests.gd` discovers it automatically. Run
+    `bash tools/check.sh full`.
+
+Steps 1–2 and 6 are bookkeeping; 3–5 are data/authoring; only 1, 3 and 8
+contain real new code. A boomerang round is cheaper still: the ball behaviour
+already ships, so it is a mode folder + link entry + arena.
+
+## Checklist for anything added to the kit
+
+- Numbers in a tune section or spec resource, never hard-coded in a rule
+  script; add a live-tunable section through `extra_sections` if it belongs
+  to a mode.
+- No new cross-module class references; share through `core/` or `stage/`
+  (or put the shared piece in `stage/` or `core/` if two modes need it).
+- Keep files under 500 lines and folders under 10 entries; put helpers in
+  their own small scripts.
+- Use `UiKit` styles; do not hand-roll `StyleBoxFlat` colours in a screen.
+  Reuse the Pop Ticket motif through `PopStyle` (burst, checker strips,
+  sticker, `pop_in`, `change_scene`) so every screen of every game stays
+  recognisable.
+- Play modes go through the shared `MainMenu` and `LoginScreen`; never add a
+  second login or lobby screen inside a mode.
+- New navigation edge: add the scene path to `NAV_PATHS` and guard the load
+  with `ResourceLoader.exists`.

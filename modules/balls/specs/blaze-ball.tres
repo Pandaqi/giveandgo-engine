@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BallSpec" format=3]
+
+[ext_resource type="Script" path="res://modules/balls/ball-spec.gd" id="1_w8uaq"]
+
+[resource]
+script = ExtResource("1_w8uaq")
+id = &"blaze-ball"
+display_name = "Blaze Ball"
+description = "Small, fast and springy. Kicks like a rocket and loves bouncy pads; its light frame shoves less."
+color = Color(1, 0.45, 0.3, 1)
+trail_color = Color(1, 0.56, 0.2, 0.9)
+radius_scale = 0.8
+speed_scale = 1.18
+gravity_scale = 0.8
+restitution_add = 0.1
+kick_scale = 1.16
+nudge_multiplier = 0.85

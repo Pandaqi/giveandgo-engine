@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ArenaSpec" format=3]
+
+[ext_resource type="Script" path="res://modules/arenas/arena-spec.gd" id="1_10tiy"]
+[ext_resource type="Resource" path="res://modules/arenas/themes/ember-keep/theme.tres" id="2_0lxip"]
+
+[resource]
+script = ExtResource("1_10tiy")
+display_name = "Duel Court"
+theme = ExtResource("2_0lxip")
+columns = 32
+rows = 18
+mirrored = true
+solid_rows = PackedStringArray("############..#..#..############", "#..............................#", "#..............................#", "#..............................#", "#.....#####..........#####.....#", "#..............................#", "#............######............#", "####........................####", "#..............................#", "#........#####....#####........#", "................................", "................................", "#...#####..............#####...#", "................................", "................................", "##########BB..#..#..BB##########", "############..#..#..############", "############..#..#..############")
+player_spawns = Array[Vector2]([Vector2(144, 464), Vector2(880, 464), Vector2(304, 464), Vector2(720, 464), Vector2(176, 368), Vector2(848, 368), Vector2(336, 272), Vector2(688, 272)])
+ball_spawns = Array[Vector2]([Vector2(240, 464), Vector2(784, 464)])
+column_map = PackedInt32Array()
+row_map = PackedInt32Array()

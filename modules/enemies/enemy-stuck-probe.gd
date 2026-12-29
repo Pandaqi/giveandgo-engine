@@ -1,0 +1,217 @@
+class_name EnemyStuckProbe
+extends RefCounted
+## Objective "monsters never get stuck" check. It places each monster type
+## on many legal spawn cells of an arena and runs the real Enemy physics
+## headless for a few simulated seconds. Each monster category has its own
+## success rule:
+## - FALLER (slime): must wrap vertically. Every legal spawn cell is tested
+##   in both walking directions, with no chasing of the fake player and no
+##   alternative travel rule. A slime that never falls through a floor gap
+##   and comes back in at the top is stuck in a pocket: the arena fails and
+##   needs a better layout. A FALLER also needs an arena with a vertical wrap;
+## - FLOATER (bat-like drifters, the roamer class): must move and visit
+##   varied cells;
+## - PATROLLER (shellback): must walk and visit several cells;
+## - TARGETER (bat): fake targets are placed at random open-air cells and the
+##   monster must reach at least two of them;
+## - ROOTED (spitter): skipped.
+
+const DT := 1.0 / 60.0
+const DEFAULT_SECONDS := 12.0
+## Enemy specs that can appear in a wrapping arena (campaign and lab): the
+## slime (FALLER) and the bat (TARGETER); the rooted spitter is skipped.
+const ARENA_ENEMIES: Array[String] = ["res://modules/enemies/specs/slime.tres", "res://modules/enemies/specs/bat.tres"]
+## Fallers (slimes) must find a vertical wrap, which can take a few detours.
+const FALLER_SECONDS := 20.0
+## Targeters (bats) must reach two fake targets. In a grown arena the targets
+## can lie several diagonals apart, so the probe gives them time to fly
+## TARGETER_DIAGONAL_LEGS arena diagonals plus a fixed margin.
+const TARGETER_DIAGONAL_LEGS := 2.5
+const TARGETER_MARGIN_SECONDS := 4.0
+const DEFAULT_SPAWN_COUNT := 8
+const TARGETS_TO_REACH := 2
+const TARGET_REACH_RADII := 0.85
+
+
+## Arena gate for every wrapping arena that hosts monsters (campaign and
+## lab authoring): probes each ARENA_ENEMIES spec on this grid.
+static func arena_problems(grid: ArenaGrid) -> PackedStringArray:
+	var failures := PackedStringArray()
+	for path in ARENA_ENEMIES:
+		var spec: EnemySpec = load(path) as EnemySpec
+		if spec == null:
+			failures.append("missing enemy spec for the never-stuck probe: %s" % path)
+			continue
+		failures.append_array(problems(spec, grid))
+	return failures
+
+
+## Returns human-readable problems (empty = the monster never gets stuck on
+## this arena). FALLER specs are always tested on every legal spawn cell in
+## both walking directions; `spawn_count` <= 0 does the same for the other
+## categories, otherwise that many shuffled cells are sampled.
+static func problems(spec: EnemySpec, grid: ArenaGrid, seconds: float = DEFAULT_SECONDS, spawn_count: int = DEFAULT_SPAWN_COUNT) -> PackedStringArray:
+	var failures := PackedStringArray()
+	if spec == null or grid == null or spec.mobility == EnemySpec.Mobility.ROOTED:
+		return failures
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242 + hash(spec.id)
+	var candidates := _spawn_cells(spec, grid)
+	if candidates.is_empty():
+		failures.append("%s: no open spawn cell to probe" % spec.display_name)
+		return failures
+	_shuffle(candidates, rng)
+	var exhaustive := spec.mobility == EnemySpec.Mobility.FALLER
+	var tested := candidates.size() if exhaustive or spawn_count <= 0 else mini(spawn_count, candidates.size())
+	var directions := 2 if exhaustive else 1
+	var sim_seconds := seconds
+	if exhaustive:
+		sim_seconds = maxf(seconds, FALLER_SECONDS)
+	elif spec.mobility == EnemySpec.Mobility.TARGETER:
+		sim_seconds = maxf(seconds, _targeter_seconds(spec, grid))
+	for index in tested:
+		for direction in directions:
+			var variant := direction if exhaustive else index
+			var reason := _simulate(spec, grid, candidates[index], sim_seconds, rng, variant)
+			if not reason.is_empty():
+				var where := ("dir %s" % ("R" if variant % 2 == 0 else "L")) if exhaustive else ("sample %d" % (index + 1))
+				failures.append("%s at cell (%d,%d), %s: %s" % [spec.display_name, candidates[index].x, candidates[index].y, where, reason])
+				break
+	return failures
+
+
+static func _simulate(spec: EnemySpec, grid: ArenaGrid, cell: Vector2i, seconds: float, rng: RandomNumberGenerator, variant: int) -> String:
+	var enemy := Enemy.new()
+	enemy.patrol_dir = 1.0 if variant % 2 == 0 else -1.0
+	enemy.setup(spec, grid, 760.0, null)
+	var ts := float(maxi(grid.tile_size, 1))
+	var start := Vector2((float(cell.x) + 0.5) * ts, (float(cell.y) + 0.5) * ts)
+	enemy.place_for_probe(start, rng, 1.0)
+	var mobility := spec.mobility
+	var targeter := mobility == EnemySpec.Mobility.TARGETER
+	var target := enemy.global_position
+	var open := PackedVector2Array()
+	if targeter:
+		open = _open_points(grid)
+		if open.is_empty():
+			enemy.free()
+			return "no open-air fake target cell"
+		target = _next_target(enemy.global_position, open, rng)
+	elif mobility != EnemySpec.Mobility.FALLER:
+		target = _lure_point(enemy, grid, spec, rng)
+	# Fallers never see or chase the fake player: the probe tests whether the
+	# arena lets them walk, fall and wrap vertically on their own.
+	enemy.blind_to_target = mobility == EnemySpec.Mobility.FALLER
+	enemy.set_target(target)
+	var steps := int(ceil(seconds / DT))
+	var prev := enemy.global_position
+	var wrapped_y := false
+	var travelled := 0.0
+	var visited := {}
+	var last_cell := cell
+	var reached := 0
+	for _step in steps:
+		if targeter and enemy.delta_to(target).length() <= ts * TARGET_REACH_RADII:
+			reached += 1
+			if reached >= TARGETS_TO_REACH:
+				break
+			target = _next_target(enemy.global_position, open, rng)
+			enemy.set_target(target)
+		enemy._physics_process(DT)
+		var now := enemy.global_position
+		travelled += grid.nearest_delta(prev, now).length()
+		if grid.wrap_y and absf(now.y - prev.y) > grid.size().y * 0.5:
+			wrapped_y = true
+			if mobility == EnemySpec.Mobility.FALLER:
+				break
+		last_cell = Vector2i(int(floor(now.x / ts)), int(floor(now.y / ts)))
+		visited[last_cell] = true
+		prev = now
+	enemy.free()
+	match mobility:
+		EnemySpec.Mobility.FALLER:
+			if not grid.wrap_y:
+				return "needs an arena with a vertical wrap"
+			if not wrapped_y:
+				return "no vertical wrap in %.0f s (travelled %.0f px through %d cells, ended at cell (%d,%d))" % [seconds, travelled, visited.size(), last_cell.x, last_cell.y]
+		EnemySpec.Mobility.FLOATER:
+			if travelled < ts * 3.0 or visited.size() < 2:
+				return "hardly moved: %.0f px through %d cells in %.0f s" % [travelled, visited.size(), seconds]
+		EnemySpec.Mobility.PATROLLER:
+			if travelled < ts * 6.0 or visited.size() < 3:
+				return "only travelled %.0f px through %d cells in %.0f s" % [travelled, visited.size(), seconds]
+		EnemySpec.Mobility.TARGETER:
+			if reached < TARGETS_TO_REACH:
+				return "reached only %d of %d fake targets in %.0f s" % [reached, TARGETS_TO_REACH, seconds]
+	return ""
+
+
+## Time budget for a flyer to reach two fake targets anywhere in the arena.
+static func _targeter_seconds(spec: EnemySpec, grid: ArenaGrid) -> float:
+	var ts := float(maxi(grid.tile_size, 1))
+	var diagonal := Vector2(float(grid.columns) * ts, float(grid.rows) * ts).length()
+	return diagonal * TARGETER_DIAGONAL_LEGS / maxf(spec.fly_speed, 1.0) + TARGETER_MARGIN_SECONDS
+
+
+## Legal probe spawn cells: floor-standing cells with air above for ground
+## monsters, any open-air cell for flyers.
+static func _spawn_cells(spec: EnemySpec, grid: ArenaGrid) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var flyer := spec.mobility == EnemySpec.Mobility.TARGETER or spec.mobility == EnemySpec.Mobility.FLOATER
+	for row in range(1, grid.rows - 1):
+		for col in range(1, grid.columns - 1):
+			if grid.cell_kind(col, row) != TileKind.Kind.EMPTY:
+				continue
+			if grid.cell_kind(col, row - 1) != TileKind.Kind.EMPTY:
+				continue
+			if flyer:
+				cells.append(Vector2i(col, row))
+				continue
+			var below := grid.cell_kind(col, row + 1)
+			if below == TileKind.Kind.SOLID or below == TileKind.Kind.BOUNCY:
+				cells.append(Vector2i(col, row))
+	return cells
+
+
+static func _open_points(grid: ArenaGrid) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var ts := float(maxi(grid.tile_size, 1))
+	for row in grid.rows:
+		for col in grid.columns:
+			if grid.cell_kind(col, row) == TileKind.Kind.EMPTY:
+				points.append(Vector2((float(col) + 0.5) * ts, (float(row) + 0.5) * ts))
+	return points
+
+
+static func _next_target(from: Vector2, points: PackedVector2Array, rng: RandomNumberGenerator) -> Vector2:
+	var best := points[rng.randi_range(0, points.size() - 1)]
+	var i := 0
+	while i < 8:
+		var pick := points[rng.randi_range(0, points.size() - 1)]
+		if WrapMath.nearest_distance(from, pick, Vector2.ZERO, false, false) >= 96.0:
+			return pick
+		best = pick
+		i += 1
+	return best
+
+
+## A fake player position far outside the monster's senses so ground
+## monsters patrol normally instead of chasing the probe.
+static func _lure_point(enemy: Enemy, grid: ArenaGrid, spec: EnemySpec, rng: RandomNumberGenerator) -> Vector2:
+	var ts := float(maxi(grid.tile_size, 1))
+	var reach := maxf(spec.aggro_range, spec.aggro_height) + ts * 2.0
+	for attempt in 10:
+		var col := rng.randi_range(0, grid.columns - 1)
+		var row := rng.randi_range(0, grid.rows - 1)
+		var candidate := Vector2((float(col) + 0.5) * ts, (float(row) + 0.5) * ts)
+		if enemy.delta_to(candidate).length() >= reach:
+			return candidate
+	return enemy.global_position + Vector2(reach * 2.0, reach * 2.0)
+
+
+static func _shuffle(list: Array[Vector2i], rng: RandomNumberGenerator) -> void:
+	for index in range(list.size() - 1, 0, -1):
+		var swap := rng.randi_range(0, index)
+		var held := list[index]
+		list[index] = list[swap]
+		list[swap] = held

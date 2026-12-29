@@ -1,0 +1,53 @@
+{
+  "name": "towerfall-like-games",
+  "description": "Shared framework files. 'shared' paths are mirrored between the framework repo and every game that contains it (push: game -> framework, pull: framework -> game). 'framework_only' files live only here and are never overwritten by push. 'pull_extras' are framework-only files that pull copies into a new game.",
+  "shared": [
+    "core",
+    "modules/arenas",
+    "modules/balls",
+    "modules/goals",
+    "modules/players",
+    "modules/enemies",
+    "modules/stage",
+    "modules/lobby",
+    "skills",
+    "docs/.gdignore",
+    "docs/architecture.md",
+    "docs/series-kit.md",
+    "docs/workflow.md",
+    "tools/run-tests.gd",
+    "tools/check-warnings.py",
+    "tools/authoring/arena-gates.gd",
+    "tools/authoring/map-builder.gd",
+    "tools/authoring/author-io.gd",
+    "tools/authoring/author-input.gd",
+    "tools/authoring/author-tuning.gd",
+    "tools/authoring/author-specs.gd",
+    "tools/art/raster.py",
+    "tools/art/uikit.py",
+    "tools/art/audio.py",
+    "tools/art/sprites.py",
+    "tools/art/player_sprites.py",
+    "tools/art/arenas.py",
+    "tools/dev/arena-draft.gd",
+    "tools/dev/compile-all.gd"
+  ],
+  "framework_only": [
+    ".gitignore",
+    "README.md",
+    "framework-files.json",
+    "sync_framework.py",
+    "docs/new-game.md",
+    "template",
+    "tools/lint-structure.py",
+    "tools/dev/arena-report.gd"
+  ],
+  "pull_extras": [
+    "tools/lint-structure.py",
+    "docs/new-game.md"
+  ],
+  "template_project": "template/project.godot",
+  "ignore_names": ["__pycache__", ".warn-lock", ".DS_Store", "Thumbs.db"],
+  "ignore_suffixes": [".pyc", ".tmp"],
+  "uid_companions": true
+}

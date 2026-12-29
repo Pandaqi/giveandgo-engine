@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="TuningProfile" format=3]
+
+[ext_resource type="Script" path="res://core/tuning/sections/ball-tune.gd" id="1_6rctq"]
+[ext_resource type="Script" path="res://core/tuning/sections/enemy-tune.gd" id="2_m72c0"]
+[ext_resource type="Script" path="res://core/tuning/sections/feedback-tune.gd" id="3_ma6w6"]
+[ext_resource type="Script" path="res://core/tuning/sections/player-tune.gd" id="4_0chbd"]
+[ext_resource type="Script" path="res://core/tuning/sections/round-tune.gd" id="5_fmbgl"]
+[ext_resource type="Script" path="res://core/tuning/tuning-profile.gd" id="6_h1gqt"]
+[ext_resource type="Script" path="res://core/tuning/sections/target-tune.gd" id="7_16qud"]
+[ext_resource type="Script" path="res://core/tuning/sections/ui-tune.gd" id="8_6xskv"]
+
+[sub_resource type="Resource" id="Resource_nfcit"]
+script = ExtResource("1_6rctq")
+gravity_scale = 0.86
+
+[sub_resource type="Resource" id="Resource_x02x2"]
+script = ExtResource("2_m72c0")
+max_active = 2
+
+[sub_resource type="Resource" id="Resource_mrwv2"]
+script = ExtResource("3_ma6w6")
+shake_from_hurt = 0.25
+
+[sub_resource type="Resource" id="Resource_x1j30"]
+script = ExtResource("4_0chbd")
+max_speed = 205.0
+gravity = 1050.0
+jump_velocity = -480.0
+wall_slide_speed = 80.0
+dash_speed = 480.0
+
+[sub_resource type="Resource" id="Resource_x0osv"]
+script = ExtResource("5_fmbgl")
+round_time = 130.0
+
+[sub_resource type="Resource" id="Resource_yyt0m"]
+script = ExtResource("7_16qud")
+
+[sub_resource type="Resource" id="Resource_d3beb"]
+script = ExtResource("8_6xskv")
+
+[resource]
+script = ExtResource("6_h1gqt")
+player = SubResource("Resource_x1j30")
+ball = SubResource("Resource_nfcit")
+target = SubResource("Resource_yyt0m")
+round_tune = SubResource("Resource_x0osv")
+feedback = SubResource("Resource_mrwv2")
+enemy = SubResource("Resource_x02x2")
+ui = SubResource("Resource_d3beb")

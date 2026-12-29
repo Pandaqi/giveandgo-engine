@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GoalSpec" format=3]
+
+[ext_resource type="Script" path="res://modules/goals/goal-spec.gd" id="1_7obsq"]
+
+[resource]
+script = ExtResource("1_7obsq")
+id = &"ball-gate"
+boon = 2
+shape = 1
+label = "EXTRA BALL"
+description = "Pops one more ball into the arena."
+color = Color(1, 0.5, 0.68, 1)
+cooldown = 16.0
+bonus_score = 60

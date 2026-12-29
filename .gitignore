@@ -1,0 +1,6 @@
+engines/
+.godot/
+*.tmp
+__pycache__/
+*.pyc
+tools/dev/.warn-lock
