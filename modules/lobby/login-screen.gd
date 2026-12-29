@@ -89,8 +89,8 @@ func _build() -> void:
 		refresh())
 
 
-static func config_for(mode: StringName) -> Dictionary:
-	return MODES.get(mode, MODES[&"campaign"]) as Dictionary
+static func config_for(mode_id: StringName) -> Dictionary:
+	return MODES.get(mode_id, MODES[&"campaign"]) as Dictionary
 
 
 func refresh() -> void:

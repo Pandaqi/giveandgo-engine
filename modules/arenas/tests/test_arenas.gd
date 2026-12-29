@@ -313,7 +313,7 @@ func test_arena_scale_grows_arenas_for_more_players() -> void:
 		for goal in campaign.levels[index].goals:
 			var goal_cell := ArenaRules.cell_of(grown, ArenaScale.map_base_point(grown, goal.position))
 			assert_eq(grown_grid.raw_kind(posmod(goal_cell.x, grown.columns), posmod(goal_cell.y, grown.rows)), TileKind.Kind.EMPTY, "level %d mapped goal stays in open air" % (index + 1))
-		for steps in [2, 3]:
+		for steps: int in [2, 3]:
 			var more := ArenaScale.scaled(base, steps)
 			assert_eq(ArenaRules.design_problems(more, ArenaGrid.from_spec(more)).size(), 0, "level %d arena stays legal at %d steps" % [index + 1, steps])
 			var more_grid := ArenaGrid.from_spec(more)

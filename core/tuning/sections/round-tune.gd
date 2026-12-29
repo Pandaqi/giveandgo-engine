@@ -50,4 +50,4 @@ func spawn_pace_for(player_count: int) -> float:
 ## Arena expansion steps for a player count: 1 step per 2 players past 2
 ## (1-2 players: 0, 3-4: 1, 5-6: 2, 7-8: 3), capped by arena_growth_by_players_max.
 func arena_growth_for(player_count: int) -> int:
-	return clampi((maxi(player_count, 1) - 1) / 2, 0, arena_growth_by_players_max)
+	return clampi(int((maxi(player_count, 1) - 1) / 2.0), 0, arena_growth_by_players_max)

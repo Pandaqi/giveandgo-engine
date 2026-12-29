@@ -138,7 +138,7 @@ func test_scaled_arenas_keep_monsters_unstuck() -> void:
 			for spawn in wave.spawns:
 				if spawn != null and spawn.enemy != null and spawn.enemy.id == &"shellback":
 					uses_shellback = true
-		for steps in [1, 2]:
+		for steps: int in [1, 2]:
 			var grown := ArenaScale.scaled(base, steps)
 			assert_true(grown.columns >= base.columns + 4 and grown.columns <= base.columns + 4 * steps, "level %d arena grows legally by %d steps (%d cols)" % [index + 1, steps, grown.columns])
 			var grid := ArenaGrid.from_spec(grown)

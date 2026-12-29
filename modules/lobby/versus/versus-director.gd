@@ -219,7 +219,7 @@ func _tick_spikes() -> void:
 	if grid == null:
 		return
 	var half_probe := Vector2(0.0, 4.0)
-	for slot in rules.order.duplicate():
+	for slot: int in rules.order.duplicate():
 		if state != State.PLAYING:
 			return
 		if rules.is_eliminated(slot):
@@ -235,10 +235,10 @@ func _tick_spikes() -> void:
 
 
 func _tick_ball_hits() -> void:
-	for ball in stage.balls.duplicate():
+	for ball: Ball in stage.balls.duplicate():
 		if state != State.PLAYING:
 			return
-		var spot := _first_ball_hit(ball as Ball)
+		var spot := _first_ball_hit(ball)
 		if spot.is_empty():
 			continue
 		var hit_ball := spot.get("ball") as Ball

@@ -22,8 +22,8 @@ static var _max_players: int = 4
 
 
 ## Main menu: remembers which mode the login screen is preparing for.
-static func choose_mode(mode: StringName) -> void:
-	_chosen_mode = mode
+static func choose_mode(mode_id: StringName) -> void:
+	_chosen_mode = mode_id
 
 
 static func chosen_mode() -> StringName:
@@ -31,9 +31,9 @@ static func chosen_mode() -> StringName:
 
 
 ## Login screen finished: snapshot every claimed seat and pick for the mode.
-static func begin(mode: StringName, hub: InputHub, picks: PlayerPicks) -> void:
-	_mode = mode
-	_chosen_mode = mode
+static func begin(mode_id: StringName, hub: InputHub, picks: PlayerPicks) -> void:
+	_mode = mode_id
+	_chosen_mode = mode_id
 	_button_setup = hub.button_setup() if hub != null else 2
 	_max_players = hub.max_players() if hub != null else 4
 	_schemes = hub.export_schemes() if hub != null else []

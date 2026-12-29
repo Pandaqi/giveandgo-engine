@@ -165,7 +165,7 @@ func join_key_labels() -> Dictionary:
 					break
 		var pad := _catalog.gamepad_for(_button_setup)
 		if pad != null and pad.gamepad_layout != null:
-			for label in [KeyHint.gamepad_label(pad.gamepad_layout.jump_button), KeyHint.gamepad_label(pad.gamepad_layout.dash_button)]:
+			for label: String in [KeyHint.gamepad_label(pad.gamepad_layout.jump_button), KeyHint.gamepad_label(pad.gamepad_layout.dash_button)]:
 				if not gamepad.has(label):
 					gamepad.append(label)
 	return {"keyboard": keyboard, "gamepad": gamepad}
