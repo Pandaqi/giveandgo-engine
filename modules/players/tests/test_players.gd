@@ -295,7 +295,10 @@ func test_aim_mode_uses_movement_keys_for_360_degree_aim() -> void:
 	player.intent.move_y = 0.0
 	player.intent.move_x = -1.0
 	_step(player, 1)
-	assert_almost(player.get_aim_direction().x, -1.0, 0.01, "aim updates to the new key direction")
+	var partial_x := player.get_aim_direction().x
+	assert_true(partial_x < -0.05 and partial_x > -0.6, "keyboard aim smooths toward the new direction (x=%.3f)" % partial_x)
+	_step(player, 12)
+	assert_almost(player.get_aim_direction().x, -1.0, 0.01, "aim updates to the new key direction after the turn finishes")
 	player.intent.move_x = 0.0
 	player.intent.dash_held = false
 	_step(player, 1)

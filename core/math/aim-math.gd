@@ -36,3 +36,29 @@ static func resolve(
 			return fallback.normalized()
 		return Vector2.RIGHT
 	return Vector2(x, y).normalized()
+
+
+## Raw 8-way aim vector from movement keys (zero when no key is held).
+static func key_axis(move: Vector2) -> Vector2:
+	var x := 0.0
+	var y := 0.0
+	if absf(move.x) > AXIS_DEADZONE:
+		x = move.x
+	if absf(move.y) > AXIS_DEADZONE:
+		y = move.y
+	if x == 0.0 and y == 0.0:
+		return Vector2.ZERO
+	return Vector2(x, y).normalized()
+
+
+## Rotates `from` toward `to` by at most `max_radians` (shortest arc). Used by
+## the keyboard aim smoothing so 8-way keys sweep through the angles between.
+static func smooth_toward(from: Vector2, to: Vector2, max_radians: float) -> Vector2:
+	if to.length_squared() < 0.000001:
+		return from
+	if from.length_squared() < 0.000001:
+		return to.normalized()
+	var diff := from.angle_to(to.normalized())
+	if absf(diff) <= max_radians:
+		return to.normalized()
+	return from.rotated(signf(diff) * max_radians).normalized()

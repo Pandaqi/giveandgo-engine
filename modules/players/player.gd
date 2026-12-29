@@ -1,11 +1,8 @@
 class_name Player
 extends Node2D
 ## A player character: platforming on tile arenas (double jump, wall cling,
-## wall jump, 360 degree aim dash) and four possible actions: JUMP, DASH,
-## GRAB and THROW. Balls are kicked automatically by the round body, caught by
-## dashing through them (or with the GRAB button) and thrown by releasing the
-## throw button while aiming. A player can hold several balls at once; the
-## newest ball sits in front, older balls stack behind. Driven only by
+## wall jump, 360 degree aim dash, dash-jump cancel, fast fall), body kicks,
+## dash-catch, a stack of held balls and hold-to-aim throws. Driven only by
 ## PlayerIntent so any device or network can steer it.
 
 signal jumped(slot: int, position: Vector2, kind: StringName)
@@ -75,6 +72,7 @@ var _coyote_left: float = 0.0
 var _jump_buffer_left: float = 0.0
 var _jump_cut_available: bool = false
 var _dash_left: float = 0.0
+var _air_cancel_left: float = 0.0
 var _dash_cd_left: float = 0.0
 var _dash_grace_left: float = 0.0
 var _dash_dir: Vector2 = Vector2.RIGHT
@@ -150,18 +148,20 @@ func color_for_display() -> Color:
 
 func bind_arena(arena_grid: ArenaGrid) -> void:
 	grid = arena_grid
-
 func set_balls(ball_list: Array[Ball]) -> void:
 	balls = ball_list
-
 ## Takes a free ball straight into the player's hands (tests, powerups).
 func take_ball(ball: Ball) -> bool:
 	return _ball_play.catch_ball(ball)
-
 func half_extents() -> Vector2:
 	if tune == null:
 		return GameSizes.PLAYER_SIZE * 0.5
 	return tune.body_size * 0.5
+## Secret hurtbox half extents: the body box inset by PlayerTune.hurt_inset.
+func hurt_half_extents() -> Vector2:
+	var half := half_extents()
+	var inset := tune.hurt_inset if tune != null else 0.0
+	return Vector2(maxf(half.x - inset, 2.0), maxf(half.y - inset, 2.0))
 
 ## The ball thrown next: the newest held ball (top of the stack).
 func get_held_ball() -> Ball:
@@ -169,45 +169,32 @@ func get_held_ball() -> Ball:
 
 func get_held_balls() -> Array[Ball]:
 	return _held_balls
-
 func held_count() -> int:
 	return _held_balls.size()
-
 func has_room_for_ball() -> bool:
 	var limit := tune.max_held_balls if tune != null else MAX_HOLD_SLOTS
 	return _held_balls.size() < clampi(limit, 1, MAX_HOLD_SLOTS)
-
 func is_holding() -> bool:
 	return _holding
-
 func sync_holding() -> void:
 	_holding = not _held_balls.is_empty()
-
 ## Hold anchor for stack position `index` (0 = front/top ball).
 func hold_anchor_for(index: int) -> Node2D:
 	return _hold_anchors[clampi(index, 0, _hold_anchors.size() - 1)]
-
 ## True while the throw button is held with a ball: aiming mode.
 func is_aiming() -> bool:
 	return _holding and _ball_play != null and _ball_play.aiming
-
 func is_on_floor_state() -> bool:
 	return _on_floor
-
 func is_downed() -> bool:
 	return downed
-
-## True during a dash and for a short grace window right after it, when a
-## free ball that touches the player is caught instead of kicked.
+## True during a dash and the short grace window right after it.
 func in_dash_window() -> bool:
 	return _dash_left > 0.0 or _dash_grace_left > 0.0
-
 func get_aim_origin() -> Vector2:
 	return global_position
-
 func get_aim_direction() -> Vector2:
 	return _aim_direction
-
 func can_be_hurt() -> bool:
 	return not downed and not respawning and invulnerable_left <= 0.0 and dash_invulnerable_left <= 0.0
 
@@ -232,30 +219,21 @@ func grant_speed_boost(duration: float) -> void:
 
 func knockback_from(source_position: Vector2) -> void:
 	_respawn.apply_knockback(source_position)
-
 func reset_for_round(spawn_position: Vector2) -> void:
 	_respawn.reset_for_round(spawn_position)
-
 func begin_respawn() -> void:
 	_respawn.begin_respawn()
-
 func set_downed() -> void:
 	_respawn.set_downed()
-
 func revive_at(spawn_position: Vector2, invulnerability: float) -> void:
 	_respawn.revive_at(spawn_position, invulnerability)
-
 func drop_held_ball() -> void:
 	_respawn.drop_held_ball()
-
 func cheer() -> void:
 	if _visuals != null:
 		_visuals.on_cheer()
-
-## Head stomp bounce: kicks the player back up after landing on a monster.
 func bounce_from_stomp() -> void:
 	_respawn.bounce_from_stomp()
-
 func debug_circles() -> Array[Dictionary]:
 	return _ball_play.debug_circles()
 
@@ -281,10 +259,12 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_left = maxf(0.0, _jump_buffer_left - delta)
 	# Aim + hold/throw/grab inputs come first: they decide whether movement
 	# keys are free this tick and in which direction a dash or throw goes.
-	_ball_play.begin_tick()
+	_ball_play.begin_tick(delta)
 	_update_facing()
 
-	if _dash_left > 0.0:
+	if _dash_left > 0.0 and _try_dash_jump_cancel():
+		pass
+	elif _dash_left > 0.0:
 		_dash_left = maxf(0.0, _dash_left - delta)
 		velocity = _dash_dir * tune.dash_speed
 		if _dash_left <= 0.0:
@@ -308,10 +288,11 @@ func _physics_process(delta: float) -> void:
 	var fall_speed_before := velocity.y
 	var had_velocity := velocity
 	var before_move := global_position
-	var result := TileMover.move(grid, global_position, half_extents(), velocity, delta)
+	# Spikes are solid from the side; landing on top still hurts (ThreatSweep).
+	var result := TileMover.move(grid, global_position, half_extents(), velocity, delta, true)
 	global_position = result.position
 	if grid != null and SegmentMath.wrap_jumped(before_move, global_position, grid.size(), grid.wrap_x, grid.wrap_y):
-		reset_physics_interpolation()
+		WrapSnap.reset(self)
 	velocity = result.velocity
 	_on_floor = result.hit_y > 0
 	if result.hit_x != 0:
@@ -331,6 +312,7 @@ func _physics_process(delta: float) -> void:
 func _tick_timers(delta: float) -> void:
 	_dash_cd_left = maxf(0.0, _dash_cd_left - delta)
 	_dash_grace_left = maxf(0.0, _dash_grace_left - delta)
+	_air_cancel_left = maxf(0.0, _air_cancel_left - delta)
 	_wall_stick_left = maxf(0.0, _wall_stick_left - delta)
 	invulnerable_left = maxf(0.0, invulnerable_left - delta)
 	dash_invulnerable_left = maxf(0.0, dash_invulnerable_left - delta)
@@ -341,6 +323,11 @@ func _move_input_x() -> float:
 	if _ball_play != null and _ball_play.move_locked:
 		return 0.0
 	return intent.move_x
+
+func _move_input_y() -> float:
+	if _ball_play != null and _ball_play.move_locked:
+		return 0.0
+	return intent.move_y
 
 func _update_facing() -> void:
 	if _ball_play != null and _ball_play.move_locked:
@@ -367,16 +354,22 @@ func _apply_horizontal_movement(delta: float, on_floor: bool) -> void:
 	var rate := 0.0
 	if on_floor:
 		rate = tune.ground_accel if accelerating else tune.ground_decel
+	elif _air_cancel_left > 0.0:
+		# Right after a dash-jump cancel: full air control, turn at once.
+		rate = tune.air_accel * tune.dash_cancel_accel_scale
 	else:
 		rate = tune.air_accel if accelerating else tune.air_decel
 	velocity.x = move_toward(velocity.x, target_speed, rate * delta)
 
 func _apply_gravity(delta: float) -> void:
-	# Gravity is applied every tick, even while standing. The floor collision
-	# then cancels the downward step; this keeps ledge walks and pad launches
-	# honest (an earlier version skipped gravity on the floor and let players
-	# hover past a ledge edge).
-	velocity.y = minf(velocity.y + tune.gravity * delta, tune.max_fall_speed)
+	# Gravity applies every tick (floor collision cancels the step on the
+	# ground, keeping ledge walks and pad launches honest). DOWN fast-falls.
+	var gravity := tune.gravity
+	var max_fall := tune.max_fall_speed
+	if tune.fast_fall_enabled and not _on_floor and _move_input_y() > 0.5:
+		gravity *= tune.fast_fall_gravity_scale
+		max_fall = maxf(max_fall, tune.fast_fall_max_speed)
+	velocity.y = minf(velocity.y + gravity * delta, max_fall)
 
 func _can_wall_cling() -> bool:
 	if not tune.wall_cling_enabled or _on_floor or _wall_dir == 0:
@@ -416,6 +409,20 @@ func _end_dash() -> void:
 		_dash_grace_left = tune.dash_catch_grace
 		velocity = _dash_dir * tune.dash_speed * tune.dash_end_retain
 
+## Dash-jump cancel: JUMP during a dash ends it, drops dash momentum, jumps
+## and grants a moment of full air control (the skill move for turning).
+func _try_dash_jump_cancel() -> bool:
+	if not tune.dash_jump_cancel_enabled or _jump_buffer_left <= 0.0:
+		return false
+	if not (_can_wall_cling() or _coyote_left > 0.0 or _air_jumps_left > 0):
+		return false
+	_dash_left = 0.0
+	_dash_grace_left = tune.dash_catch_grace
+	_air_cancel_left = tune.dash_cancel_control_time
+	velocity = Vector2(_move_input_x() * tune.max_speed * _speed_multiplier(), 0.0)
+	_try_jump()
+	return true
+
 func _try_jump() -> void:
 	if _jump_buffer_left <= 0.0:
 		return
@@ -432,32 +439,31 @@ func _try_jump() -> void:
 		_jump_cut_available = true
 		_air_jumps_left = tune.air_jumps
 		_dashes_left = tune.max_air_dashes
-		did_jump = true
-		did_wall_jump = true
-		if _visuals != null:
-			_visuals.on_jump()
-		jumped.emit(slot, global_position, &"wall")
+		_finish_jump(&"wall", true)
 		return
 	if _coyote_left > 0.0:
 		velocity.y = tune.jump_velocity * hold_multiplier * boost
 		_jump_buffer_left = 0.0
 		_coyote_left = 0.0
 		_jump_cut_available = true
-		did_jump = true
-		if _visuals != null:
-			_visuals.on_jump()
-		jumped.emit(slot, global_position, &"jump")
+		_finish_jump(&"jump")
 		return
 	if _air_jumps_left > 0:
 		_air_jumps_left -= 1
 		velocity.y = tune.air_jump_velocity * hold_multiplier * boost
 		_jump_buffer_left = 0.0
 		_jump_cut_available = true
-		did_jump = true
 		did_double_jump = true
-		if _visuals != null:
-			_visuals.on_jump()
-		jumped.emit(slot, global_position, &"air")
+		_finish_jump(&"air")
+
+
+func _finish_jump(kind: StringName, wall: bool = false) -> void:
+	did_jump = true
+	if wall:
+		did_wall_jump = true
+	if _visuals != null:
+		_visuals.on_jump()
+	jumped.emit(slot, global_position, kind)
 
 func _apply_jump_cut() -> void:
 	if velocity.y >= 0.0:

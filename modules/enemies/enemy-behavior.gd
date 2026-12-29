@@ -19,6 +19,17 @@ func on_slow_ball(_enemy: Enemy, _ball: Ball, _reach: float) -> bool:
 	return false
 
 
+## Called on a strong ball hit before damage is dealt. Return true to dodge
+## the hit completely (the ball passes through and the monster takes none).
+func try_dodge(_enemy: Enemy, _ball: Ball, _slot: int) -> bool:
+	return false
+
+
+## Called once when this monster is defeated (source: "ball", "stomp", ...).
+func on_defeated(_enemy: Enemy, _source: StringName) -> void:
+	pass
+
+
 func flying() -> bool:
 	return false
 

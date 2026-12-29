@@ -139,22 +139,35 @@ func _target_delta(from: Vector2, target: Vector2, grid: ArenaGrid) -> Vector2:
 	return grid.nearest_delta(from, target)
 
 
+## Unwrapped move of `enemy` over the last tick, from previous_position.
+func _enemy_move(enemy: Enemy, grid: ArenaGrid) -> Vector2:
+	if grid == null:
+		return enemy.global_position - enemy.previous_position
+	return grid.nearest_delta(enemy.previous_position, enemy.global_position)
+
+
 func resolve_ball_enemy_contacts() -> void:
 	if stage.enemies.is_empty() or stage.balls.is_empty():
 		return
 	var grid := stage.grid
+	var bonus := stage.profile.enemy.hit_bonus if stage.profile != null and stage.profile.enemy != null else 0.0
 	for enemy in stage.enemies:
 		if enemy == null or not is_instance_valid(enemy) or not enemy.active or enemy.spec == null:
 			continue
+		var enemy_move := _enemy_move(enemy, grid)
 		for ball in stage.balls:
 			if ball == null or not is_instance_valid(ball) or not ball.is_free():
 				continue
-			var reach := enemy.spec.body_radius + ball.radius() + SWEEP_SLOP
-			var move := _ball_move(ball, grid)
-			var to_enemy := _target_delta(ball.previous_position, enemy.global_position, grid)
-			if SegmentMath.wrapped_sweep_distance(move, to_enemy) > reach:
+			var reach := enemy.spec.body_radius + bonus + ball.radius() + SWEEP_SLOP
+			# Relative motion: both the ball and the monster move, so a slime
+			# falling onto a resting ball (or a ball shot up into a slime)
+			# closes at full speed instead of the ball's own speed alone.
+			var relative_move := _ball_move(ball, grid) - enemy_move
+			var to_enemy := _target_delta(ball.previous_position, enemy.previous_position, grid)
+			if SegmentMath.wrapped_sweep_distance(relative_move, to_enemy) > reach:
 				continue
-			var result := enemy.take_hit(ball, ball.speed(), ball.last_touch_slot)
+			var relative_velocity := ball.velocity - enemy.velocity
+			var result := enemy.take_hit(ball, relative_velocity.length(), ball.last_touch_slot, relative_velocity)
 			if result != &"ignored" and result != &"none":
 				break
 
@@ -172,6 +185,7 @@ func resolve_stomp_contacts() -> int:
 		return 0
 	var tune := stage.profile.player
 	var grid := stage.grid
+	var bonus := stage.profile.enemy.hit_bonus if stage.profile.enemy != null else 0.0
 	var stomped := 0
 	for enemy: Enemy in stage.enemies.duplicate():
 		if enemy == null or not is_instance_valid(enemy) or not enemy.active:
@@ -191,7 +205,7 @@ func resolve_stomp_contacts() -> int:
 			var enemy_top := -enemy_half.y
 			if feet_y < enemy_top - tune.stomp_feet_above or feet_y > enemy_top + tune.stomp_feet_below:
 				continue
-			if absf(delta.x) > half.x + enemy_half.x - tune.stomp_min_x_overlap:
+			if absf(delta.x) > half.x + enemy_half.x + bonus - tune.stomp_min_x_overlap:
 				continue
 			enemy.force_defeat(int(slot), &"stomp")
 			player.did_stomp = true

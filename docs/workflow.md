@@ -86,10 +86,10 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
    `ArenaScale.grown_problems` checks steps 1–2 (clearance included) for
    authoring; per-level authoring probes every wave monster on the base and
    grown 1–2 arenas (Shellback on every standing cell), and
-   `modules/enemies/tests/test_monster_mobility.gd` probes slime and bat on
-   every campaign arena grown by 1 and 2 steps plus the Shellback on grown
-   arenas of levels that use it (the bat probe time budget scales with the
-   arena diagonal and fly speed). Quick
+   `modules/enemies/tests/test_monster_mobility.gd` probes every wave monster
+   (spitter skipped) on every campaign arena grown by 1 and 2 steps (the
+   targeter probe time budget scales with the arena diagonal and fly speed).
+   Quick
    check:
    `./engines/godot-v4.8.exe --headless --path . --script res://tools/dev/arena-report.gd`
    (rules, clearance, openness and grown checks for every shipped arena; pass
@@ -102,8 +102,17 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
 ## Starting the next game in the series
 
 - Read [series-kit.md](series-kit.md): it lists what is reusable as-is, what
-the kit still lacks, and the step-by-step recipe for a new mode (food
-delivery, boomerang, ...).
+the kit still lacks, the shared `towerfall-like-games` framework repo and the
+step-by-step recipe for a new game. Shipped mode plans live in
+[docs/mode-foodball.md](mode-foodball.md) (Overcooked + Towerfall food
+service) and [docs/mode-boomerang.md](mode-boomerang.md) (throw pathing,
+one-throw combos, catching the return).
+- Shared files (anything matched by `towerfall-like-games/framework-files.json`)
+are mirrored into the framework repo: after editing them run
+`python tools/sync-framework.py push`, confirm `python tools/sync-framework.py
+status` reports in sync, and commit/push the nested `towerfall-like-games/`
+repo. Never remove `towerfall-like-games/.gdignore`: it keeps Godot from
+importing the nested framework copy.
 - New side modes are linked from the world map as data: add a `ModeLink` to
 `CampaignSpec.links` in `tools/authoring/author-campaign.gd`, register the
 module in `ALLOWED` / `NAV_PATHS` in `tools/lint-structure.py`, and guard the
@@ -171,7 +180,7 @@ needs ffmpeg for OGG clips), then import, then authoring.
 - Keys: `start=0|1`, `bot=0|1`, `assist=0|1`, `cheat=0|1`, `map=1|2`,
   `arena=0|1` (arcade: force the arena index; 0 = Sunny Yard, 1 = Bumper Loft),
   `settings=1` (open the settings panel), `aimpose=1`, `aim=<seconds>`,
-  `level=0..4`, `mode=0..2`, `unlock=1`,
+  `level=0..9`, `mode=0..2`, `unlock=1`,
   `players=1|2`, `seconds`, `boot`, `stills=t1,t2`, `seed=N`, `tour=0|1`,
   `stop_on_win=0|1`, `debug=0|1`, `out=<folder>`. `map=1` opens the world map
   (2 unlocks every landmark); `aimpose=1` poses player 1 while holding a throw

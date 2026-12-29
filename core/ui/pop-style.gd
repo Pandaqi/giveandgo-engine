@@ -122,11 +122,14 @@ static func pop_in(node: CanvasItem, delay: float = 0.0) -> void:
 
 
 ## Short ink fade with a checker sweep between screens. Fire and forget; the
-## layer lives on the tree root so it survives the scene swap.
+## layer lives on the tree root so it survives the scene swap. The next scene
+## is loaded on a worker thread while the ink cover fades in, so the loading
+## screen keeps moving smoothly instead of stalling on disk I/O.
 static func change_scene(tree: SceneTree, path: String) -> void:
 	if tree == null or path.is_empty() or not ResourceLoader.exists(path) or _changing:
 		return
 	_changing = true
+	var threaded := ResourceLoader.load_threaded_request(path, "PackedScene", true)
 	var layer := CanvasLayer.new()
 	layer.name = "PopTransition"
 	layer.layer = 200
@@ -152,9 +155,20 @@ static func change_scene(tree: SceneTree, path: String) -> void:
 	tween.tween_property(band, "modulate:a", 1.0, 0.16)
 	tween.tween_property(band, "scale:x", 1.0, 0.16).from(0.0)
 	await tween.finished
-	tree.change_scene_to_file(path)
-	await tree.process_frame
-	await tree.process_frame
+	var packed: PackedScene = null
+	if threaded == OK:
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+			packed = ResourceLoader.load_threaded_get(path) as PackedScene
+	if packed != null:
+		tree.change_scene_to_packed(packed)
+	else:
+		tree.change_scene_to_file(path)
+	# Keep the cover fully opaque for a few frames so the new scene's first
+	# frame (shader compilation, layout) happens behind the ink, not on screen.
+	for _frame in 3:
+		await tree.process_frame
 	var out := layer.create_tween()
 	out.set_parallel(true)
 	out.tween_property(cover, "modulate:a", 0.0, 0.2)

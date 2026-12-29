@@ -200,6 +200,139 @@ def make_spitter():
     return sheet([_spitter(i) for i in range(4)], 44, 44)
 
 
+def _grub(phase):
+    """Side-view bramble grub facing right: segmented body and thorny back."""
+    img = Image(44, 28)
+    hump = (0, 2, 0, -1)[phase]
+    for index, lx in enumerate((10, 17, 24, 31)):
+        lift = 1 if (index + phase) % 2 == 0 else 0
+        img.fill_rect(lx, 23 - lift, 3, 4, DEEP)
+    for i in range(6):
+        t = i / 5.0
+        cx = 8.0 + t * 28.0
+        cy = 16.0 + math.sin((t * 2.2 + phase * 0.25) * math.tau) * 2.0 + hump * 0.4
+        r = 5.5 - abs(t - 0.55) * 2.0
+        img.circle(cx, cy, r, SHADE if i % 2 == 0 else MID)
+    for i in range(3):
+        tx = 14 + i * 8 + (phase % 2) * 2
+        img.line(tx, 11 + hump, tx + 2, 5, DEEP)
+    img.circle(37.0, 16.0 + hump * 0.5, 6.2, MID)
+    img.ellipse(39.0, 13.0 + hump * 0.5, 3.0, 2.2, LITE)
+    img.fill_rect(39, 14 + hump, 2, 2, INK)
+    img.set(43, 18 + hump, INK)
+    img.line(5, 15, 2, 11, DEEP)
+    img.circle(2.0, 10.0, 2.0, SHADE)
+    outline(img, OUT)
+    return img
+
+
+def make_grub():
+    return sheet([_grub(i) for i in range(4)], 44, 28)
+
+
+def _mole(phase):
+    """Side-view digger mole facing right: stout body, big claws and snout."""
+    img = Image(46, 36)
+    bob = (0, -1, 0, 1)[phase]
+    for index, lx in enumerate((13, 32)):
+        lift = 1 if (index + phase) % 2 == 0 else 0
+        img.fill_rect(lx - 3, 30 + bob - lift, 6, 4, DEEP)
+    img.ellipse(21.0, 22.0 + bob, 13.5, 11.0, MID)
+    img.ellipse(19.0, 20.0 + bob, 8.5, 6.5, SHADE)
+    img.ellipse(22.0, 28.0 + bob, 9.0, 3.5, LITE)
+    img.circle(35.0, 20.0 + bob, 7.5, MID)
+    img.ellipse(42.0, 22.0 + bob, 3.2, 2.6, SHADE)
+    img.circle(44.0, 21.0 + bob, 1.6, DEEP)
+    img.circle(37.0, 17.0 + bob, 2.0, INK)
+    img.set(37, 16 + bob, LITE)
+    claw = (0, 2, 3, 1)[phase]
+    for i in range(3):
+        img.line(31 + i * 2, 27 + bob, 37 + i * 3, 30 + claw, DEEP)
+    img.ellipse(38.0, 27.0 + bob, 4.0, 2.2, SHADE)
+    img.ellipse(13.0, 15.0 + bob, 3.0, 2.4, DEEP)
+    img.ellipse(20.0, 12.0 + bob, 2.6, 2.0, DEEP)
+    outline(img, OUT)
+    return img
+
+
+def make_mole():
+    return sheet([_mole(i) for i in range(4)], 46, 36)
+
+
+def _crow(phase):
+    """Side-view storm crow flying right: wings beat, beak and tail lead."""
+    img = Image(48, 36)
+    wy = (-7, -2, 4, -1)[phase]
+    cx, cy = 24.0, 18.0
+    far = [(20, 16), (6, 13 + wy * 0.5), (9, 20 + wy * 0.4), (20, 21)]
+    _fill_poly(img, far, DEEP)
+    img.ellipse(cx, cy + 2.0, 10.5, 7.5, MID)
+    img.ellipse(cx - 2.0, cy + 3.0, 6.0, 4.5, SHADE)
+    img.circle(cx + 8.0, cy - 4.0, 5.6, MID)
+    _fill_poly(img, [(cx + 12, cy - 6), (cx + 18, cy - 4), (cx + 12, cy - 2)], DEEP)
+    img.fill_rect(int(cx) + 8, int(cy) - 6, 2, 2, INK)
+    near = [(cx - 1, cy - 1), (cx - 6, cy + wy - 4), (cx + 1, cy + wy - 6), (cx + 6, cy + wy - 2), (cx + 3, cy + 1)]
+    _fill_poly(img, near, SHADE)
+    img.line(cx - 1, cy - 1, cx + 1, cy + wy - 6, MID)
+    img.fill_rect(22, 27, 1, 3, DEEP)
+    img.fill_rect(26, 27, 1, 3, DEEP)
+    outline(img, OUT)
+    return img
+
+
+def make_crow():
+    return sheet([_crow(i) for i in range(4)], 48, 36)
+
+
+def _wisp(phase):
+    """Side-view hush wisp: glowing hood with two eyes and a trailing flame."""
+    img = Image(40, 40)
+    sway = (-3, 0, 3, 1)[phase]
+    tail = [(22, 22), (16 + sway, 34), (20, 38), (25, 33), (27, 24)]
+    _fill_poly(img, tail, SHADE)
+    img.circle(22.0, 17.0, 11.0, MID)
+    img.ellipse(19.0, 12.0, 6.0, 4.5, LITE)
+    img.ellipse(27.0, 17.0, 5.0, 5.5, SHADE)
+    img.ellipse(26.0, 15.0, 2.6, 3.4, INK)
+    img.ellipse(32.0, 15.0, 2.2, 3.0, INK)
+    img.set(26, 13, LITE)
+    img.set(32, 13, MID)
+    img.circle(9.0 + sway * 0.5, 8.0 + phase % 2, 2.2, LITE)
+    img.ellipse(24.0, 25.0, 9.0, 3.0, SHADE)
+    outline(img, OUT)
+    return img
+
+
+def make_wisp():
+    return sheet([_wisp(i) for i in range(4)], 40, 40)
+
+
+def _pod(phase):
+    """Side-view puff pod: plump balloon with leaf valve and spots."""
+    img = Image(40, 40)
+    pulse = (0.0, 1.0, 2.0, 1.0)[phase]
+    img.line(20, 8, 20, 3 + int(pulse), DEEP)
+    img.ellipse(16.0, 4.0 + pulse * 0.5, 3.0, 1.8, SHADE)
+    img.ellipse(24.0, 4.0 + pulse * 0.5, 3.0, 1.8, SHADE)
+    rx, ry = 14.0 + pulse * 0.6, 13.0 + pulse * 0.6
+    img.ellipse(20.0, 22.0, rx, ry, MID)
+    img.ellipse(14.0, 16.0, 5.5, 4.0, LITE)
+    img.ellipse(20.0, 33.0, 7.0, 2.5, SHADE)
+    img.circle(26.0, 20.0, 2.6, SHADE)
+    img.circle(17.0, 27.0, 2.2, SHADE)
+    img.circle(27.0, 28.0, 1.8, SHADE)
+    img.ellipse(23.0, 21.0, 1.6, 2.2, INK)
+    img.ellipse(29.0, 21.0, 1.6, 2.2, INK)
+    img.fill_rect(25, 25, 3, 1, DEEP)
+    img.fill_rect(18, 35, 4, 2, DEEP)
+    outline(img, OUT)
+    return img
+
+
+def make_pod():
+    return sheet([_pod(i) for i in range(4)], 40, 40)
+
+
 def make_target():
     frames = []
     crimson = rgba(214, 52, 74)
@@ -339,6 +472,11 @@ def write_all(root):
     save(make_bat(), "modules/enemies/art/bat.png")
     save(make_shellback(), "modules/enemies/art/shellback.png")
     save(make_spitter(), "modules/enemies/art/spitter.png")
+    save(make_grub(), "modules/enemies/art/grub.png")
+    save(make_mole(), "modules/enemies/art/mole.png")
+    save(make_crow(), "modules/enemies/art/crow.png")
+    save(make_wisp(), "modules/enemies/art/wisp.png")
+    save(make_pod(), "modules/enemies/art/pod.png")
     save(make_target(), "modules/arcade/art/target.png")
     save(make_particle_dot(), "core/art/particle-dot.png")
     save(make_particle_star(), "core/art/particle-star.png")

@@ -193,7 +193,7 @@ func try_attach(anchor: Node2D, slot: int) -> bool:
 	_flight.register_touch(slot)
 	_clear_shot()
 	global_position = _wrapped(anchor.global_position)
-	reset_physics_interpolation()
+	WrapSnap.reset(self)
 	previous_position = global_position
 	_visuals.on_catch()
 	return true
@@ -205,7 +205,7 @@ func try_release(anchor: Node2D, launch: Vector2, slot: int, lockout_time: float
 	state = State.FREE
 	_anchor = null
 	global_position = _wrapped(anchor.global_position)
-	reset_physics_interpolation()
+	WrapSnap.reset(self)
 	previous_position = global_position
 	velocity = launch
 	last_touch_slot = slot
@@ -226,7 +226,7 @@ func force_release(anchor: Node2D, launch: Vector2 = Vector2.ZERO) -> void:
 	state = State.FREE
 	_anchor = null
 	global_position = _wrapped(anchor.global_position)
-	reset_physics_interpolation()
+	WrapSnap.reset(self)
 	previous_position = global_position
 	velocity = launch
 	_ignore_slot = -1
@@ -303,7 +303,7 @@ func reset_at(at: Vector2) -> void:
 	_ignore_left = 0.0
 	_bump_cooldown.fill(0.0)
 	global_position = _wrapped(at)
-	reset_physics_interpolation()
+	WrapSnap.reset(self)
 	previous_position = global_position
 	velocity = Vector2.ZERO
 	last_touch_slot = -1
@@ -393,7 +393,7 @@ func _physics_process(delta: float) -> void:
 			var before_hold := global_position
 			global_position = _wrapped(_anchor.global_position)
 			if wrap_jumped(before_hold, global_position):
-				reset_physics_interpolation()
+				WrapSnap.reset(self)
 			previous_position = global_position
 		else:
 			state = State.FREE
@@ -432,7 +432,7 @@ func _move_and_bounce(delta: float) -> void:
 	var result := TileMover.move(grid, global_position, half_extents(), velocity, delta, true)
 	global_position = result.position
 	if wrap_jumped(before_move, global_position):
-		reset_physics_interpolation()
+		WrapSnap.reset(self)
 	if (result.hit_x != 0 or result.hit_y != 0) and _flight.try_corner_slide(global_position, pre):
 		return
 	velocity = result.velocity

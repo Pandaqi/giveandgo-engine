@@ -20,6 +20,8 @@ var move_locked: bool = false
 ## two-button setup must be released before it can aim/throw (no insta-throw
 ## right after a dash-catch).
 var _throw_needs_release: bool = false
+## Smoothed raw aim before aim assist (keyboard 8-way keys sweep through angles).
+var _raw_aim: Vector2 = Vector2.RIGHT
 
 
 func _init(owner_player: Player) -> void:
@@ -27,8 +29,9 @@ func _init(owner_player: Player) -> void:
 
 
 ## Runs before the player moves: resolves the aim, enters/leaves aim mode,
-## throws on release and grabs on a GRAB press.
-func begin_tick() -> void:
+## throws on release and grabs on a GRAB press. `delta` drives the keyboard
+## aim smoothing (0 = no smoothing step, e.g. in tests).
+func begin_tick(delta: float = 0.0) -> void:
 	var tune := player.tune
 	if tune == null or player.ball_tune == null:
 		return
@@ -37,10 +40,23 @@ func begin_tick() -> void:
 	# 360 degree aim: pointer (mouse), right stick (gamepad), 8-way movement
 	# keys, or the last aim direction when there is no aim input at all.
 	var stick_active := intent.has_aim_stick and intent.stick_vector().length() >= AimMath.STICK_DEADZONE
-	aim_direction = AimMath.resolve(
-		intent.move_vector(), intent.stick_vector(), intent.has_aim_stick,
-		intent.pointer_aim, intent.pointer_vector, player._aim_direction
-	)
+	var keyboard_aim := not intent.pointer_aim and not intent.has_aim_stick
+	if keyboard_aim and player._holding and tune.key_aim_turn_rate > 0.0 and delta > 0.0:
+		# Keyboard keys sweep the aim through the angles between the 8
+		# directions: release at the right moment to aim in between them.
+		var key := AimMath.key_axis(intent.move_vector())
+		if key != Vector2.ZERO:
+			var from := _raw_aim if _raw_aim.length_squared() > 0.001 else player._aim_direction
+			_raw_aim = AimMath.smooth_toward(from, key, deg_to_rad(tune.key_aim_turn_rate) * delta)
+		else:
+			_raw_aim = player._aim_direction
+		aim_direction = _raw_aim
+	else:
+		aim_direction = AimMath.resolve(
+			intent.move_vector(), intent.stick_vector(), intent.has_aim_stick,
+			intent.pointer_aim, intent.pointer_vector, player._aim_direction
+		)
+		_raw_aim = aim_direction
 	if player._holding:
 		aim_direction = assisted(aim_direction, false)
 	player._aim_direction = aim_direction
@@ -222,7 +238,7 @@ func catch_ball(ball: Ball) -> bool:
 	_place_held_balls()
 	player.sync_holding()
 	ball.global_position = TileMover.wrap_point(player.grid, anchor.global_position)
-	ball.reset_physics_interpolation()
+	WrapSnap.reset(ball)
 	ball.previous_position = ball.global_position
 	player.did_catch = true
 	if player._visuals != null:
@@ -287,7 +303,7 @@ func _carry_held() -> void:
 		var before := ball.global_position
 		ball.global_position = TileMover.wrap_point(player.grid, anchor.global_position)
 		if ball.wrap_jumped(before, ball.global_position):
-			ball.reset_physics_interpolation()
+			WrapSnap.reset(ball)
 		ball.previous_position = ball.global_position
 
 

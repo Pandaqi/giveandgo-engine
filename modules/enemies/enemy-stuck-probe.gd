@@ -99,9 +99,10 @@ static func _simulate(spec: EnemySpec, grid: ArenaGrid, cell: Vector2i, seconds:
 		target = _next_target(enemy.global_position, open, rng)
 	elif mobility != EnemySpec.Mobility.FALLER:
 		target = _lure_point(enemy, grid, spec, rng)
-	# Fallers never see or chase the fake player: the probe tests whether the
-	# arena lets them walk, fall and wrap vertically on their own.
-	enemy.blind_to_target = mobility == EnemySpec.Mobility.FALLER
+	# Fallers never see or chase the fake player, and floaters ignore it too
+	# (a pod would otherwise swell and burst next to the fake target): the
+	# probe tests whether the arena lets them move on their own.
+	enemy.blind_to_target = mobility == EnemySpec.Mobility.FALLER or mobility == EnemySpec.Mobility.FLOATER
 	enemy.set_target(target)
 	var steps := int(ceil(seconds / DT))
 	var prev := enemy.global_position

@@ -13,6 +13,9 @@ enum Look { COMPACT, CLASSIC }
 @export var look: Look = Look.COMPACT
 @export var body_size: Vector2 = GameSizes.PLAYER_SIZE
 @export_range(4.0, 40.0, 0.5) var body_radius: float = GameSizes.PLAYER_BODY_RADIUS
+## Secret hurtbox inset (px per side): hazards test this smaller box, so a
+## near miss never kills. Movement still uses the full body box.
+@export_range(0.0, 10.0, 0.5) var hurt_inset: float = 4.0
 @export var colors: Array[Color] = [
 	Color(1.0, 0.435, 0.38, 1.0),
 	Color(0.133, 0.78, 0.72, 1.0),
@@ -28,8 +31,8 @@ enum Look { COMPACT, CLASSIC }
 @export_range(20.0, 1200.0, 5.0, "or_greater") var max_speed: float = 230.0
 @export_range(100.0, 20000.0, 50.0, "or_greater") var ground_accel: float = 2300.0
 @export_range(100.0, 20000.0, 50.0, "or_greater") var ground_decel: float = 2600.0
-@export_range(100.0, 20000.0, 50.0, "or_greater") var air_accel: float = 1600.0
-@export_range(100.0, 20000.0, 50.0, "or_greater") var air_decel: float = 600.0
+@export_range(100.0, 20000.0, 50.0, "or_greater") var air_accel: float = 1900.0
+@export_range(100.0, 20000.0, 50.0, "or_greater") var air_decel: float = 850.0
 
 @export_group("Jump")
 @export_range(100.0, 6000.0, 10.0, "or_greater") var gravity: float = 1200.0
@@ -60,6 +63,15 @@ enum Look { COMPACT, CLASSIC }
 @export_range(0.0, 1.0, 0.01) var dash_end_retain: float = 0.35
 @export_range(0.0, 2.0, 0.01) var dash_cooldown: float = 0.32
 @export_range(0.0, 0.6, 0.01) var dash_invulnerability_time: float = 0.14
+## Pressing JUMP during a dash cancels the dash into a jump (and a moment of
+## full air control), so a skilled player can turn or land sooner.
+@export var dash_jump_cancel_enabled: bool = true
+@export_range(0.0, 0.5, 0.005) var dash_cancel_control_time: float = 0.16
+@export_range(1.0, 12.0, 0.1) var dash_cancel_accel_scale: float = 4.0
+## Holding DOWN in the air falls faster (get down to the ground sooner).
+@export var fast_fall_enabled: bool = true
+@export_range(1.0, 4.0, 0.05) var fast_fall_gravity_scale: float = 1.8
+@export_range(300.0, 1200.0, 10.0) var fast_fall_max_speed: float = 720.0
 ## After a dash ends (timer out, wall or floor) the catch window stays open
 ## for this long, so a ball at the very end of a dash is caught, not kicked.
 @export_range(0.0, 0.35, 0.005) var dash_catch_grace: float = 0.16
@@ -105,6 +117,12 @@ enum Look { COMPACT, CLASSIC }
 @export_range(50.0, 2000.0, 10.0) var throw_speed: float = 520.0
 @export_range(0.0, 1.5, 0.01) var throw_up_bias: float = 0.18
 @export_range(0.0, 1.0, 0.01) var throw_velocity_inherit: float = 0.5
+
+@export_group("Aim Smoothing")
+## Keyboard aiming turns at this speed (degrees per second) toward the pressed
+## 8-way direction, so a well-timed release aims between directions.
+## 0 turns the smoothing off (instant 8-way aim).
+@export_range(0.0, 1440.0, 10.0) var key_aim_turn_rate: float = 540.0
 
 @export_group("Aim Assist")
 ## Master switch for the aim helper. Strength comes from the mode (ModeSpec.aim_assist) or aim_assist_default.

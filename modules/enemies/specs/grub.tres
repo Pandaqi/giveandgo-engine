@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_gfamh"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/grub.png" id="2_1u1t5"]
+
+[resource]
+script = ExtResource("1_gfamh")
+id = &"grub"
+display_name = "Bramble Grub"
+description = "A fast low crawler that turns at walls and spits slow bramble thorns at nearby players. One fast ball splats it."
+behavior = &"grub"
+mobility = 2
+sprite = ExtResource("2_1u1t5")
+sprite_offset = Vector2(0, -1)
+animate_fps = 9.0
+color = Color(0.62, 0.85, 0.42, 1)
+body_size = Vector2(34, 22)
+body_radius = 18.0
+min_hit_speed = 360.0
+score = 40
+splat_ball_retain = 0.95
+move_speed = 105.0
+accel = 900.0
+gravity = 1450.0
+max_fall_speed = 860.0
+aggro_range = 190.0
+nudge_scale = 1.1
+deflect_speed = 200.0
+deflect_retain = 0.5
+deflect_upward = 70.0
+shot_speed = 195.0
+shot_radius = 8.0
+shot_lifetime = 3.2
+shot_color = Color(0.62, 0.95, 0.42, 1)

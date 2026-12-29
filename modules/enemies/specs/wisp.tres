@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_njn8d"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/wisp.png" id="2_io4mx"]
+
+[resource]
+script = ExtResource("1_njn8d")
+id = &"wisp"
+display_name = "Hush Wisp"
+description = "Floats toward players. It dodges the first fast ball sideways once, then dims while it recovers and can be hit normally."
+behavior = &"wisp"
+mobility = 3
+sprite = ExtResource("2_io4mx")
+sprite_offset = Vector2(0, 0)
+animate_fps = 8.0
+color = Color(0.78, 0.74, 1, 1)
+body_size = Vector2(28, 30)
+body_radius = 16.0
+min_hit_speed = 380.0
+score = 70
+splat_ball_retain = 1.0
+move_speed = 0.0
+accel = 460.0
+nudge_scale = 1.2
+deflect_speed = 190.0
+deflect_retain = 0.55
+deflect_upward = 70.0
+fly_speed = 76.0
+fly_wobble = 24.0
+fly_wobble_speed = 2.8
+dodge_distance = 54.0
+dodge_cooldown = 2.4

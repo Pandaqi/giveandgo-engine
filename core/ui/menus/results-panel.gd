@@ -45,13 +45,21 @@ func apply_ui(ui: UiTune) -> void:
 		_build(_last_open)
 
 
-func open(won: bool, title_text: String, subtitle: String, lines: PackedStringArray, prompt: String, accent: Color, win_color: Color, actions: Array = [], columns: Array = []) -> void:
+## `default_id` picks the action that starts highlighted (a loss screen opens
+## on RETRY, a win screen on CONTINUE, for example). Empty = first action.
+func open(won: bool, title_text: String, subtitle: String, lines: PackedStringArray, prompt: String, accent: Color, win_color: Color, actions: Array = [], columns: Array = [], default_id: StringName = &"") -> void:
 	_last_open = {
 		"won": won, "title": title_text, "subtitle": subtitle,
 		"lines": lines, "prompt": prompt, "accent": accent, "win_color": win_color,
 		"actions": actions.duplicate(true), "columns": columns.duplicate(),
 	}
 	_action_index = 0
+	if default_id != &"":
+		for index in actions.size():
+			var entry: Variant = actions[index]
+			if entry is Dictionary and (entry as Dictionary).get("id", &"") == default_id:
+				_action_index = index
+				break
 	if _ui == null:
 		return
 	_build(_last_open)

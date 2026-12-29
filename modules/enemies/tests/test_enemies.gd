@@ -347,3 +347,152 @@ func test_enemy_spawn_clears_walls_and_does_not_climb() -> void:
 	assert_false(TileMover.overlaps_solid(grid, spitter.global_position, spitter.half_extents()), "spitter spawn clears the floor")
 	assert_almost(spitter.global_position.x, 122.0, 0.01)
 	assert_almost(spitter.global_position.y, 160.0 - 18.0, 0.01)
+
+
+func test_new_monster_specs_have_sprite_behavior_and_special_fields() -> void:
+	for id: String in ["grub", "mole", "crow", "wisp", "pod"]:
+		var spec := _spec(id)
+		assert_true(spec != null, "%s spec loads" % id)
+		if spec == null:
+			continue
+		assert_true(spec.sprite != null, "%s has a sprite" % spec.display_name)
+		assert_eq(spec.behavior, StringName(id), "%s uses its own behavior" % spec.display_name)
+		assert_true(spec.score > 0, "%s scores points" % spec.display_name); assert_true(spec.body_radius > 0.0)
+	var grub := _spec("grub")
+	assert_eq(grub.mobility, EnemySpec.Mobility.PATROLLER); assert_true(grub.shot_speed > 0.0 and grub.shot_interval > 0.0, "grub spits thorns")
+	var mole := _spec("mole")
+	assert_eq(mole.mobility, EnemySpec.Mobility.PATROLLER); assert_true(mole.lunge_speed > mole.move_speed and mole.lunge_time > 0.0, "mole rolls faster than it walks")
+	var crow := _spec("crow")
+	assert_eq(crow.mobility, EnemySpec.Mobility.TARGETER); assert_true(crow.lunge_count >= 2 and crow.lunge_speed > crow.fly_speed, "crow chains two dashes")
+	var wisp := _spec("wisp")
+	assert_eq(wisp.mobility, EnemySpec.Mobility.TARGETER); assert_true(wisp.dodge_distance > 0.0 and wisp.dodge_cooldown > 0.0, "wisp dodges once and recovers")
+	var pod := _spec("pod")
+	assert_eq(pod.mobility, EnemySpec.Mobility.FLOATER); assert_true(pod.burst_shots > 0 and pod.burst_swell > 0.0, "pod bursts in a ring")
+
+
+func test_grub_crawls_spits_thorns_and_splats_with_a_fast_ball() -> void:
+	_shots.clear()
+	var grid := _room_grid()
+	var grub := _spawn(_spec("grub"), grid, Vector2(80.0, 130.0))
+	grub.patrol_dir = 1.0
+	grub.behavior.setup(grub)
+	grub.set_target(Vector2(900.0, 130.0))
+	_step(grub, 30)
+	assert_true(grub.global_position.x > 80.0 + 20.0, "grub crawls along the floor")
+	assert_true(grub.on_floor(), "grub stays on the floor")
+	assert_true(_shots.is_empty(), "grub does not shoot with no visible player")
+	grub.set_target(Vector2(grub.global_position.x + 80.0, grub.global_position.y))
+	grub.shot_cooldown = 0.0
+	_step(grub, 1)
+	assert_eq(_shots.size(), 1, "grub spits a thorn at a nearby visible player")
+	_step(grub, 5)
+	assert_eq(_shots.size(), 1, "thorn cooldown stops a second spit at once")
+	var ball := _make_ball(_ball_spec("match-ball"), grid, Vector2(240.0, 80.0))
+	assert_eq(grub.take_hit(ball, 600.0, 0), &"killed", "a fast ball splats the grub")
+	assert_false(grub.active)
+
+
+func test_mole_walks_rolls_at_a_nearby_player_and_takes_two_hits() -> void:
+	_defeated.clear()
+	var grid := _room_grid()
+	var mole := _spawn(_spec("mole"), grid, Vector2(160.0, 140.0))
+	mole.patrol_dir = 1.0
+	mole.behavior.setup(mole)
+	mole.set_target(Vector2(900.0, 140.0))
+	_step(mole, 20)
+	assert_true(mole.global_position.x > 160.0 + 8.0, "mole walks its platform")
+	assert_true(mole.on_floor(), "mole stays on the floor")
+	var rolling_seen := false
+	mole.set_target(Vector2(mole.global_position.x - 90.0, mole.global_position.y))
+	for _frame in 80:
+		mole._physics_process(DT)
+		if absf(mole.velocity.x) > mole.spec.move_speed * 1.8:
+			rolling_seen = true
+			break
+	assert_true(rolling_seen, "mole curls up and rolls at a nearby player on its level")
+	var ball := _make_ball(_ball_spec("match-ball"), grid, Vector2(240.0, 80.0))
+	assert_eq(mole.take_hit(ball, 600.0, 0), &"damaged", "mole survives one fast hit")
+	assert_eq(mole.health, 1)
+	assert_eq(mole.take_hit(ball, 600.0, 0), &"killed", "second fast hit defeats the mole")
+
+
+func test_crow_makes_two_dash_lunges_in_a_row() -> void:
+	var grid := _room_grid()
+	var crow := _spawn(_spec("crow"), grid, Vector2(80.0, 80.0))
+	crow.set_target(Vector2(230.0, 80.0))
+	var dash_threshold := crow.spec.lunge_speed * 0.9
+	var dashes := 0
+	var in_dash := false
+	for _frame in 90:
+		crow._physics_process(DT)
+		var dashing := crow.velocity.length() >= dash_threshold
+		if dashing and not in_dash:
+			dashes += 1
+		in_dash = dashing
+	assert_eq(dashes, 2, "crow chains two quick dash lunges, then rests")
+	assert_true(crow.active)
+	var ball := _make_ball(_ball_spec("match-ball"), grid, Vector2(240.0, 80.0))
+	assert_eq(crow.take_hit(ball, 600.0, 0), &"killed", "one fast ball pops the crow")
+
+
+func test_wisp_dodges_one_strong_ball_then_recovers() -> void:
+	var grid := _room_grid()
+	var tanky := _spec("wisp").duplicate() as EnemySpec
+	tanky.max_health = 2
+	var wisp := _spawn(tanky, grid, Vector2(150.0, 80.0))
+	wisp.set_target(Vector2(280.0, 80.0))
+	var ball := _make_ball(_ball_spec("match-ball"), grid, Vector2(60.0, 80.0))
+	ball.velocity = Vector2(600.0, 0.0)
+	var start := wisp.global_position
+	assert_eq(wisp.take_hit(ball, 600.0, 0), &"dodged", "wisp dodges the first strong ball")
+	assert_true(wisp.active and wisp.health == 2, "the dodge takes no damage")
+	assert_true(absf(wisp.global_position.x - start.x) < 1.0 and absf(wisp.global_position.y - start.y) > 30.0, "the wisp slides sideways out of the ball line")
+	assert_eq(wisp.take_hit(ball, 600.0, 0), &"damaged", "during the recovery cooldown the wisp can be hit")
+	assert_eq(wisp.health, 1)
+	_step(wisp, 1)
+	assert_true(wisp.modulate.a < 0.9, "the wisp dims while its dodge recharges")
+	_step(wisp, int(ceil(tanky.dodge_cooldown * 60.0)) + 2)
+	assert_almost(wisp.modulate.a, 1.0, 0.01, "the wisp brightens again when the dodge is ready")
+	assert_eq(wisp.take_hit(ball, 600.0, 0), &"dodged", "after the cooldown the wisp dodges again")
+	assert_eq(wisp.take_hit(ball, 600.0, 0), &"killed", "the next hit during recovery defeats it")
+
+
+func test_pod_swells_bursts_into_a_thorn_ring_and_pops_with_a_ball() -> void:
+	_shots.clear()
+	_defeated.clear()
+	var grid := _room_grid()
+	var pod := _spawn(_spec("pod"), grid, Vector2(120.0, 110.0))
+	pod.set_target(Vector2(170.0, 110.0))
+	_step(pod, 50)
+	assert_false(pod.active, "a pod near a visible player swells and bursts")
+	assert_eq(pod.defeat_source, &"burst", "the burst is recorded as the defeat source")
+	assert_eq(_shots.size(), 8, "the burst throws a ring of eight thorns")
+	_shots.clear()
+	_defeated.clear()
+	var other := _spawn(_spec("pod"), grid, Vector2(120.0, 60.0))
+	other.set_target(Vector2(120.0, 140.0))
+	var ball := _make_ball(_ball_spec("match-ball"), grid, Vector2(240.0, 80.0))
+	assert_eq(other.take_hit(ball, 600.0, 0), &"killed", "a fast ball pops the pod")
+	assert_eq(_shots.size(), 8, "a popped pod still bursts into its ring")
+
+
+func test_new_monsters_pass_the_never_stuck_probe_on_campaign_arenas() -> void:
+	var campaign := CampaignStore.load_campaign()
+	assert_true(campaign != null, "campaign loads")
+	if campaign == null:
+		return
+	# Two contrasting shipped arenas: the tight opener and the open final keep.
+	var checked: Array[int] = [0]
+	if campaign.level_count() > 4:
+		checked.append(4)
+	for id: String in ["grub", "mole", "crow", "wisp", "pod"]:
+		var spec := _spec(id)
+		assert_true(spec != null, "%s spec loads" % id)
+		if spec == null:
+			continue
+		for index in checked:
+			var arena := campaign.levels[index].arena
+			if arena == null:
+				continue
+			var problems := EnemyStuckProbe.problems(spec, ArenaGrid.from_spec(arena))
+			assert_eq(problems.size(), 0, "%s never gets stuck in level %d: %s" % [spec.display_name, index + 1, str(problems)])

@@ -159,7 +159,7 @@ func test_aim_assist_bends_the_aim_toward_a_target_and_zero_strength_does_not() 
 	player.intent.move_y = -1.0
 	player.intent.dash_pressed = true
 	player.intent.dash_held = true
-	_step(player, 1)
+	_step(player, 12)  # let the keyboard aim smoothing settle straight up
 	var full_dir := player.get_aim_direction()
 	assert_true(full_dir.x > 0.015, "full aim assist bends the aim toward a target just off the line (dir=%s)" % str(full_dir))
 	assert_true(full_dir.x < 0.2, "the bend is subtle: the aim still mostly points up (dir=%s)" % str(full_dir))
@@ -174,3 +174,21 @@ func test_aim_assist_bends_the_aim_toward_a_target_and_zero_strength_does_not() 
 	player.aim_targets = []
 	_step(player, 1)
 	assert_almost(player.get_aim_direction().x, 0.0, 0.001, "no targets means no pull")
+
+
+func test_keyboard_aim_turn_rate_zero_aims_instantly() -> void:
+	var grid := _room_grid()
+	var player := _make_player(grid, Vector2(64.0, FLOOR_STAND_Y - 2.0))
+	player.tune.key_aim_turn_rate = 0.0
+	var ball := _ball_on_floor(grid, Vector2(64.0, FLOOR_STAND_Y - 2.0))
+	var balls: Array[Ball] = [ball]
+	player.set_balls(balls)
+	_step(player, 3)
+	assert_true(player.take_ball(ball))
+	player.intent.dash_is_throw = true
+	player.intent.move_y = -1.0
+	player.intent.dash_pressed = true
+	player.intent.dash_held = true
+	_step(player, 1)
+	assert_true(player.is_aiming(), "holding the throw button aims")
+	assert_almost(player.get_aim_direction().y, -1.0, 0.001, "turn rate 0 snaps straight to the key direction")

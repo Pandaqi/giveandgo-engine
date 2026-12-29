@@ -13,12 +13,12 @@ Built for **Godot 4.8** (GL Compatibility renderer, GDScript, 1280 × 720,
 
 | Layer / folder | What it gives a game |
 | --- | --- |
-| `core/` | Services with no game-module references: math (`AimMath`, `AimAssist`, `BallPhysics`, `KickMath`, `SegmentMath`, `WrapMath`, `FlowMeter`, `ScoreRules`), input (`InputHub`, `InputCatalog`, `PlayerIntent`, `DeviceReader`, `MenuKeys`), tuning (`TuningProfile` + `PlayerTune`, `BallTune`, `EnemyTune`, `TargetTune`, `RoundTune`, `FeedbackTune`, `UiTune`, presets, live panel), fx (`CameraRig`, `Fx`, `HitStop`, `PendingCall`), audio (`AudioDirector`, `Sfx` + 27 clips), UI (`UiKit`, `UiTheme`, `PopStyle`, `PauseMenu`, `SettingsPanel`, `ResultsPanel`, `JoinCards`, `KeyHint`, fonts, art), debug, settings and the `TestKit` test helpers. |
+| `core/` | Services with no game-module references: math (`AimMath`, `AimAssist`, `BallPhysics`, `KickMath`, `SegmentMath`, `WrapMath`, `FlowMeter`, `ScoreRules`), input (`InputHub`, `InputCatalog`, `PlayerIntent`, `DeviceReader`, `MenuKeys`), tuning (`TuningProfile` + `PlayerTune`, `BallTune`, `EnemyTune`, `TargetTune`, `RoundTune`, `FeedbackTune`, `UiTune`, presets, live panel), fx (`CameraRig`, `Fx`, `HitStop`, `PendingCall`, `WrapSnap`), audio (`AudioDirector`, `Sfx` + 27 clips), UI (`UiKit`, `UiTheme`, `PopStyle`, `PauseMenu`, `SettingsPanel`, `ResultsPanel`, `JoinCards`, `KeyHint`, fonts, art), debug, settings and the `TestKit` test helpers. |
 | `modules/arenas/` | Tile arena model, grid, wrap-aware `TileMover`, timed spikes, `ArenaSpec`, `ArenaView` (baking, lighting, themes), `ArenaRules` (edge gaps, mirror, open ratio, clearance, placement), `ArenaOpenness` (void size, sight lines), `ArenaScale` (growth for 3+ players), `EnemyStuckProbe`. |
 | `modules/balls/` | `Ball`, `BallSpec`, `BallFlight` (pass growth, shrink, throw-curve assist, corner slide), `BallVisuals`, pluggable `BallBehavior` registry with `standard` and `boomerang` flight rules, and three reference ball types. |
 | `modules/goals/` | Bonus gates (`Goal`, `GoalSpec`, placements): Speed, Shield and Extra Ball boons. |
 | `modules/players/` | `Player` + `PlayerBallPlay` (360° aim, hold/toss/throw, multi-ball hold, swept dash-catch, body kicks), `PlayerAimIndicator`, `PlayerVisuals`, `PlayerRespawn`, `PlayerAnim`, `PlayerPortrait`. |
-| `modules/enemies/` | `Enemy` + `EnemySpec` + `EnemyBehaviors` registry, `EnemyShot`, reference monsters (Slime, Bat, Shellback, Spitter) and the exhaustive `EnemyStuckProbe`. |
+| `modules/enemies/` | `Enemy` + `EnemySpec` + `EnemyBehaviors` registry, `EnemyShot`, reference monsters (Slime, Bat, Shellback, Spitter, Bramble Grub, Digger Mole, Storm Crow, Hush Wisp, Puff Pod) and the exhaustive `EnemyStuckProbe`. |
 | `modules/stage/` | `GameStage` (the shared world every mode instantiates), `StageContacts` (ball/enemy/goal/shot contacts, stomps, boons, spawning), `FeedbackDirector`, `GameChrome` (pause, settings, tuning panel, debug), `StageLayout`, `StageLoadout`, `StageDebug`, `SpawnPortal`, `Scoreboard`. |
 | `modules/lobby/` | The one `MainMenu`, the one shared `LoginScreen` / `PlayerLogin` (join, pick fighter + colour, ready), `LobbySession` hand-off, `PlayerPicks`, and the complete local Versus mode (`VersusDirector`, `VersusRules`, `VersusHud`, Duel Court arena) as the worked mode template. |
 | `tools/` | Authoring (`author-io`, `author-input`, `author-tuning`, `author-specs` for the reference cast, `map-builder`, `arena-gates`), art toolkit (`raster.py`, `uikit.py`, `audio.py`, `sprites.py`, `player_sprites.py`, `arenas.py`), gates and checks (`run-tests.gd`, `check-warnings.py`, `compile-all.gd`, `arena-draft.gd`, `arena-report.gd`, `lint-structure.py`). |
@@ -86,7 +86,8 @@ python towerfall-like-games/sync_framework.py pull ../new-game --project
   are never overwritten by push.
 - **pull** copies the shared files plus `tools/lint-structure.py` and
   `docs/new-game.md` (and `project.godot` with `--project`) into a game
-  project. Existing files are skipped unless `--force` is given.
+  project. Existing files are skipped unless `--force` is given. `.import`
+  files are never synced: Godot regenerates them in each game.
 - **status** compares both sides file by file.
 
 Typical loop when the framework improves: edit it in the game, run `push`,

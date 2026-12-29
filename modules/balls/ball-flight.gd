@@ -118,7 +118,7 @@ func try_corner_slide(position: Vector2, pre: Vector2) -> bool:
 		var candidate := ball.wrapped(position + slide * step)
 		if not TileMover.overlaps_solid(grid, candidate, half, true):
 			if ball.wrap_jumped(position, candidate):
-				ball.reset_physics_interpolation()
+				WrapSnap.reset(ball)
 			ball.global_position = candidate
 			ball.velocity = pre
 			ball.is_grounded = false

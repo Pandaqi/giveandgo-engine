@@ -312,7 +312,8 @@ func test_enemy_touch_hurts_unless_it_is_a_clean_top_stomp() -> void:
 	var enemy := stage.spawn_enemy(slime_spec, Vector2(200.0, 140.0))
 	enemy.set_physics_process(false)
 	# 1. Resting touch from the side: hurts, never stomps.
-	player.global_position = Vector2(200.0 - 17.0 - player.half_extents().x - 1.0, 140.0)
+	var hurt := player.hurt_half_extents()
+	player.global_position = Vector2(200.0 - 17.0 - hurt.x - 1.0, 140.0)
 	player.velocity = Vector2.ZERO
 	assert_eq(stage.resolve_stomps(), 0, "a resting side touch is not a stomp")
 	assert_true(enemy.active, "a resting side touch does not defeat the monster")
@@ -322,12 +323,12 @@ func test_enemy_touch_hurts_unless_it_is_a_clean_top_stomp() -> void:
 		assert_eq(hits[0].kind, "enemy", "the hit is monster contact")
 	# 2. Falling onto the monster's flank while holding a ball: still hurts, no stomp.
 	player.velocity = Vector2(0.0, 300.0)
-	player.global_position = Vector2(200.0 + 17.0 + 10.0, 140.0 - 4.0)
+	player.global_position = Vector2(200.0 + 17.0 + hurt.x, 140.0 - 4.0)
 	assert_eq(stage.resolve_stomps(), 0, "a falling side hit is not a stomp")
 	assert_true(enemy.active, "a falling side hit does not defeat the monster")
 	assert_eq(ThreatSweep.find_hits(stage, ledger, stage.players).size(), 1, "a falling side touch still hurts the player")
 	# Contact slack: boxes 1.5 px apart still count as touching.
-	player.global_position = Vector2(200.0 + 17.0 + player.half_extents().x + 1.5, 140.0)
+	player.global_position = Vector2(200.0 + 17.0 + hurt.x + 1.5, 140.0)
 	assert_eq(ThreatSweep.find_hits(stage, ledger, stage.players).size(), 1, "a 1.5 px gap still counts as touching")
 	# 3. A clean landing on the monster's head with a ball: stomp kills it, no hit.
 	player.global_position = Vector2(200.0, 140.0 - 14.0 - player.half_extents().y + 3.0)
@@ -349,7 +350,7 @@ func test_enemy_touch_hurts_unless_it_is_a_clean_top_stomp() -> void:
 	var third := stage.spawn_enemy(slime_spec, Vector2(200.0, 140.0))
 	third.set_physics_process(false)
 	player.drop_held_ball()
-	player.global_position = Vector2(200.0 - 17.0 - player.half_extents().x - 1.0, 140.0)
+	player.global_position = Vector2(200.0 - 17.0 - hurt.x - 1.0, 140.0)
 	player.velocity = Vector2.ZERO
 	assert_eq(ThreatSweep.find_hits(stage, ledger, stage.players).size(), 1, "touching a monster without a ball hurts too")
 
@@ -404,6 +405,49 @@ func test_standing_in_or_on_top_of_spikes_always_hurts() -> void:
 	assert_true(ThreatSweep.find_hits(stage, ledger, stage.players).is_empty(), "invulnerability protects briefly")
 	player.invulnerable_left = 0.0
 	assert_eq(ThreatSweep.find_hits(stage, ledger, stage.players).size(), 1, "the hit lands once invulnerability ends")
+
+
+func test_spike_sides_block_like_a_wall_and_near_misses_are_safe() -> void:
+	var spec := ArenaSpec.new()
+	spec.columns = 8; spec.rows = 6; spec.tile_size = TS
+	spec.wrap_horizontal = false; spec.wrap_vertical = false
+	spec.solid_rows = PackedStringArray(["########", "#......#", "#......#", "#......#", "##.^####", "########"])
+	spec.player_spawns = [Vector2(80.0, 100.0)]; spec.ball_spawns = [Vector2(80.0, 100.0)]
+	spec.enemy_spawns = [Vector2(240.0, 100.0)]
+	var stage := _make_stage()
+	stage.set_arena(spec)
+	stage.input_hub.debug_join(&"kb-left")
+	var player := stage.players[0] as Player
+	var half := player.half_extents()
+	var ledger := LivesLedger.new()
+	ledger.configure(3, 3); ledger.add_player(0)
+	# Fall straight into the one-tile pit (col 2) beside the spike column.
+	player.global_position = Vector2(80.0, 100.0)
+	for _frame in 30:
+		player._physics_process(1.0 / 60.0)
+	assert_almost(player.global_position.y, 146.0, 0.5, "the player lands in the pit beside the spikes")
+	# Push right into the spike column: blocked like a wall, never hurt.
+	player.intent.move_x = 1.0
+	for _frame in 40:
+		player._physics_process(1.0 / 60.0)
+	player.intent.move_x = 0.0
+	assert_true(player.global_position.x <= 96.0 - half.x + 0.5, "the side of a spike tile blocks the player like a wall (x=%.1f)" % player.global_position.x)
+	assert_true(ThreatSweep.find_hits(stage, ledger, stage.players).is_empty(), "pushing into spikes from the side never hurts")
+	# Body 3 px over the spike column, hurtbox (inset 4 px) still clear: safe.
+	player.global_position = Vector2(96.0 - half.x + 3.0, 146.0)
+	assert_true(ThreatSweep.find_hits(stage, ledger, stage.players).is_empty(), "a 3 px graze of the body box is a safe near miss")
+	# Body 7 px in: the hurtbox overlaps the spikes and it hurts.
+	player.global_position = Vector2(96.0 - half.x + 7.0, 146.0)
+	assert_eq(ThreatSweep.find_hits(stage, ledger, stage.players).size(), 1, "a real spike overlap still hurts")
+	# Monster near miss: body boxes overlap by 1 px, hurtboxes stay 3 px apart.
+	var slime_spec := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var enemy_half := slime_spec.body_size * 0.5
+	var hurt := player.hurt_half_extents()
+	player.global_position = Vector2(200.0 - enemy_half.x - hurt.x - 3.0, 114.0)
+	var enemy := stage.spawn_enemy(slime_spec, Vector2(200.0, 114.0))
+	enemy.set_physics_process(false)
+	assert_true(absf(player.global_position.x - 200.0) < enemy_half.x + half.x, "the bodies visually overlap")
+	assert_true(ThreatSweep.find_hits(stage, ledger, stage.players).is_empty(), "a near miss that only touches the body box never hurts")
 
 
 func test_staggered_monster_pushed_onto_spikes_is_defeated_for_the_nudger() -> void:

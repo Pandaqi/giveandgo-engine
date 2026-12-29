@@ -66,3 +66,23 @@ enum Mobility { FALLER, FLOATER, PATROLLER, TARGETER, ROOTED }
 @export_range(2.0, 40.0, 0.5) var shot_radius: float = 9.0
 @export_range(0.5, 20.0, 0.1) var shot_lifetime: float = 4.5
 @export var shot_color: Color = Color(1.0, 0.5, 0.22, 1.0)
+
+@export_group("Special Moves")
+## Sideways dodge distance when the first strong ball would hit (0 = no dodge).
+@export_range(0.0, 400.0, 2.0) var dodge_distance: float = 0.0
+## Seconds before the monster can dodge again.
+@export_range(0.0, 10.0, 0.05) var dodge_cooldown: float = 0.0
+## Speed of a roll, lunge or dash move (0 = no special move).
+@export_range(0.0, 900.0, 5.0) var lunge_speed: float = 0.0
+## How long one roll, lunge or dash lasts (seconds).
+@export_range(0.0, 3.0, 0.01) var lunge_time: float = 0.0
+## Number of lunges or dashes in a row before the cooldown (0 = none).
+@export_range(0, 4, 1) var lunge_count: int = 0
+## Seconds between lunge bursts (and between chained lunges).
+@export_range(0.0, 10.0, 0.05) var lunge_cooldown: float = 0.0
+## Distance to a visible player at which a pod starts to swell (0 = never).
+@export_range(0.0, 600.0, 5.0) var burst_trigger: float = 0.0
+## Seconds a pod swells before it bursts.
+@export_range(0.0, 5.0, 0.05) var burst_swell: float = 0.0
+## Number of shot orbs fired in a burst ring (0 = no ring).
+@export_range(0, 24, 1) var burst_shots: int = 0

@@ -22,7 +22,7 @@ func reset_for_round(spawn_position: Vector2) -> void:
 	player.invulnerable_left = 0.0
 	player.dash_invulnerable_left = 0.0
 	player.global_position = TileMover.wrap_point(player.grid, spawn_position)
-	player.reset_physics_interpolation()
+	WrapSnap.reset(player)
 	player._prev_position = player.global_position
 	player.velocity = Vector2.ZERO
 	player.intent.clear()
@@ -36,6 +36,7 @@ func reset_for_round(spawn_position: Vector2) -> void:
 	player._jump_buffer_left = 0.0
 	player._jump_cut_available = false
 	player._dash_left = 0.0
+	player._air_cancel_left = 0.0
 	player._dash_cd_left = 0.0
 	player._dash_grace_left = 0.0
 	player._wall_stick_left = 0.0
@@ -145,12 +146,13 @@ func revive_at(spawn_position: Vector2, invulnerability: float) -> void:
 	player.downed = false
 	player.respawning = false
 	player.global_position = TileMover.wrap_point(player.grid, spawn_position)
-	player.reset_physics_interpolation()
+	WrapSnap.reset(player)
 	player._prev_position = player.global_position
 	player.velocity = Vector2.ZERO
 	player._on_floor = false
 	player._wall_dir = 0
 	player._dash_left = 0.0
+	player._air_cancel_left = 0.0
 	player._dash_grace_left = 0.0
 	if player.tune != null:
 		player._air_jumps_left = player.tune.air_jumps

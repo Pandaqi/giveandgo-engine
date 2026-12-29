@@ -47,7 +47,16 @@
     "docs/new-game.md"
   ],
   "template_project": "template/project.godot",
-  "ignore_names": ["__pycache__", ".warn-lock", ".DS_Store", "Thumbs.db"],
-  "ignore_suffixes": [".pyc", ".tmp"],
+  "ignore_names": [
+    "__pycache__",
+    ".warn-lock",
+    ".DS_Store",
+    "Thumbs.db"
+  ],
+  "ignore_suffixes": [
+    ".pyc",
+    ".tmp",
+    ".import"
+  ],
   "uid_companions": true
 }

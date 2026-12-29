@@ -24,7 +24,7 @@ func _init() -> void:
 func launch(arena_grid: ArenaGrid, from: Vector2, direction: Vector2, speed: float, shot_radius: float, lifetime: float, tint: Color) -> void:
 	grid = arena_grid
 	global_position = grid.wrap_point(from) if grid != null else from
-	reset_physics_interpolation()
+	WrapSnap.reset(self)
 	previous_position = global_position
 	velocity = direction.normalized() * speed
 	radius = maxf(shot_radius, 1.0)
@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
 	var result := TileMover.move(grid, global_position, Vector2(radius, radius), velocity, delta)
 	global_position = result.position
 	if SegmentMath.wrap_jumped(before, global_position, grid.size(), grid.wrap_x, grid.wrap_y):
-		reset_physics_interpolation()
+		WrapSnap.reset(self)
 	if result.hit_x != 0 or result.hit_y != 0:
 		deactivate()
 		return

@@ -11,7 +11,7 @@ cheap, and the exact steps for building the next one.
 | --- | --- | --- |
 | Tile arena, wrapping gaps, carving + mirroring, arena gate rules | `modules/arenas/` (`ArenaSpec`, `ArenaRules`, `MapBuilder`), `tools/authoring/arena-gates.gd` | as-is; add a campaign arena entry in `arena-campaign.gd` (or build one in `author-arenas.gd`) |
 | Actors, ball physics, body kicks, swept contacts, catch, 360° aim/throw, stomp, respawn | `modules/players/`, `modules/balls/`, `modules/stage/` | as-is |
-| Enemies + behaviours (slime, bat, shellback, spitter) | `modules/enemies/` | as-is; add a behaviour script + `EnemySpec` for new foes |
+| Enemies + behaviours (slime, bat, shellback, spitter, grub, mole, crow, wisp, pod) | `modules/enemies/` | as-is; add a behaviour script + `EnemySpec` for new foes (optional `try_dodge` / `on_defeated` hooks, special-move fields in `EnemySpec`) |
 | Gates/boons (speed, ward, extra ball) | `modules/goals/` | as-is; add a `GoalSpec` + small rule hook for new boons |
 | Shared stage, feedback, camera, hit-stop, audio, input hub, debug | `modules/stage/game-stage.gd`, `core/{input,fx,audio,tuning}/` | as-is |
 | Mode shell: pause menu, join cards, results panel, debug/tuning chrome | `core/ui/{pause-menu,join-cards,results-panel}.gd`, `modules/stage/game-chrome.gd` | as-is |
@@ -23,6 +23,37 @@ cheap, and the exact steps for building the next one.
 | Flow / skill meter | `core/math/flow-meter.gd`, `modules/campaign/flow/flow-rules.gd` | meter as-is; copy the rules table for new skill events |
 | World map, levels, modes, unlocks, links to side modes | `modules/campaign/` (`CampaignSpec`, `LevelSpec`, `ModeSpec`, `ModeLink`) | as-is; any mode built on `StageLayout` works as a `LevelSpec` |
 | Test kit + runner | `core/testing/test-kit.gd`, `tools/run-tests.gd` | as-is |
+
+## Shared framework repository
+
+The reusable part of this project lives in its own GitHub repo,
+`Pandaqi/towerfall-like-games`, checked out inside the game as
+`towerfall-like-games/` (a nested git repo ignored by the game's git and
+lint, with `.gdignore` so Godot does not import it). `framework-files.json`
+lists the shared paths (`core/`, the shared modules, authoring tools, art
+toolkit, skills and shared docs); `tools/sync-framework.py` wraps the
+framework's `sync_framework.py`:
+
+```bash
+python tools/sync-framework.py status   # list differences; exit 1 when out of sync
+python tools/sync-framework.py push     # game shared files -> framework (mirror)
+python towerfall-like-games/sync_framework.py pull ..\\new-game --project
+```
+
+A new game clones the framework into its folder and pulls it in:
+
+```bash
+git clone https://github.com/Pandaqi/towerfall-like-games.git my-game/towerfall-like-games
+cd my-game
+python towerfall-like-games/sync_framework.py pull . --project
+```
+
+`pull` copies the shared files plus `tools/lint-structure.py` and
+`docs/new-game.md` (existing files are skipped unless `--force`);
+`--project` drops `template/project.godot` in place when the project has
+none. `.import` files are not synced (Godot regenerates them per project).
+After changing a shared file in the game, run `push`, then commit and push
+`towerfall-like-games/`.
 
 ## What was improved in this pass
 

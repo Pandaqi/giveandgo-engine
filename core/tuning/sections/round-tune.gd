@@ -24,9 +24,11 @@ extends Resource
 
 @export_group("Player Count Scaling")
 ## Monster count multiplier by joined player count (index 0 = 1 player .. 7 = 8).
-@export var monster_scale_by_players: Array[float] = [1.0, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5]
+## Two players is the authored baseline (1.0); one player gets a lighter
+## wave, more players get bigger and quicker waves.
+@export var monster_scale_by_players: Array[float] = [0.7, 1.0, 1.2, 1.45, 1.7, 1.95, 2.2, 2.45]
 ## Spawn interval multiplier by player count (lower = quicker spawns).
-@export var spawn_pace_by_players: Array[float] = [1.05, 1.0, 0.95, 0.88, 0.84, 0.8, 0.76, 0.72]
+@export var spawn_pace_by_players: Array[float] = [1.2, 1.0, 0.95, 0.88, 0.84, 0.8, 0.76, 0.72]
 ## Arena expansion steps by player count: each step adds 4 columns and 2 rows.
 @export_range(0, 4, 1) var arena_growth_by_players_max: int = 3
 

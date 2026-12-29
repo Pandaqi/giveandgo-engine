@@ -13,5 +13,15 @@ static func create(behavior_id: StringName) -> EnemyBehavior:
 			return ShellbackBehavior.new()
 		&"spitter":
 			return SpitterBehavior.new()
+		&"grub":
+			return GrubBehavior.new()
+		&"mole":
+			return MoleBehavior.new()
+		&"crow":
+			return CrowBehavior.new()
+		&"wisp":
+			return WispBehavior.new()
+		&"pod":
+			return PodBehavior.new()
 		_:
 			return SlimeBehavior.new()

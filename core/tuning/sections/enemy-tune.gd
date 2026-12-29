@@ -22,6 +22,11 @@ enum NudgeMode { OFF, WEAK_BALLS, EVERY_HIT, SHOVE_ONLY }
 ## Random spawns stay at least this far from living players when possible.
 @export_range(0.0, 600.0, 5.0) var spawn_min_player_distance: float = 120.0
 
+@export_group("Hitboxes")
+## Secret extra reach (px) added to every monster body for ball hits and
+## stomps, in the player's favour. Contact damage never uses it.
+@export_range(0.0, 24.0, 0.5) var hit_bonus: float = 5.0
+
 @export_group("Nudging")
 ## The nudge variation in play (see NudgeMode above).
 @export var nudge_mode: NudgeMode = NudgeMode.WEAK_BALLS

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_d5hmq"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/mole.png" id="2_wv5g1"]
+
+[resource]
+script = ExtResource("1_d5hmq")
+id = &"mole"
+display_name = "Digger Mole"
+description = "Walks its platform, then curls up and rolls at a nearby player on its level. Two fast hits crack it; jump over the roll or stomp it."
+behavior = &"mole"
+mobility = 2
+sprite = ExtResource("2_wv5g1")
+sprite_offset = Vector2(0, -1)
+animate_fps = 6.0
+color = Color(0.86, 0.66, 0.46, 1)
+body_size = Vector2(36, 26)
+body_radius = 19.0
+max_health = 2
+min_hit_speed = 340.0
+score = 55
+splat_ball_retain = 0.85
+move_speed = 85.0
+accel = 850.0
+gravity = 1450.0
+max_fall_speed = 860.0
+aggro_range = 170.0
+aggro_height = 56.0
+nudge_scale = 0.75
+deflect_speed = 230.0
+deflect_upward = 80.0
+lunge_speed = 250.0
+lunge_time = 0.6
+lunge_count = 1
+lunge_cooldown = 2.2

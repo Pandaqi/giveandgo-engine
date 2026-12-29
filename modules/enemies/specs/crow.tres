@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_vyqoj"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/crow.png" id="2_7lkeh"]
+
+[resource]
+script = ExtResource("1_vyqoj")
+id = &"crow"
+display_name = "Storm Crow"
+description = "A storm-dark flyer that drifts toward players and makes two quick dash lunges in a row at a nearby one. One fast ball pops it."
+behavior = &"crow"
+mobility = 3
+sprite = ExtResource("2_7lkeh")
+sprite_offset = Vector2(0, 0)
+animate_fps = 11.0
+color = Color(0.52, 0.6, 0.86, 1)
+body_size = Vector2(32, 24)
+body_radius = 17.0
+min_hit_speed = 380.0
+score = 55
+splat_ball_retain = 1.0
+move_speed = 0.0
+accel = 520.0
+aggro_range = 190.0
+aggro_height = 150.0
+nudge_scale = 1.15
+deflect_speed = 200.0
+deflect_retain = 0.55
+deflect_upward = 60.0
+fly_speed = 72.0
+fly_wobble = 16.0
+fly_wobble_speed = 3.0
+lunge_speed = 430.0
+lunge_time = 0.16
+lunge_count = 2
+lunge_cooldown = 2.2

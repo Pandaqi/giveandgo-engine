@@ -37,6 +37,8 @@ var target_position: Vector2 = Vector2.ZERO
 ## monster never chases the mobility probe's fake player.
 var blind_to_target: bool = false
 var velocity: Vector2 = Vector2.ZERO
+## Position at the start of the last physics tick (swept relative contacts).
+var previous_position: Vector2 = Vector2.ZERO
 var deflect_lock: float = 0.0
 var shot_cooldown: float = 0.0
 ## Last ball that hurt this monster and what defeated it ("ball", "stomp",
@@ -94,6 +96,7 @@ func spawn_at(world_position: Vector2, rng: RandomNumberGenerator, enemy_speed_s
 	_rng = rng
 	_kill_tween()
 	global_position = TileMover.depenetrate(grid, grid.wrap_point(world_position), half_extents())
+	previous_position = global_position
 	reset_physics_interpolation()
 	velocity = Vector2.ZERO
 	target_position = global_position
@@ -131,6 +134,7 @@ func place_for_probe(world_position: Vector2, rng: RandomNumberGenerator, enemy_
 		return
 	_rng = rng
 	global_position = TileMover.depenetrate(grid, grid.wrap_point(world_position), half_extents())
+	previous_position = global_position
 	velocity = Vector2.ZERO
 	target_position = global_position
 	speed_scale = maxf(enemy_speed_scale, 0.05)
@@ -248,23 +252,27 @@ func move_free(delta: float) -> void:
 ## wrapping axis is a wrap seam, so physics interpolation must not smear it.
 func _snap_if_wrapped(before: Vector2, after: Vector2) -> void:
 	if grid != null and SegmentMath.wrap_jumped(before, after, grid.size(), grid.wrap_x, grid.wrap_y):
-		reset_physics_interpolation()
+		WrapSnap.reset(self)
 
 
 ## Resolves a free-ball contact. Returns: "killed", "damaged", "nudged",
 ## "deflected", "ignored" or "none". Callers decide the feedback and score.
-## A hit is STRONG when a player touched the ball at some point (`slot` >= 0)
-## and it is still moving faster than the monster's min_hit_speed; any other
-## ball is WEAK. Depending on nudge_tune.nudge_mode weak or strong hits shove
-## the monster instead of (or before) dealing damage; the ball bounces off a
-## shoved monster either way.
-func take_hit(ball: Ball, ball_speed: float, slot: int) -> StringName:
+## `ball_speed` is the closing speed between ball and monster (relative
+## velocity), so a resting ball hit by a falling monster still counts, and
+## `relative_velocity` (ball velocity minus monster velocity) gives the hit
+## direction. A hit is STRONG when a player touched the ball at some point
+## (`slot` >= 0) and it is still moving faster than the monster's
+## min_hit_speed; any other ball is WEAK. Depending on nudge_tune.nudge_mode
+## weak or strong hits shove the monster instead of (or before) dealing
+## damage; the ball bounces off a shoved monster either way.
+func take_hit(ball: Ball, ball_speed: float, slot: int, relative_velocity: Vector2 = Vector2.ZERO) -> StringName:
 	if not active or spec == null or ball == null:
 		return &"none"
+	var hit_velocity := relative_velocity if relative_velocity.length_squared() > 1.0 else ball.velocity
 	var mode: EnemyTune.NudgeMode = nudge_tune.nudge_mode if nudge_tune != null else EnemyTune.NudgeMode.OFF
 	var weak := slot < 0 or ball_speed < spec.min_hit_speed
 	if weak or mode == EnemyTune.NudgeMode.SHOVE_ONLY:
-		if mode != EnemyTune.NudgeMode.OFF and _try_nudge(ball, ball_speed, slot):
+		if mode != EnemyTune.NudgeMode.OFF and _try_nudge(ball, ball_speed, slot, hit_velocity):
 			return &"nudged"
 		var reach := spec.body_radius + ball.radius() + 2.0
 		if behavior != null and behavior.on_slow_ball(self, ball, reach):
@@ -273,8 +281,10 @@ func take_hit(ball: Ball, ball_speed: float, slot: int) -> StringName:
 			_bounce_ball(ball, reach)
 			return &"deflected"
 		return &"ignored"
+	if behavior != null and behavior.try_dodge(self, ball, slot):
+		return &"dodged"
 	if mode == EnemyTune.NudgeMode.EVERY_HIT:
-		_try_nudge(ball, ball_speed, slot)
+		_try_nudge(ball, ball_speed, slot, hit_velocity)
 	var damage := 1
 	if ball.spec != null:
 		damage = maxi(1, ball.spec.damage)
@@ -284,6 +294,8 @@ func take_hit(ball: Ball, ball_speed: float, slot: int) -> StringName:
 	if health <= 0:
 		active = false
 		defeat_source = &"ball"
+		if behavior != null:
+			behavior.on_defeated(self, defeat_source)
 		defeated.emit(self, slot, global_position)
 		_play_death()
 		return &"killed"
@@ -317,7 +329,7 @@ func apply_nudge(direction: Vector2, speed: float, upward: float, stun: float, s
 
 ## A ball hit under the nudge rules: shove the monster and bounce the ball
 ## back. False when the monster is immovable, locked or has no nudge tune.
-func _try_nudge(ball: Ball, ball_speed: float, slot: int) -> bool:
+func _try_nudge(ball: Ball, ball_speed: float, slot: int, hit_velocity: Vector2 = Vector2.ZERO) -> bool:
 	if nudge_tune == null or nudge_lock > 0.0 or spec.nudge_scale <= 0.0:
 		return false
 	var push_scale := spec.nudge_scale
@@ -325,7 +337,8 @@ func _try_nudge(ball: Ball, ball_speed: float, slot: int) -> bool:
 		push_scale *= ball.spec.nudge_multiplier
 	if push_scale <= 0.0:
 		return false
-	var direction := ball.velocity.normalized() if ball.velocity.length_squared() > 1.0 else Vector2(signf(global_position.x - ball.global_position.x), 0.0)
+	var travel := hit_velocity if hit_velocity.length_squared() > 1.0 else ball.velocity
+	var direction := travel.normalized() if travel.length_squared() > 1.0 else Vector2(signf(global_position.x - ball.global_position.x), 0.0)
 	var push := minf(nudge_tune.nudge_push + ball_speed * nudge_tune.nudge_speed_transfer, nudge_tune.nudge_max_speed) * push_scale
 	apply_nudge(direction, push, nudge_tune.nudge_upward * push_scale, nudge_tune.nudge_stun, slot)
 	var reach := spec.body_radius + ball.radius() + 2.0
@@ -381,6 +394,7 @@ func _physics_process(delta: float) -> void:
 		global_position = grid.wrap_point(global_position)
 		if behavior != null and SegmentMath.wrap_jumped(before_tick, global_position, grid.size(), grid.wrap_x, grid.wrap_y):
 			behavior.on_wrapped(self)
+	previous_position = before_tick
 	_sprite.frame = int(_anim_time * spec.animate_fps) % maxi(spec.frame_count, 1)
 
 
@@ -392,6 +406,8 @@ func force_defeat(slot: int = -1, source: StringName = &"") -> void:
 	active = false
 	health = 0
 	defeat_source = source
+	if behavior != null:
+		behavior.on_defeated(self, source)
 	defeated.emit(self, slot, global_position)
 	_play_death()
 

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemySpec" format=3]
+
+[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_bvskr"]
+[ext_resource type="Texture2D" path="res://modules/enemies/art/pod.png" id="2_80axf"]
+
+[resource]
+script = ExtResource("1_bvskr")
+id = &"pod"
+display_name = "Puff Pod"
+description = "Drifts toward players like a balloon, swells near one and bursts into a ring of thorns that hurts anyone close. Pop it from a distance or stomp it."
+behavior = &"pod"
+mobility = 1
+sprite = ExtResource("2_80axf")
+sprite_offset = Vector2(0, 0)
+color = Color(1, 0.62, 0.72, 1)
+body_size = Vector2(30, 30)
+body_radius = 18.0
+min_hit_speed = 320.0
+score = 45
+splat_ball_retain = 1.0
+move_speed = 0.0
+accel = 320.0
+aggro_range = 150.0
+aggro_height = 150.0
+nudge_scale = 0.9
+deflect_retain = 0.5
+deflect_upward = 80.0
+fly_speed = 62.0
+fly_wobble = 14.0
+fly_wobble_speed = 2.0
+shot_speed = 235.0
+shot_radius = 8.0
+shot_lifetime = 0.42
+shot_color = Color(1, 0.62, 0.72, 1)
+burst_trigger = 64.0
+burst_swell = 0.75
+burst_shots = 8
