@@ -2,25 +2,25 @@ extends RefCounted
 ## Authors the template game's data: the game arena (checked against the
 ## shared arena gates), the Teamshot ruleset stub, the default tuning profile
 ## and the mode catalog. Run it through the shared starter runner:
-##   ./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd
+##   ./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
 ## Rename `mygame` to your game id here, in project.godot, in
 ## tools/framework.json and in the module folder.
 
-const AuthorIO := preload("res://tools/authoring/author-io.gd")
-const MapBuilder := preload("res://tools/authoring/map-builder.gd")
-const ArenaGates := preload("res://tools/authoring/arena-gates.gd")
+const AuthorIO := preload("res://giveandgo-engine/tools/authoring/author-io.gd")
+const MapBuilder := preload("res://giveandgo-engine/tools/authoring/map-builder.gd")
+const ArenaGates := preload("res://giveandgo-engine/tools/authoring/arena-gates.gd")
 const DATA_DIR := "res://modules/mygame/data"
 const ARENA_PATH := DATA_DIR + "/arena.tres"
 const RULESET_PATH := DATA_DIR + "/teamshot.tres"
 const PROFILE_PATH := DATA_DIR + "/mygame-default.tres"
 const CATALOG_PATH := DATA_DIR + "/modes.tres"
-const THEME_PATH := "res://modules/arenas/themes/classic/mossy-ruins/theme.tres"
-const MATCH_BALL_PATH := "res://modules/balls/specs/match-ball.tres"
+const THEME_PATH := "res://giveandgo-engine/modules/arenas/themes/reference/duel-court/theme.tres"
+const MATCH_BALL_PATH := "res://giveandgo-engine/modules/balls/specs/match-ball.tres"
 const ENEMY_PATHS: Array[String] = [
-	"res://modules/enemies/specs/slime.tres",
-	"res://modules/enemies/specs/bat.tres",
+	"res://giveandgo-engine/modules/enemies/specs/slime.tres",
+	"res://giveandgo-engine/modules/enemies/specs/bat.tres",
 ]
-const TEAMSHOT_SCENE := "res://modules/lobby/teamshot/teamshot.tscn"
+const TEAMSHOT_SCENE := "res://giveandgo-engine/modules/lobby/teamshot/teamshot.tscn"
 const GAME_SCENE := "res://modules/mygame/mygame.tscn"
 
 

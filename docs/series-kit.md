@@ -1,7 +1,7 @@
 # Series kit: re-using the framework for the next game
 
 Kickback! is the first game of the **Give & Go** franchise; **Foodball** is
-the second game (sibling project `../foodball`, built on the same synced
+the second game (sibling project `../foodball`, built on the same engine submodule,
 framework), and Comeback! is the next prototype. The franchise
 constitution, names, shared rules, crew and roadmap live in
 [franchise-plan.md](franchise-plan.md); this page records the audit of
@@ -38,59 +38,41 @@ checklist now lives in the framework-only `docs/new-game.md` and the runnable
 ## Shared framework repository
 
 The franchise is **Give & Go** (the first game is *Kickback!*; the name is the
-pass-and-move play: give the ball, then go). Its reusable part lives in its own
-GitHub repo, **`Pandaqi/giveandgo-engine`**, at the workspace root next to the
-game folders:
+pass-and-move play: give the ball, then go). Its reusable part is the engine repo,
+[`Pandaqi/giveandgo-engine`](https://github.com/Pandaqi/giveandgo-engine). Every
+game repo clones it into itself as a git submodule at its root:
 
 ```
 workspace/
-  giveandgo-engine/   the framework repo (single source of truth for shared files)
-  kickback/           reference game (synced copy of the shared files + its own modules)
-  foodball/           second game (same model)
+  giveandgo-engine/     the engine repo (canonical checkout)
+  kickback/             reference game; giveandgo-engine/ is a submodule
+  foodball/             second game;   giveandgo-engine/ is a submodule
+  mygame/               a new game;    giveandgo-engine/ is a submodule
 ```
 
-No game holds a nested clone of the framework: each game has the shared files
-at its own root, and `framework-files.json` lists what is shared (`core/`,
-the shared modules including all 14 arena themes, authoring tools, the full
-art toolkit including the Go Crew generator, theme painters and the tiled
-world-map generator, `generate-assets.py`, the capture/bot/marketing pipeline,
-skills and shared docs including `franchise-plan.md` and `architecture.md`).
-`tools/sync-framework.py` wraps the framework's `sync_framework.py` and finds
-the framework through `GIVEANDGO_ENGINE` or the sibling `../giveandgo-engine`:
+Games use the submodule directly at `res://giveandgo-engine/...`; there is no
+copy, mirror or sync script. The engine holds `core/`, the shared modules
+(`arenas`, `balls`, `enemies`, `goals`, `lobby`, `players`, `stage`),
+authoring helpers, the art toolkit and generic theme builder, the Go Crew
+generator, the tiled world-map generator, the shared generator and dev
+pipeline (`capture`, bots, `marketing.py`, `steam-art`, arena tools), checks,
+skills, docs, the template and the reference data (input catalog, reference
+profile + presets, reference cast specs, Duel Court arena + theme).
+
+A new game adds the submodule and copies the template skeleton:
 
 ```bash
-# In a game folder (Kickback! and Foodball both ship tools/sync-framework.py):
-python tools/sync-framework.py status       # list differences; exit 1 when out of sync
-python tools/sync-framework.py push         # game shared files -> framework (mirror)
-python tools/sync-framework.py pull --force # framework -> this game
-
-# Or from the workspace root:
-python giveandgo-engine/sync_framework.py pull foodball --force
+mkdir my-game && cd my-game && git init
+git submodule add https://github.com/Pandaqi/giveandgo-engine.git giveandgo-engine
+# then follow ../giveandgo-engine/docs/new-game.md (template/README.md)
 ```
 
-A new game clones the framework next to its own folder and pulls it in:
-
-```bash
-git clone https://github.com/Pandaqi/giveandgo-engine.git giveandgo-engine
-mkdir my-game && cd my-game
-python ../giveandgo-engine/sync_framework.py pull . --project
-```
-
-`pull` copies the shared files plus `tools/lint-structure.py`,
-`docs/new-game.md`, `.gitignore`, `tools/sync-framework.py` and
-`tools/author-resources.gd` (existing files are skipped unless `--force`);
-`--project` drops `template/project.godot` in place when the project has
-none. `.import` files are not synced (Godot regenerates them per project).
-
-**Every agent working on a game starts by updating the framework:**
-`git -C ../giveandgo-engine pull --ff-only`, then `python
-tools/sync-framework.py status` (and `python tools/sync-framework.py pull
---force` if the framework is ahead). After changing a shared file in the game,
-run `push`, confirm `status` is in sync, then commit and push
-`../giveandgo-engine` before handing work over. `tools/dev/marketing-plan.json`
-is a single shared slot: it mirrors the plan of the game that pushed last, so
-keep Kickback!'s plan in sync and copy shared code and docs from Kickback!
-when another game owns the plan.
+**Every agent working on a game starts with the engine:** update the submodule
+(`git submodule update --init --recursive`, then
+`git -C giveandgo-engine pull --ff-only`). After changing a shared file, commit
+and push `giveandgo-engine`, then commit the new submodule pointer
+(`git add giveandgo-engine`) in the games. `tools/dev/marketing-plan.json` is
+per game (Kickback! keeps a full example plan).
 
 ## What was improved in this pass
 

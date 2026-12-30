@@ -193,8 +193,8 @@ section and press-kit section are refreshed on every run.
 
 ## For a new game
 
-1. After `sync_framework.py pull`, `tools/dev/marketing-plan.json` holds the
-   Kickback! shots as an example. Replace `title`, `notes` and `shots` with
+1. Each game keeps its own `tools/dev/marketing-plan.json` (Kickback!'s plan
+   is a full example). Replace `title`, `notes` and `shots` with
    the new game's scenes, arenas and modes.
 2. Point the plan at the game's scenes. Any `GameStage` scene can be named
    directly as a path (`"scene": "res://modules/<mode>/<scene>.tscn"`), so most

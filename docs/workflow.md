@@ -25,7 +25,7 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
    bash tools/check.sh full    # import + author + lint + every test (before handing over)
    ```
 4. Feel numbers can also be tried live in game with F2 (tuning panel), then
-   copied back into the authoring script.
+   written back into the authoring script.
 
 ## Changing an arena
 
@@ -99,36 +99,35 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
 6. After editing, run authoring, then `bash tools/check.sh fast` (includes
    `test_arenas`), and capture a still to look at the result.
 
-## Starting the next game in the series
+## Working with the engine submodule
 
-- **Workspace layout:** `giveandgo-engine/` is the one framework repo at the
-  workspace root. `kickback/` and `foodball/` are sibling game projects, each
-  holding a synced copy of the shared files at its own root. A game has no
-  nested framework clone.
-- **Framework first:** before any work on a game, update the framework repo
-  (`git -C ../giveandgo-engine pull --ff-only`) and check
-  `python tools/sync-framework.py status`; pull shared files into the game
-  with `python ../giveandgo-engine/sync_framework.py pull <game> --force` from
-  the workspace root (or `python tools/sync-framework.py pull --force` from
-  the game folder) when the framework is ahead. Never start or hand off work
-  with the framework out of sync.
-- Read [series-kit.md](series-kit.md): it lists what is reusable as-is, what
-the kit still lacks, the shared `giveandgo-engine` framework repo
-(`Pandaqi/giveandgo-engine`) and the step-by-step recipe for a new game.
-The new-game checklist is `docs/new-game.md` (framework only). Foodball, the
-second game built on the framework, lives in the sibling project `foodball/`
-with its own rules doc `foodball/docs/foodball.md`; this game keeps
-[docs/mode-foodball.md](mode-foodball.md) as the original design plan. The
-Comeback! prototype plan is [docs/mode-boomerang.md](mode-boomerang.md)
-(throw pathing, one-throw combos, catching the return).
-- Shared files (anything matched by `../giveandgo-engine/framework-files.json`)
-are mirrored into the framework repo: after editing them in Kickback! run
-`python tools/sync-framework.py push`, confirm `python tools/sync-framework.py
-status` reports in sync, then `git -C ../giveandgo-engine add -A && git -C
-../giveandgo-engine commit && git -C ../giveandgo-engine push` before handing
-work over. One shared slot is per game: `tools/dev/marketing-plan.json`
-mirrors the plan of the game that pushed last, so keep Kickback!'s plan in
-sync and do not push from another game.
+- **Layout:** `giveandgo-engine/` is the shared engine repo; `kickback/` and
+  `foodball/` are sibling game repos. Every game repo has the engine as a git
+  submodule at its root (`kickback/giveandgo-engine/`,
+  `foodball/giveandgo-engine/`), used directly at
+  `res://giveandgo-engine/...`. Nothing is copied, synced or mirrored.
+- **Engine first:** start every task by updating the submodule
+  (`git submodule update --init --recursive`, then
+  `git -C giveandgo-engine pull --ff-only`). If the engine repo is ahead,
+  commit the new pointer (`git add giveandgo-engine`).
+- **Engine changes:** edit shared files inside `giveandgo-engine/`, commit and
+  push `Pandaqi/giveandgo-engine`, then commit the new submodule pointer in
+  every game you touched. Never paste shared code into a game folder.
+- **Engine vs game:** the engine has everything games share and nothing only
+  one game needs (`core/`, shared modules `arenas`, `balls`, `enemies`,
+  `goals`, `lobby`, `players`, `stage`, authoring helpers, the art toolkit +
+  theme builder, the dev pipeline, checks, docs, skills, template, reference
+  data). A game keeps its mode modules, own themes and `generate-assets.py`,
+  own authoring entry, catalogs/rulesets, docs, `framework.json` and
+  `tools/dev/marketing-plan.json`.
+- **Authoring:** `res://giveandgo-engine/tools/author-resources.gd` runs only
+  the game's authoring entry; `-- --engine` re-authors the engine reference
+  data (maintainers only).
+- Read [series-kit.md](series-kit.md) for the reusable kit and the recipe for
+  a new game; `docs/new-game.md` is the engine-only checklist. Foodball's
+  rules live in `foodball/docs/foodball.md`; the Comeback! prototype plan is
+  [docs/mode-boomerang.md](mode-boomerang.md).
+
 - New side modes are linked from the world map as data: add a `ModeLink` to
 `CampaignSpec.links` in `tools/authoring/author-campaign.gd`, register the
 module in `ALLOWED` / `NAV_PATHS` in `tools/lint-structure.py`, and guard the

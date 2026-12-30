@@ -6,7 +6,7 @@ extends TestKit
 ## runner automatically (folder modules/<game>/tests/). Replace the module id
 ## `mygame` with your own when you rename the skeleton.
 
-const MAIN_MENU := "res://modules/lobby/main-menu.tscn"
+const MAIN_MENU := "res://giveandgo-engine/modules/lobby/main-menu.tscn"
 const MARKETING_PLAN := "res://tools/dev/marketing-plan.json"
 const MARKETING_DOC := "res://docs/marketing-plan.md"
 const FRAMEWORK_CONFIG := "res://tools/framework.json"
@@ -22,7 +22,7 @@ func test_project_settings_and_shared_framework() -> void:
 	assert_true(ResourceLoader.exists(MAIN_MENU))
 	for folder in SHARED_FOLDERS:
 		assert_true(DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(folder)),
-			"shared framework folder exists (run sync_framework.py pull): %s" % folder)
+			"engine submodule folder exists (checkout with git submodule update): %s" % folder)
 	var catalog_path := str(ProjectSettings.get_setting("giveandgo/mode_catalog", ""))
 	assert_true(not catalog_path.is_empty() and ResourceLoader.exists(catalog_path),
 		"giveandgo/mode_catalog points at the game's mode catalog (run author-resources): %s" % catalog_path)
@@ -49,7 +49,7 @@ func test_mode_catalog_entries_resolve() -> void:
 			assert_true(ResourceLoader.exists(def.ruleset_path), "mode ruleset exists: %s" % def.ruleset_path)
 	assert_true(catalog.has_mode(&"mygame"), "the game mode is in the catalog")
 	assert_true(catalog.has_mode(&"mygame-teamshot"), "the Teamshot row is in the catalog")
-	assert_true(LoginScreen.config_for(&"mygame-teamshot").get("scene") == "res://modules/lobby/teamshot/teamshot.tscn",
+	assert_true(LoginScreen.config_for(&"mygame-teamshot").get("scene") == "res://giveandgo-engine/modules/lobby/teamshot/teamshot.tscn",
 		"the login screen reads the catalog entry for Teamshot")
 
 
@@ -75,7 +75,7 @@ func test_teamshot_ruleset_stub_loads_and_runs_by_data() -> void:
 	var arena := load(ruleset.arena_paths[0]) as ArenaSpec
 	assert_true(arena != null and arena.theme != null, "the game arena loads and has a shared theme")
 	if arena != null:
-		var gates := load("res://tools/authoring/arena-gates.gd")
+		var gates := load("res://giveandgo-engine/tools/authoring/arena-gates.gd")
 		var issues: PackedStringArray = gates.problems(arena, true, true, false, 2)
 		assert_true(issues.is_empty(), "the game arena passes the shared arena gates: %s" % str(issues))
 	# Teamshot runs the game's ruleset purely by data: no Teamshot code needed.
@@ -98,8 +98,8 @@ func test_teamshot_ruleset_stub_loads_and_runs_by_data() -> void:
 
 func test_game_module_structure_and_marketing_plan() -> void:
 	for path in ["res://modules/mygame/mygame.tscn", "res://modules/mygame/mygame-director.gd",
-			"res://modules/mygame/authoring/author-entry.gd", "res://tools/lint-structure.py",
-			"res://tools/check-warnings.py", "res://docs/new-game.md"]:
+			"res://modules/mygame/authoring/author-entry.gd", "res://giveandgo-engine/tools/lint-structure.py",
+			"res://giveandgo-engine/tools/check-warnings.py", "res://docs/new-game.md"]:
 		assert_true(FileAccess.file_exists(path), "project file exists: %s" % path)
 	var config := _read_json(FRAMEWORK_CONFIG)
 	assert_true(not config.is_empty(), "tools/framework.json is valid JSON")

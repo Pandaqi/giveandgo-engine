@@ -30,16 +30,14 @@ it points to it.
 
 ## Hard rules that apply to every role
 
-- **Framework first, framework last.** The framework repo `../giveandgo-engine`
-  sits next to the game folders (each game holds a synced copy of the shared
-  files). Before starting work, update it (`git -C ../giveandgo-engine pull
-  --ff-only`) and check `python tools/sync-framework.py status`; pull shared
-  files into the game when the framework is ahead (`python
-tools/sync-framework.py pull --force`). Before handing work over, push shared
-  changes (`python tools/sync-framework.py push`), confirm `status` is in sync,
-  and commit and push the framework repo (`git -C ../giveandgo-engine add -A
-  && git -C ../giveandgo-engine commit && git -C ../giveandgo-engine push`) so
-  every Give & Go game stays on the latest framework.
+- **Engine first, engine last.** The engine repo `giveandgo-engine` is a git
+  submodule at the root of every game repo (`giveandgo-engine/`), used at
+  `res://giveandgo-engine/...`. Before starting work, update it
+  (`git submodule update --init --recursive`, `git -C giveandgo-engine pull
+  --ff-only`). Shared changes are made inside `giveandgo-engine/`, committed
+  and pushed to `Pandaqi/giveandgo-engine`, and the new submodule pointer is
+  committed in every game (`git add giveandgo-engine`). Never copy shared
+  files into a game folder.
 - No code file over 500 lines. No folder with more than 10 entries (files or
   folders). Check with `python tools/lint-structure.py`.
 - Feature-first folders: each module under `modules/` owns its scripts, data,

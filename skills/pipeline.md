@@ -4,13 +4,11 @@ Kickback! is built in a circle, not a line. Each role produces something the
 next role can check, and the reviewer sends the circle back to design when the
 result does not match the brief.
 
-**Start every run with the framework:** update the framework repo next to the
-game folders (`git -C ../giveandgo-engine pull --ff-only`) then
-`python tools/sync-framework.py status` (pull shared files into the game with
-`python tools/sync-framework.py pull --force` if the framework is ahead).
-**End every run with the framework:** `python tools/sync-framework.py push`,
-confirm `status` is in sync, then `git -C ../giveandgo-engine add -A && git -C
-../giveandgo-engine commit -m "..." && git -C ../giveandgo-engine push`.
+**Start every run with the engine:** update the submodule in the game repo
+(`git submodule update --init --recursive`, then
+`git -C giveandgo-engine pull --ff-only`). **End every run with the engine:**
+shared changes are committed and pushed from `giveandgo-engine/`, then the new
+submodule pointer is committed in the game (`git add giveandgo-engine`).
 
 ```
           ┌──────────────┐

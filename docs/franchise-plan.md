@@ -146,7 +146,7 @@ Name rules for what comes next:
   PLAY") on the three kitchens with the six dish balls. **Pass Play of the
   Week** uses the shared seeded weekly mode and local leaderboard.
 - **Where it lives:** the sibling project `foodball/` (a Godot project on the
-  same synced framework, not inside Kickback!). Module
+  same engine submodule, not inside Kickback!). Module
   `modules/foodball/{game,ui,authoring,data,tests,art}`; `foodball.tscn`; the
   mode catalog `data/modes.tres` (FOODBALL, PASS PLAY, PASS PLAY OF THE WEEK);
   default profile `data/foodball-default.tres`. Tests
@@ -489,7 +489,7 @@ and the tiled world-map toolkit); demo bots and capture (still/clip, hires,
 replay, GIF/WebM); test kit, warning gate, structure lint, contract tests;
 role skills; docs; the runnable `template/` project; and the `foodball/` game
 as the second worked example. Shared with every game through
-`framework-files.json`.
+the `giveandgo-engine` git submodule at the root of every game repo.
 
 **The marketing pipeline (shipped with this plan):**
 `python tools/dev/marketing.py` reads a per-game
@@ -515,7 +515,7 @@ by section 13.
 
 Framework rules stay: data first, no cross-mode classes, ≤ 500 lines per
 file, ≤ 10 entries per folder, tests for shared behavior, docs updated with
-the code, sync push → status → commit → push framework repo.
+the code, commit + push the engine repo, then bump the submodule pointer in each game.
 
 ## 10. Roadmap
 
@@ -547,8 +547,8 @@ For any new game, mode or major feature in the franchise:
 - [ ] Real frames were viewed at 1280 × 720 (stills/clips); the crew and
   hazards read at a glance.
 - [ ] `python tools/dev/marketing.py` records the game's media kit.
-- [ ] Shared files are pushed to `giveandgo-engine`, status is in sync, and
-  the framework repo is committed and pushed.
+- [ ] Shared changes are committed and pushed to `giveandgo-engine`, and
+  every touched game's submodule pointer is committed.
 - [ ] Docs updated: this plan's game section and roadmap, README, workflow.
 
 ## 12. Decisions log
@@ -562,9 +562,10 @@ For any new game, mode or major feature in the franchise:
 | 2026-12 | This constitution added as `docs/franchise-plan.md` and shared through the framework. |
 | 2026-12 | **Teamshot** shipped as the first shared framework mode in `modules/lobby/teamshot/` with the Kickback! ruleset `data/kickback.tres`; live menu row "TEAMSHOT" and shared login row; tests in `modules/lobby/tests/test_teamshot.gd`. |
 | 2026-12 | **Steam art + store kit:** `tools/dev/steam-art.gd` draws the Go Crew hero key art and every Steam capsule/library art/page background/icon; `marketing.py` adds `capsules` and `store` groups and writes `store/steam-page.md` + `.json`. |
-| 2026-12 | **Workspace restructure:** `giveandgo-engine` is its own repository at the workspace root; games (`kickback/`, `foodball/`) hold synced copies of the shared files. No nested framework clone inside a game. |
+| 2026-12 | **Submodule model:** `giveandgo-engine` is a git submodule at the root of every game repo (`giveandgo-engine/`), used directly at `res://giveandgo-engine/...`. Raw copy/sync removed. The engine owns shared modules, tools, the art toolkit + theme builder, dev pipeline and reference data; games own their modes, themes, art generators, catalogs and docs. |
 | 2026-12 | **Name swap:** the food game is **Foodball**; "Pass Play" now names Foodball's Teamshot mode (and "Pass Play of the Week" its seeded weekly row). Tossplay is dropped. |
 | 2026-12 | **Foodball shipped** as the second Give & Go game (sibling project `foodball/`): three kitchens, 7 ingredients, 6 dishes + poison, 5 customer kinds, Pass Play teamshot ruleset, weekly row. |
+| 2026-12 | **Outlines + arrow + Foodball identity:** shared pixel-perfect outline shader (`core/fx/outline.gdshader` + `PixelOutline`) on players, monsters, balls/dishes, stations, customers and order icons; fixed right-pointing menu arrow icon; Foodball tickets show recipe cards (ingredients → dish) and Foodball owns its three kitchen themes, recipes and Pass Play catalog. |
 | 2026-12 | **Accessibility pass:** screen shake and flash strength, colour-blind team patterns (stripes, chevrons), large text, toggle aim, swapped gamepad buttons; shared `GameSettings` + settings panel. |
 | 2026-12 | **Game template refresh:** runnable `template/` project (director, authoring stub, Teamshot ruleset stub, marketing plan, contract tests) and the new-game checklist `docs/new-game.md`. |
 | 2026-12 | **Go Crew expression pack:** WIN, LOSE and WAVE frames appended (18 frames per avatar); costume sheet override path and portrait tinting. |

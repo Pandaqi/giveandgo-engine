@@ -1,14 +1,14 @@
 ; Engine configuration file.
 ; Template for a new Give & Go game on the giveandgo-engine framework.
 ; Copy it to the new project root as project.godot (or run
-; `sync_framework.py pull . --project`), then set config/name and
+; this template), then set config/name and
 ; config/description and rename `mygame` to your game id everywhere.
 ; Keep the [giveandgo], [physics], [debug] and [display] sections: the
 ; framework's tests, authoring and UI assume them.
 ;
 ; [giveandgo] settings:
 ;   default_profile  TuningProfile the game ships as its default
-;                    (TuningStore.default_profile_path(); empty = Kickback's).
+;                    (TuningStore.default_profile_path(); empty = the engine reference profile).
 ;   mode_catalog     ModeCatalog with the game's mode rows for the shared
 ;                    main menu and login screen.
 
@@ -18,9 +18,9 @@ config_version=5
 
 config/name="Mygame"
 config/description="A local multiplayer game for 1-8 players built on the giveandgo-engine framework."
-run/main_scene="res://modules/lobby/main-menu.tscn"
+run/main_scene="res://giveandgo-engine/modules/lobby/main-menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://core/art/icon.svg"
+config/icon="res://giveandgo-engine/core/art/icon.svg"
 
 [debug]
 

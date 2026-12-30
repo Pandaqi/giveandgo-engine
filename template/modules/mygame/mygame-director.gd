@@ -8,9 +8,9 @@ extends Node
 
 enum State { WAITING, PLAYING, ROUND_OVER }
 
-const MAIN_MENU_SCENE := "res://modules/lobby/main-menu.tscn"
+const MAIN_MENU_SCENE := "res://giveandgo-engine/modules/lobby/main-menu.tscn"
 const ARENA_PATH := "res://modules/mygame/data/arena.tres"
-const BALL_PATH := "res://modules/balls/specs/match-ball.tres"
+const BALL_PATH := "res://giveandgo-engine/modules/balls/specs/match-ball.tres"
 const ROUND_TIME := 60.0
 const KICK_POINTS := 10
 
