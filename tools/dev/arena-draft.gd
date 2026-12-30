@@ -88,9 +88,9 @@ func _theme_path(theme_name: String) -> String:
 		return theme_name
 	if theme_name.is_empty():
 		return ""
-	for root in ["res://data/themes", "res://modules/foodball/themes", "res://modules/arenas/themes",
+	for base in ["res://data/themes", "res://modules/foodball/themes", "res://modules/arenas/themes",
 			"res://giveandgo-engine/modules/arenas/themes"]:
-		var found := _find_theme(root, theme_name)
+		var found := _find_theme(base, theme_name)
 		if not found.is_empty():
 			return found
 	return ""

@@ -63,8 +63,8 @@ func _initialize() -> void:
 ## Every arena under the game's modules and the engine's modules.
 func _shipped_paths() -> Array[String]:
 	var paths: Array[String] = []
-	for root in MODULE_ROOTS:
-		_scan(root, paths)
+	for base in MODULE_ROOTS:
+		_scan(base, paths)
 	paths.sort()
 	return paths
 
