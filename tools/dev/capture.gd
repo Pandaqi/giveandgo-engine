@@ -410,8 +410,10 @@ func _summary(scene_root: Node, scene_key: String) -> String:
 		return "scene=%s" % scene_key
 	var state_name := str(scene_root.call("state_name"))
 	var rules: Variant = scene_root.get("rules")
-	if rules != null and rules.get("score") != null:
+	if rules != null and rules.get("score") != null and rules.has_method("multiplier") and rules.get("lives_left") != null and rules.get("passes") != null:
 		return "state=%s score=%d chain=x%d lives=%d passes=%d won=%s" % [state_name, int(rules.score), int(rules.multiplier(99)), int(rules.lives_left), int(rules.passes), str(scene_root.get("round_won"))]
+	if rules != null and rules.get("score") != null and rules.get("lives_left") != null:
+		return "state=%s score=%d lives=%d" % [state_name, int(rules.score), int(rules.lives_left)]
 	return "state=%s" % state_name
 
 

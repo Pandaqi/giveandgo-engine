@@ -23,10 +23,6 @@ uniform int pattern_mode = 0;
 
 const float ALPHA_CUTOFF = 0.35;
 
-float alpha_at(vec2 uv) {
-	return texture(TEXTURE, clamp(uv, vec2(0.0), vec2(1.0))).a;
-}
-
 void fragment() {
 	vec4 mod = COLOR;
 	vec4 tex = texture(TEXTURE, UV);
@@ -63,14 +59,15 @@ void fragment() {
 		}
 		float fr = float(r);
 		float a = 0.0;
-		a = max(a, alpha_at(UV + vec2(fr, 0.0) * px));
-		a = max(a, alpha_at(UV + vec2(-fr, 0.0) * px));
-		a = max(a, alpha_at(UV + vec2(0.0, fr) * px));
-		a = max(a, alpha_at(UV + vec2(0.0, -fr) * px));
-		a = max(a, alpha_at(UV + vec2(fr, fr) * px));
-		a = max(a, alpha_at(UV + vec2(-fr, fr) * px));
-		a = max(a, alpha_at(UV + vec2(fr, -fr) * px));
-		a = max(a, alpha_at(UV + vec2(-fr, -fr) * px));
+		// TEXTURE is only in scope in fragment(), so sample it inline here.
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, 0.0) * px, vec2(0.0), vec2(1.0))).a);
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, 0.0) * px, vec2(0.0), vec2(1.0))).a);
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(0.0, fr) * px, vec2(0.0), vec2(1.0))).a);
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(0.0, -fr) * px, vec2(0.0), vec2(1.0))).a);
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, fr) * px, vec2(0.0), vec2(1.0))).a);
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, fr) * px, vec2(0.0), vec2(1.0))).a);
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, -fr) * px, vec2(0.0), vec2(1.0))).a);
+		a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, -fr) * px, vec2(0.0), vec2(1.0))).a);
 		if (a > ALPHA_CUTOFF) {
 			ring = r;
 			break;
