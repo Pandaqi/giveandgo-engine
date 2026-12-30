@@ -1,28 +1,36 @@
-# Architecture
+# Engine architecture
 
-This repository is the shared **giveandgo-engine** framework plus the
-**Kickback!** reference game; the sibling project `foodball/` is the second
-game (its own modules sit on the same shared files). Both are Godot 4.8
-projects built on one idea: **content and numbers are data resources;
-scripts are small services with one job each**. Scenes are thin; almost
-everything is built in code from `.tres` data.
+This repository is the shared **giveandgo-engine** engine. Games use it as a
+git submodule at their root (`giveandgo-engine/`) and call it at
+`res://giveandgo-engine/...`; nothing is copied or synced. Kickback! and
+Foodball are the two games built on it, and each keeps its own mode modules,
+data, art and docs in its own repo:
+
+- Kickback! game modules (campaign, arcade, lab), data, themes and pipeline:
+  `kickback/docs/architecture.md`.
+- Foodball game module, recipes, kitchens and pipeline: `foodball/docs/foodball.md`.
+
+Everything below describes only the shared engine. All are Godot 4.8 projects
+built on one idea: **content and numbers are data resources; scripts are small
+services with one job each**. Scenes are thin; almost everything is built in
+code from `.tres` data.
 
 ## Layers and modules
 
 ```
-core/       math · input · tuning · fx (camera, hit-stop, replay, gif/webm export) · audio · ui · debug · art · settings · testing
+core/       math · input · tuning · fx (camera, hit-stop, replay, gif/webm export, pixel outline) · audio · ui · debug · art · settings · testing
               │ (no module references at all)
-arenas      tile grid, tile mover, arena spec/view, themes (10 classic, 3 kitchen, Sun Temple)
-balls       Ball + BallSpec + visuals + tile physics on the arena grid (dish and boomerang specs)
+arenas      tile grid, tile mover, arena spec/view, reference theme (Duel Court)
+balls       Ball + BallSpec + visuals + tile physics on the arena grid (reference ball specs, standard + boomerang behavior)
 goals       Goal + GoalSpec + placement
-players     Player + PlayerBallPlay + visuals (18-frame Go Crew sheet, costume overrides, team patterns), driven by PlayerIntent
+players     Player + PlayerBallPlay + visuals (18-frame Go Crew sheet, costume overrides, team patterns, shared outline), driven by PlayerIntent
 enemies     Enemy + EnemySpec + behaviors (slime, bat, shellback, spitter, ...) + shots
 stage       GameStage + StageContacts + FeedbackDirector + GameChrome + extras/ (ThreatSweep, LivesLedger, Scoreboard, SpawnPortal, StageDebug)
 lobby       MainMenu + LoginScreen + LobbySession + session/ (ModeCatalog, ModeDef, TeamshotWeekly, TeamshotLeaderboard) + Versus + Teamshot
-campaign    CampaignDirector + CampaignView + rules + specs + levels + UI
-arcade      TargetRushDirector + ArcadeWorld + targets + HUD
-lab         Lab sandbox on the shared stage
 ```
+
+Game modules live in the games: Kickback! adds `campaign`, `arcade` and `lab`
+(see `kickback/docs/architecture.md`); Foodball adds `modules/foodball`.
 
 The dependency law lives in `tools/lint-structure.py` as an allow-list:
 
@@ -34,24 +42,17 @@ The dependency law lives in `tools/lint-structure.py` as an allow-list:
 | players, enemies | core, arenas, balls |
 | stage | core + all actor/world modules |
 | lobby | core + stage + actors (menu, shared login, versus, teamshot, catalog, weekly) |
-| campaign | core + stage + lobby + actors |
-| arcade | core + stage + lobby + actors |
-| lab | core + stage + actors |
-| foodball (in the `foodball/` project) | stage + arenas + players + balls + enemies + goals + lobby |
 
-The mode modules are siblings: they never use each other's classes. They
-only reference each other's scene paths for guarded navigation (`NAV_PATHS`
-in the lint), so any mode plus `core/` can be packed as its own `.pck`.
-The one shared shell above the stage is `modules/lobby/` (main menu, the one
-login screen and the versus mode); campaign and arcade use its classes, and
-lab only navigates to its main menu scene. Shared pieces live below them:
-`ResultsPanel` in `core/ui/` and `StageLayout`
-in `modules/stage/` (the arena + ball loadout + gate placements that both a
-`LevelSpec` and the lab stage use). Side modes linked from the world map are
-data: `CampaignSpec.links` holds `ModeLink` resources (`title` + `scene_path`),
-`WorldMap` emits `link_requested(scene_path)` and the director loads the
-scene, so a new linked mode needs no world-map code. How to build the next
-game on this framework is in [series-kit.md](series-kit.md).
+A game declares its own modules in `tools/framework.json` or
+`tools/authoring/framework.json` (Kickback!: `campaign`, `arcade`, `lab`;
+Foodball: `foodball`). The mode modules are siblings: they never use each
+other's classes. They only reference each other's scene paths for guarded
+navigation (`nav_paths` in the lint), so any mode plus `core/` can be packed
+as its own `.pck`. The one shared shell above the stage is `modules/lobby/`
+(main menu, the one login screen, versus and teamshot); game modes use its
+classes and navigate to its main menu scene. Shared pieces live below them:
+`ResultsPanel` in `core/ui/` and `StageLayout` in `modules/stage/`. How to
+build the next game on this engine is in [series-kit.md](series-kit.md).
 
 ## Shared world: GameStage
 
@@ -68,13 +69,13 @@ game on this framework is in [series-kit.md](series-kit.md).
   to any `body_size`, applies a costume override (`set_costume`) and the team
   colour + colour-blind pattern, and `BallVisuals` scales the ball sprite with
   its radius.
-  Campaign and lab arenas wrap on both axes through 1–3 **edge gaps** per axis
-  (one is the standard, three the maximum): each gap is a 2–4 tile opening on
-  both opposite edges with the corners walled, one tile of air behind it and a
-  depth of at most `MAX_GAP_DEPTH` (3) tiles — the distance from **both**
-  wrapped-in edges until a 2 × 2 body can turn out of the lane
-  (`ArenaSpec.wrap_horizontal` and `wrap_vertical`); arcade arenas are closed
-  boxes with no gaps. `ArenaRules` (`modules/arenas/arena-rules.gd`) is the
+  Wrapping arenas (Kickback!'s campaign and lab, Foodball kitchens) wrap on
+  both axes through 1–3 **edge gaps** per axis (one is the standard, three the
+  maximum): each gap is a 2–4 tile opening on both opposite edges with the
+  corners walled, one tile of air behind it and a depth of at most
+  `MAX_GAP_DEPTH` (3) tiles — the distance from **both** wrapped-in edges
+  until a 2 × 2 body can turn out of the lane (`ArenaSpec.wrap_horizontal`
+  and `wrap_vertical`); closed arenas (Duel Court) are boxes with no gaps. `ArenaRules` (`modules/arenas/arena-rules.gd`) is the
   single gate: edge gaps (1–3 per axis, size, corners, stray openings, gap
   depth), mirror symmetry for arenas marked `mirrored`, open ratio (38–78 %,
   `tight` arenas at most 62 %), a 2 × 2 air clearance graph over wrapping
@@ -99,12 +100,12 @@ game on this framework is in [series-kit.md](series-kit.md).
   ambient night + moon pool + warm lantern pools with flicker) and a
   screen-space vignette CanvasLayer below the HUD. `GoalSpec.radius` is 16 (one tile) and `shape` picks a
   circle or a square gate; authoring rejects gates that are not cell-aligned.
-  Authoring prints the summary per arena. Campaign layouts are data in
-  `tools/authoring/arena-campaign.gd` (one entry per level: 16-column ASCII
-  half map, spawns, theme); `tools/authoring/map-builder.gd` builds the spec
-  (`filled_half` + `erase`), mirrors the half (`mirror`) and is also used by
-  `tools/authoring/author-arenas.gd` for the lab, Duel Court and arcade
-  arenas.
+  Authoring prints the summary per arena. `tools/authoring/map-builder.gd`
+  builds a spec from a half map (`filled_half` + `erase`) and mirrors it
+  (`mirror`); the engine's `tools/authoring/author-arenas.gd` authors Duel
+  Court, and each game authors its own arenas in its own `tools/authoring/`
+  (Kickback!: `arena-campaign.gd` + `author-arenas.gd`; Foodball:
+  `author-foodball.gd`).
 - `CameraRig`, `HitStop`, `AudioDirector`, `InputHub`, `DebugShapes`.
 - `FeedbackDirector` (sound, particles, shake, popups; reads `FeedbackTune`;
   `popups_enabled`, `set_player_count`, `crowd_shake_scale`; no number
@@ -205,21 +206,22 @@ Signals a mode can rely on: `player_joined/left`, `ball_spawned/removed`,
 
 ### Lobby and Versus (`modules/lobby`)
 
-`MainMenu` (`res://modules/lobby/main-menu.tscn`, the project's main scene)
-lists the modes of the game's `ModeCatalog` (Kickback!: Campaign, Versus,
-Target Rush, Teamshot, Teamshot of the Week, Comeback!, Physics Lab), then
-Settings and Quit; the menu title, subtitle and sticker text also come from
-the catalog.
+The game's main scene is `res://giveandgo-engine/modules/lobby/main-menu.tscn`.
+`MainMenu` lists the modes of the game's `ModeCatalog` (Kickback!: Campaign,
+Versus, Target Rush, Teamshot, Teamshot of the Week, Comeback!, Physics Lab;
+Foodball: Foodball, Pass Play, Pass Play of the Week), then an optional
+sandbox scene (`[giveandgo] lab_scene`), Settings and Quit; the menu title,
+subtitle and sticker text also come from the catalog.
 Play modes go to `LoginScreen` (`login.tscn`), the one login screen of the game:
 players join, pick fighter and colour, ready up (empty seats show real join
 keys from `InputHub.join_key_labels`), and ESC returns to the menu. Starting
 writes a `LobbySession` (`lobby-session.gd`) holding the chosen mode, joined
 schemes, button setup, player limit and a `PlayerPicks` snapshot; the mode
-scene restores it with `LobbySession.apply_to(hub, picks)`. The lab path
-clears the session.
+scene restores it with `LobbySession.apply_to(hub, picks)`. A sandbox scene opened from the menu
+(`[giveandgo] lab_scene`) clears the session first.
 
 `VersusDirector` + `VersusRules` + `VersusHud` run the competitive mode on
-the authored Duel Court arena (`versus/duel-court/arena.tres`): 2+ players,
+the authored Duel Court arena (`modules/lobby/versus/duel-court/arena.tres`): 2+ players,
 3 lives each, a fast ball hit costs a life and scores the attacker a hit
 point (spikes cost a life, no point), hit cooldown 0.4 s, respawn delay
 1.2 s and invulnerability 1.6 s; the last duelist standing wins. The HUD
@@ -229,10 +231,12 @@ MAIN MENU.
 ### Teamshot (`modules/lobby/teamshot`)
 
 The shared co-op score-attack mode, owned by the framework and proven first
-in Kickback!. `TeamshotDirector` restores the login seats like Versus, then
-loads `TeamshotRuleset` data (`data/kickback.tres`: arenas, ball specs, enemy
-specs), picks an arena at random (never the same one twice), and streams
-monsters until the clock or the shared life pool runs out. `TeamshotRules`
+in Kickback!. `TeamshotDirector` restores the login seats like Versus, then loads the game's
+`TeamshotRuleset` data (arenas, ball specs, enemy specs — the engine ships
+none; Kickback! authors `kickback/data/teamshot.tres`, Foodball authors
+`modules/foodball/data/teamshot.tres`), picks an arena at random (never the
+same one twice), and streams monsters until the clock or the shared life
+pool runs out. `TeamshotRules`
 holds the pure rules (one team score, shared lives, pass chain, per-player
 points and passes, ranks); `TeamshotSetup`, `TeamshotHazards` and
 `TeamshotFeedback` keep the director small; `TeamshotHud` shows TIME, TEAM
@@ -243,12 +247,13 @@ hint bar. `TeamshotTune` is appended to the profile through
 bonus 150, ranks S 5000 / A 3000 / B 1500). The director ticks the pass
 chain on real teammate touches and cashes it in on a monster defeat; a
 downed player pops back at the next beat; results show score, rank and
-contributions. A new game ships Teamshot by authoring its own ruleset
-resource in its own `tools/authoring/` (Kickback! authors it in
-`author-specs.gd`, `_teamshot()`). Tests: `modules/lobby/tests/test_teamshot.gd`.
-Other rulesets: `data/comeback.tres` (boomerang chain, Sun Temple arena;
-`tests/test_comeback.gd`) in Kickback! and `foodball/data/teamshot.tres`
-(Foodball Pass Play) in the Foodball project. A catalog row with
+contributions. A game ships Teamshot by authoring its own ruleset resource
+in its own `tools/authoring/` (Kickback!: `tools/authoring/author-modes.gd`,
+`kickback/data/teamshot.tres`; Foodball: `author-foodball.gd`,
+`modules/foodball/data/teamshot.tres`). Tests:
+`modules/lobby/tests/test_teamshot.gd`. Kickback! also authors
+`kickback/data/comeback.tres` (boomerang chain, Sun Temple arena; tested in
+`kickback/modules/lab/tests/test_comeback.gd`). A catalog row with
 `weekly = true` opens the seeded weekly mode (`tests/test_weekly.gd`).
 
 ### Shared series layer: catalog, weekly, replay, accessibility
@@ -260,8 +265,7 @@ Other rulesets: `data/comeback.tres` (boomerang chain, Sun Temple arena;
   The catalog also carries `game_title`, `game_subtitle` and `sticker_text`.
   `MainMenu` and `LoginScreen` read it, so a game adds modes by authoring its
   catalog, not by editing menu tables. Kickback! ships
-  `modules/lobby/session/data/modes.tres`; Foodball ships
-  `modules/foodball/data/modes.tres`.
+  `kickback/data/modes.tres`; Foodball ships `modules/foodball/data/modes.tres`.
 - **Teamshot of the week.** `TeamshotWeekly` computes the ISO week label, the
   weekly seed and the ruleset hash (`week_info`, `weekly_seed`, `weekly_card`),
   records finished weekly rounds and explains placement in the results panel.
@@ -292,203 +296,6 @@ Other rulesets: `data/comeback.tres` (boomerang chain, Sun Temple arena;
   `ThreatSweep`, `LivesLedger`, `Scoreboard`, `SpawnPortal` and `StageDebug`
   for every mode (campaign and Foodball both use the sweep and the ledger).
 
-### Campaign (`modules/campaign`)
-
-`CampaignDirector` runs the campaign scene (opened from the shared login).
-States: `MAP → PLAYING → RESULTS` (results return to the world map or the
-main menu; a loss keeps the same landmark selected).
-
-- Shared login hand-off (`rules/campaign-lobby.gd`, `ui/player-picks.gd` in
-  `modules/lobby/ui/`): seats, picks and button setup arrive through
-  `LobbySession.apply_to`. `CampaignLobby` holds joined players on the stage
-  with their picked skin (`Player.apply_skin`) and freezes them while they
-  browse the world map; `enter_map`/`pick_level`/`pick_mode` drive the map.
-- World map (`ui/world-map.gd`): a scrolling **tiled** world of 80 × 40 tiles
-  of 32 px (2560 × 1280 px) seen through a 1280 × 720 clipped viewport. The
-  art is generated by the `tools/art/worldmap/` package into themed pixel-art
-  spritesheets in `modules/campaign/art/`: `world-map-tiles.png` (8 × 8 atlas:
-  3 ground variants + 1 shore tile per biome for the 10 themes, plus water/
-  shallow/foam/abyss tiles), `world-map-props.png` (20 themed 32 px decor
-  sprites, 2 per biome) and `world-map-landmarks.png` (ten 64 × 64 landmark
-  sprites). The editable grid lives in
-  `modules/campaign/data/world-map-layout.json`: 40 rows × 80 chars (`1`–`9`,
-  `A` = biome, `.` = sea), `anchors` tile pairs and `anchors_px` landmark
-  pixels, plus resolved `water`, `ground` and `decor` rows. Move tiles in
-  `grid` or landmarks in `anchors` and run `python tools/generate-assets.py
-  map` (it rebuilds the layers and `anchors_px`). `WorldMap` has no hard-coded
-  anchor list: `anchor_for(index)` reads `anchors_px` (or `anchors` tile
-  centres) from the JSON, so sprites, plates, routes, click targets and the
-  camera all follow the layout. `WorldMapTerrain`
-  (`ui/world-map-terrain.gd`) builds the `TileSet` in code (two atlas sources)
-  and fills three `TileMapLayer`s named `Water`, `Ground` and `Decor` under
-  the world node. `WorldMapFx` (`ui/world-map-fx.gd`) draws animated dotted
-  golden routes between the anchors, drifting pixel clouds and pulsing sea
-  sparkles; landmark sprites, one landmark plate (`ui/world-map-plates.gd`)
-  and an invisible click target per level sit in world pixels, so hit areas
-  follow the camera. `set_selection` refreshes only plates, tints, marker,
-  hints and the camera target — tile layers, FX and landmark sprites stay
-  alive; `_process` eases `_camera` to the selected anchor minus half the
-  viewport (clamped to the world edges) and moves the world layer by
-  `-_camera.round()`. Fixed header, bands, checker strips, burst, sticker,
-  link row, hint bar and the settings sheet sit over the viewport.
-  LEFT/RIGHT picks a landmark (`CampaignLobby.pick_level` previews its arena
-  behind the map), JUMP / ENTER opens its play settings panel: modes are
-  icons + colours (leaf / flame / skull, hearts for lives, check for cleared),
-  LEFT/RIGHT picks the mode (`CampaignLobby.pick_mode`), JUMP / ENTER starts
-  (`start_level`), DASH / ESC backs out (settings → map → main menu). Locked
-  landmarks show a lock. The top-right links are every `CampaignSpec.links`
-  entry (Lab) plus Quit. `WorldMapLinks`
-  (`ui/world-map-links.gd`) draws them and handles their focus: UP (or W)
-  focuses the row, LEFT/RIGHT steps, JUMP/GRAB/ENTER activates, DOWN/DASH/ESC
-  returns to the landmarks; the focused entry shows an arrow marker and an
-  accent colour, and `WorldMap` swaps its hint row to match.
-- Flow (`flow/flow-rules.gd`, `flow/flow-def.gd`, `flow/flow-event.gd`,
-  `flow/flow-run.gd`, `core/math/flow-meter.gd`): skilled plays charge a team
-  FLOW meter shown at the top of the HUD. The rules table lives in `FlowRules`
-  as typed `FlowDef` entries (kind, one-word label, charge, score) built by
-  `FlowRules.def(kind)` / `FlowRules.kinds()`, and `FlowRules.event(kind,
-  position)` returns a typed `FlowEvent`: pass kill 30, bank shot 25 (a shot
-  that bounced), long shot 20 (200 px or more), stomp 25, spike kill 25
-  (score 30), air catch 10, flawless wave 15 (no one hurt). `FlowRun` has a
-  master `enabled` (settings Flow meter switch AND `LevelSpec.flow_enabled`:
-  arena 1 ships without flow); while it is off nothing charges, pops,
-  shows the meter or pays out. It listens to the director's events and owns
-  a `FlowMeter`; callouts show only the one-word label (no numbers). A full
-  meter fires a surge that carries the overflow and pays a real reward, in
-  order: a bonus life past the mode cap (up to +2 lives), a revive for a
-  downed player, otherwise a shield charge for a living player (or +150 score
-  if nobody can take it); the banner reads FLOW SURGE! with a word-only reward
-  line (BONUS LIVES!, SHIELDS UP!, BONUS SCORE!). Flawless waves show a
-  FLAWLESS popup instead of a surge banner so it cannot overlap the
-  wave-clear banner. Per-player counters are typed `PlayerStats` objects in
-  `CampaignRun.stats` (kills, score, passes, pass_kills, lives_lost, stomps,
-  `add(key, amount)`).
-- Tutorial (`rules/tutorial-plan.gd`, `ui/tutorial-hints.gd`): on the first
-  landmark the plan walks each player through MOVE, JUMP, JUMP ×2, DASH,
-  KICK, CATCH, AIM, THROW in order (no stomp lesson), reading the player's
-  `did_*` flags and
-  auto-advancing on a timeout so nobody gets stuck. `TutorialHints` draws a
-  key-icon row (`KeyHint`) above each player's head: keycaps + one action
-  word, picked from the player's current device scheme and button setup
-  (`TutorialPlan.key_labels`).
-- `start_level(level, mode)` configures the `LivesLedger`, resets players and
-  balls to one ball per joined player (`reset_balls_for_players`), then
-  `_begin_next_wave()` runs the loop: `FIGHTING → REPRIEVE → FINISHING →
-  RESULTS`.
-- Each wave schedules one spawn callable per enemy (`WavePlan.build_instructions`
-  into typed `WavePlan.Instruction` records), scaled by the mode.
-- Wave 1 starts with the mode's `start_lives`. A later wave start calls
-  `WavePlan.grant_wave_lives`, which only revives downed players: 1 life at
-  their spawn point, briefly invulnerable. Living players keep their lives,
-  and nothing else is reset between waves: balls, players and other dynamic
-  elements stay in place.
-- Run state and flow rules live in `CampaignRun` (`rules/campaign-run.gd`):
-  state, phase, wave index, score, pending spawns, respawn spots, safe spots,
-  reprieve and results timers. `CampaignDirector` only wires the run to the
-  stage, HUD and results.
-- `_check_threats` runs on every playing tick (also during a reprieve) and
-  asks `ThreatSweep.find_hits` for players overlapping spikes (the player's
-  hurt box, 4 px inset), enemy shots or hurting monsters (AABB overlap, the
-  same rule as the stomp check). Each hit is applied by
-  `ThreatSweep.apply_hit(stage, run, profile, ledger, hit)` (shield absorbs,
-  otherwise lose a life; with lives left the player calls `begin_respawn()`
-  and `ThreatSweep.schedule_respawn` schedules `ThreatSweep.respawn`, bound
-  to the player; zero lives = downed; all downed = loss). A player who is
-  invulnerable when the reprieve ends is still checked: the moment the
-  invulnerability runs out, a spike or monster still overlapping the player
-  lands its hit.
-- A respawn waits `PlayerTune.respawn_delay`, then revives the player with
-  `revive_at` (short invulnerability), `GameStage.blast_enemies` blows away
-  monsters within `respawn_blast_radius` and `FeedbackDirector.player_respawned`
-  plays the burst. `CampaignRun.respawn_position(slot, death_position, grid,
-  half, fallback)` never returns an unsafe spot: the death spot when it is
-  safe, otherwise `CampaignRun.safe_spots` (the last safe standing spot), and
-  when none was recorded the cell-centre `fallback` (the level spawn), so a
-  respawn can never land in spikes or over a pit. The wave clear is checked
-  before threats, so a kill on the same tick as a hit still clears the wave.
-- HUD (`ui/campaign-hud.gd`) has no panels: corner life entries (slot 0
-  top-left, 1 top-right, 2 bottom-left, 3 bottom-right) with the skin portrait
-  (`PlayerPortrait.texture`) and hearts in the player's colour, the "WAVE n OF
-  m!" banner, the FLOW meter (hidden while `set_flow_enabled(false)`: arena 1
-  or the Flow meter switch off) and popups mapped through the camera zoom.
-  Score is not shown on the HUD: levels 4 and 5 carry a `scoreboard_cell`
-  stone plaque inside the map. On-field popups are one-word reasons only
-  (PASS!, BLOCKED, P1 DOWN!, STOMP!, TEAM KILL!, FLOW SURGE!) and the
-  `FeedbackDirector.popups_enabled` switch (settings `show_feedback_text`)
-  turns every one of them off. `FeedbackDirector.crowd_shake_scale()` scales
-  screen shake by player count (1.0 / 0.65 / 0.52 / 0.45 for 1–4 players).
-- Settings: `GameSettings` (`core/settings/game-settings.gd`) stores
-  `allow_midgame_join` (false), `aim_assist_enabled` (true),
-  `master_volume`, `screen_shake`, `fullscreen`, `show_controls_hint`,
-  `show_feedback_text` (true) and `flow_enabled` (true) in
-  `user://settings.cfg`. `GameChrome.open_settings()` opens `SettingsPanel`
-  (eight typed `SettingRow`s) over the pause menu; every change emits
-  `settings_changed`, and campaign, arcade and lab call
-  `GameChrome.apply_match_rules(stage, playing, aim_assist)` (hub join and
-  leave gates, pause-menu Leave entries, `stage.aim_assist_override` — mode
-  `aim_assist` while playing, 0 when the switch is off, -1 on the map —
-  `stage.set_shake_scale` from `screen_shake` and `feedback.popups_enabled`).
-  The campaign's `_sync_rules()` also sets `flow.enabled` from the Flow
-  switch and `level.flow_enabled`. Changing control hints replaces the
-  profile (`profile_replaced` → `view.apply_profile`).
-  `RunReport.update_debug` is gated by `chrome.debug_visible()`.
-- `_finish_run(won)` records the win with `RunUnlock.record_win`, opens
-  `ResultsPanel` with `RunReport.open_results(...)`: title "STAGE CLEAR!" or
-  "GAME OVER", the loss line "Fell on wave X / Y" only on a loss
-  (`RunReport.result_lines(won, wave_number, total_waves)`), and one
-  `ResultColumn` per player (`RunReport.player_columns(stats, picks,
-  player_tune)`): portrait, player colour, P# title, then Kills, Passes,
-  Stomps and Lives lost from `PlayerStats` — no score, no waves, no flow
-  summary. `ResultsPanel.open(..., actions, columns)` lays the columns out
-  side by side. `FeedbackDirector.victory_confetti` plays the confetti.
-- Spawns go through `WaveCue`: every instruction opens a `SpawnPortal` at an
-  arena spawn point (fixed `WaveSpawn.spawn_id`, or `-1` for a random point
-  picked by `WavePlan.pick_spawn_id` clear of players, open portals and the
-  last pick), waits `EnemyTune.portal_time`, lets the monster jump out and
-  fades the portal. `run.pending_spawns` counts a monster until it jumps out.
-- Passing: `CampaignRun.register_ball_touch` marks a pass when a teammate
-  touched the ball within `PASS_WINDOW`; the first pass of a play pays
-  `PASS_BONUS`, and `defeat_enemy` pays `PASS_KILL_BONUS` when the pass is
-  still armed, then clears it. A pass shows the one-word PASS! popup.
-- Results: actions WORLD MAP, REPLAY and MAIN MENU (ENTER/JUMP confirms, R
-  replays, Q returns to the main menu, arrow keys move the focus).
-  `ResultsPanel.open(..., default_id)` focuses `RunReport.default_action(won)`:
-  the replay action (RETRY) on a loss and the continue action (CONTINUE) on a
-  win. Continue goes to the world map with the next unlocked landmark
-  selected (a loss keeps the same one).
-- Solo ball growth: in `CampaignDirector._on_enemy_defeated`, a kill with
-  `defeat_source == &"ball"` grows the credited `last_hit_ball` one tier when
-  only one player is in the run, so solo players keep the growth loop without
-  passes.
-
-Data: `CampaignSpec` holds `LevelSpec`s and `ModeSpec`s. `LevelSpec` extends
-`StageLayout` (`modules/stage`), which holds the `ArenaSpec`, ball loadout and
-`GoalPlacement`s shared with the lab; a level adds its id, text and
-`WaveSpec`s, and each wave holds `WaveSpawn` entries that point at
-`EnemySpec` resources. `CampaignProgress`
-saves beaten level+mode pairs to `user://campaign-progress.cfg`; completing any
-mode of a level unlocks the next.
-
-### Arcade Target Rush (`modules/arcade`)
-
-`TargetRushDirector` + `ArcadeWorld`. States: `WAITING → PLAYING → ROUND_OVER`.
-Arcade has no lobby screen of its own: the scene restores the shared login
-session from `LobbySession` and starts the round at once, otherwise it waits
-in `WAITING` and auto-starts when the first player joins. `ArcadeWorld`
-handles arena rotation, the target pool (spawn spots, respawn scheduling) and
-slime spawns; the director handles scoring, chain, HUD, results and signals.
-The original prototype rules are unchanged; its feedback and UI now run on
-the shared stage services and tuning resources; results offer PLAY AGAIN and
-MAIN MENU.
-
-### Lab (`modules/lab`)
-
-`Lab` loads `res://modules/lab/data/lab-stage.tres` as a `StageLayout`
-(wrapping arena, three ball types, three gates), hot-joins players through the
-same hub, spawns a slime or bat every `EnemyTune.sandbox_spawn_gap` seconds,
-and shows a hint bar. The pause menu opens the tuning
-panel; replacing the profile rebuilds the hint and reapplies tuning.
-
 ## Tuning and specs
 
 - `TuningProfile` has seven built-in sections: `PlayerTune`, `BallTune`,
@@ -501,9 +308,13 @@ panel; replacing the profile rebuilds the hint and reapplies tuning.
   and offsets, hit-stop and shake scales, and celebration confetti
   (`FeedbackTune`), absorb invulnerability (`PlayerTune`), join grace, hot
   chain threshold and victory delay (`RoundTune`), and the sandbox spawn gap
-  (`EnemyTune`). The shipped `core/tuning/data/kickback-default.tres` stores
-  only overrides; the script defaults in `core/tuning/sections/*.gd` are the
-  source of truth, and presets store their differences.
+  (`EnemyTune`). The engine's reference profile
+  `core/tuning/data/default.tres` stores only overrides; the script defaults
+  in `core/tuning/sections/*.gd` are the source of truth, and presets store
+  their differences. Each game ships its own profile (Kickback!:
+  `kickback/data/kickback-default.tres`; Foodball:
+  `modules/foodball/data/foodball-default.tres`) selected by `[giveandgo]
+  default_profile`.
 - Shipped presets: `snappy`, `cozy` and `classic` under
   `core/tuning/data/presets/`. `classic` disables double jump (`air_jumps = 0`),
   wall cling and air dash — the old prototype movement.
@@ -536,45 +347,55 @@ panel; replacing the profile rebuilds the hint and reapplies tuning.
   deterministic per cell, and animated
   accent-coloured fireflies on top. Atlas order: indices 0–15 autotiles by
   4-neighbour mask (N=1, E=2, S=4, W=8), 16 bouncy pad, 17 spikes, 18–19 decor.
-- The theme painters live in the `tools/art/themes/` package: `classic.py`
-  (Mossy Ruins reference look: sky, stars, glowing moon, layered ruins, mist,
-  vines, fireflies, weathered moss tiles; plus Sky Citadel), `extra.py`
-  (Crystal Caverns, Ember Keep, Frozen Spire), `more.py` (Sunken Galleon,
-  Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert Caravan),
-  `bistro.py` + `bistro_bg.py` (the three Foodball kitchens: Mosslight
-  Bistro, Hearthspice Kitchen, Moonpetal Patisserie) and `sun.py` (Sun
-  Temple). Each theme has its own tile painter and painted 640 × 360
-  backdrop. Theme art lives under `modules/arenas/themes/<group>/<name>/`
-  with the groups `classic`, `kitchen` and `sun`; `TileTheme` lives in
-  `core/art/tile-theme.gd` so the shared theme folders stay within the
-  folder-entry limit. `tools/art/worldmap/` generates the layered tiled
-  campaign world map (terrain atlas, decor props, landmark sprites, editable
-  layout JSON).
-- All PNG images and OGG sound clips are produced by
-  `tools/generate-assets.py` from `tools/art/*.py`. Drawing and sample
-  synthesis use only the Python standard library; OGG encoding calls `ffmpeg`
-  (libvorbis), so raw WAV files are never kept in the project.
-- Players draw the shared full-colour Go Crew sheet (`tools/art/crew/`):
-  the inline shader tints only neutral grey pixels (team-colour cloth) with
-  the player colour, keeps ink and each avatar's own colours, and adds a
-  hard dark outline plus a player-coloured halo. `PlayerPortrait` applies the
-  same tint rule at runtime for UI portraits. Other actors tint shared
-  greyscale sprites with colors from their spec or tune, so palettes are data.
+- The engine paints its reference theme (`modules/arenas/themes/reference/duel-court`,
+  authored by `tools/authoring/author-arenas.gd`) with the generic theme
+  builder: `tools/art/arenas.py` holds `register(name, theme, solid_tile,
+  background, group, decor)` and `write_all(root, base_dir, names)`;
+  `tools/art/theme_kit.py` holds the shared backdrop, sparkle and edge
+  helpers. Each game registers its own themes and writes them into its own
+  folders with its own `tools/generate-assets.py` (Kickback!: 11 arena themes
+  under `kickback/data/themes/` and the tiled campaign world map in
+  `kickback/tools/art/worldmap/`; Foodball: 3 bistro kitchens under
+  `foodball/modules/foodball/themes/`). `TileTheme` lives in
+  `core/art/tile-theme.gd`.
+- All PNG images and OGG sound clips are produced by Python generators that
+  use only the standard library (`tools/generate-assets.py` for engine art:
+  sprites, reference theme, UI kit and 27 audio clips; OGG encoding calls
+  `ffmpeg`), plus each game's own `tools/generate-assets.py`. Raw WAV files
+  are never kept in a project.
+- Players draw the shared full-colour Go Crew sheet (`tools/art/crew/`) and
+  the shared pixel-outline shader (`core/fx/outline.gdshader` +
+  `PixelOutline`, `core/fx/pixel-outline.gd`, with a cached material per
+  width/colour/halo). In cloth-tint mode it recolours only neutral grey
+  pixels (team-colour cloth) with the player colour, keeps ink and each
+  avatar's own colours, adds the colour-blind team pattern and draws a hard
+  dark outline plus a player-coloured halo. `PlayerPortrait` applies the same
+  tint rule at runtime for UI portraits. Other actors use `PixelOutline` too
+  (balls and Foodball dishes, monsters, kitchens' stations, customers and
+  order icons), so every important element has a crisp hard edge. Other
+  actors tint shared greyscale sprites with colors from their spec or tune,
+  so palettes are data.
 
 ## Content pipeline
 
 ```
-tools/art/*.py + tools/art/audio.py
-        │  python tools/generate-assets.py
+engine: tools/art/*.py + tools/art/audio.py
+        │  python giveandgo-engine/tools/generate-assets.py
         ▼
-PNG / OGG files ──► godot --import ──► .import sidecars
+giveandgo-engine PNG / OGG files ──► godot --import ──► .import sidecars
         │
-tools/authoring/*.gd ──► godot --script res://tools/author-resources.gd
+giveandgo-engine/tools/authoring/*.gd ──► author-resources.gd -- --engine
         ▼
 core/tuning/data/*.tres · core/input/data/input-catalog.tres
-modules/*/specs/*.tres · modules/arenas/themes/*/ · modules/campaign/levels/*/
-modules/campaign/data/campaign.tres · modules/arcade/arenas/*/ · modules/lab/data/
+modules/balls/specs/*.tres · modules/enemies/specs/*.tres · modules/goals/specs/*.tres
+modules/lobby/versus/duel-court/arena.tres · modules/arenas/themes/reference/*
 ```
+
+Games run their own generator and their own `tools/authoring/author-entry.gd`
+through `res://giveandgo-engine/tools/author-resources.gd`; their data lives
+in their own repo (`kickback/data/`, `kickback/modules/*/`, or
+`foodball/modules/foodball/{data,themes}/`). A game run never rewrites engine
+files.
 
 Never edit generated `.tres`, `.png` or `.ogg` files by hand; change the
 generator and re-run. Saved resources reference children as external `.tres`
@@ -593,18 +414,17 @@ files so each level, wave and spec can be opened and packed on its own.
    Modes may add each other's scene paths through `NAV_PATHS` for guarded
    navigation only; classes never cross between modes.
 
-Helpers exist for this reason: `player-ball-play.gd`, `player-aim-indicator.gd`,
-`stage-contacts.gd`, `stage-debug.gd`, `stage-loadout.gd`,
-`player-respawn.gd`, `scoreboard.gd`, `arcade-world.gd`, `threat-sweep.gd`,
-`wave-plan.gd`, `tutorial-plan.gd`, `campaign-run.gd`, `campaign-lobby.gd`,
-`player-picks.gd`, `run-report.gd`, `run-unlock.gd`, `campaign-view.gd`,
-`player-login.gd`, `world-map.gd`, `world-map-links.gd`, `world-map-terrain.gd`,
-`world-map-plates.gd`, `world-map-fx.gd`, `tutorial-hints.gd`, `key-hint.gd`,
-`player-tempo.gd`, `ui-theme.gd`, `tools/art/worldmap/`, `menu-keys.gd`, `stage-layout.gd`,
+Engine helpers exist for this reason: `player-ball-play.gd`,
+`player-aim-indicator.gd`, `stage-contacts.gd`, `stage-debug.gd`,
+`stage-loadout.gd`, `player-respawn.gd`, `scoreboard.gd`, `threat-sweep.gd`,
+`player-picks.gd`, `player-login.gd`, `key-hint.gd`, `player-tempo.gd`,
+`ui-theme.gd`, `pixel-outline.gd`, `menu-keys.gd`, `stage-layout.gd`,
 `arena-rules.gd`, `results-panel.gd`, `aim-assist.gd`, `game-settings.gd`,
-`settings-panel.gd`, `pause-menu.gd`, `run-report.gd`, `pop-style.gd`,
-`arena-scale.gd`, `enemy-stuck-probe.gd`, `lobby-session.gd`, `main-menu.gd`,
-`login-screen.gd`, `versus-rules.gd`, `versus-director.gd`.
+`settings-panel.gd`, `pause-menu.gd`, `pop-style.gd`, `arena-scale.gd`,
+`enemy-stuck-probe.gd`, `lobby-session.gd`, `main-menu.gd`, `login-screen.gd`,
+`versus-rules.gd`, `versus-director.gd`, `teamshot-director.gd`. Each game
+splits its own large modes into helpers the same way (for example Kickback!'s
+campaign pipeline and Foodball's `foodball-kitchen.gd`).
 
 ## UI theme
 
@@ -641,8 +461,8 @@ The design rule that goes with the kit: information sits directly on the
 screen (with outline or drop shadow for readability) whenever it does not
 need grouping. Boxes are kept for things that really group: cards, modal
 boards, the pause menu, the tuning panel. `KeyHint` (`core/ui/key-hint.gd`)
-renders a row of keycap panels + a one-word action; the tutorial, login,
-world map, lab hint and menus all use it so on-screen explanations are
+renders a row of keycap panels + a one-word action; the login screen,
+the games' tutorial and world-map hints and the menus all use it so on-screen explanations are
 icon-first.
 
 **Pop Ticket motif.** `PopStyle` (`core/ui/pop-style.gd`) carries the bold
@@ -650,14 +470,15 @@ series look shared by every game: a rotating twelve-point burst behind each
 screen title (`core/ui/art/burst.png`), two-row checker bands on screen edges
 (`core/ui/art/checker_band.png`), slanted ribbon stickers, a soft halftone
 backdrop and short ink-and-checker fades between screens
-(`PopStyle.change_scene`). Main menu, shared login, world map, pause menu,
+(`PopStyle.change_scene`). Main menu, shared login, pause menu,
 results panel and the HUDs call it; `tools/art/arenas.py` paints the same
 checker top on every bouncy pad atlas tile, and `tools/art/uikit.py` generates
 the burst and checker textures.
 
-Campaign icons (mode leaf/flame/skull, lock, check) live in
-`modules/campaign/art/`, world-map art and its marker in the same place;
-the UI art, buttons and icons live under `core/ui/art/`.
+Game UI art lives in each game (Kickback!'s mode icons and world-map art in
+`kickback/modules/campaign/art/`, Foodball's dish/customer/station sheets in
+`foodball/modules/foodball/art/`); the shared UI art, buttons and icons live
+under `core/ui/art/`.
 
 ## Testing
 
@@ -668,81 +489,81 @@ the UI art, buttons and icons live under `core/ui/art/`.
   a fresh instance, and exits non-zero on any failure or script that fails to
   load. Optional substring filters after `--` limit the run (a file runs when
   it matches any).
-  `tools/check.sh fast` runs lint plus the arena, stage and campaign rule
-  tests (~5 s) while iterating; `tools/check.sh full` runs import, authoring,
-  lint and every test before handing work over (219 tests in 35 files).
-  `test_arenas.gd` asserts the arena gates on every shipped arena, plus
-  accept/reject cases for gaps, gap depth and mirroring; `test_arena_gates.gd`
-  covers the two-ended depth gate with asymmetric and mirrored rooms;
-  `test_arena_view.gd`
-  covers baking, decor, fireflies, lantern seeding and the light passes;
+  Each game defines its own `tools/check.sh` (`fast` while iterating, `full`
+  before hand-off: import, authoring, lint, warnings and every test of the
+  engine plus that game).
+  `test_arenas.gd` asserts the arena gates on Duel Court and every arena the
+  game ships (it scans the game's `modules/`), plus accept/reject cases for
+  gaps, gap depth and mirroring; `test_arena_gates.gd` covers the two-ended
+  depth gate with asymmetric and mirrored rooms; `test_arena_view.gd` covers
+  baking, decor, fireflies, lantern seeding and the light passes;
   `test_player_sizes.gd` covers the 12-avatar crew sheet, portrait tinting,
-  the compact default, free sizes and one-tile gaps; `test_stage.gd`, `test_balls.gd`,
-  `test_tile_mover_safety.gd` (start-inside-wall tunnels plus a seeded torus
-  fuzz), `test_contacts_sweep.gd` (offset grid sweeps for every monster) and
-  `test_campaign_physics.gd` and `test_settings.gd` cover stomp versus side
-  contact, spikes (including on top of timed spikes), wall squeeze
-  depenetration and the scrollable settings panel. `tools/check-warnings.py` compiles every script and fails on any
-  debugger warning or load error; it takes a lock file
-  (`tools/dev/.warn-lock`) so two warning runs never patch `project.godot` at
-  the same time, and `--only=<prefix>[,<prefix>]` limits it to some folders.
+  the compact default, free sizes and one-tile gaps; `test_stage.gd`,
+  `test_balls.gd`, `test_tile_mover_safety.gd` (start-inside-wall tunnels plus
+  a seeded torus fuzz), `test_contacts_sweep.gd` (offset grid sweeps for every
+  monster) and `test_settings.gd` cover stomp versus side contact, spikes
+  (including on top of timed spikes), wall squeeze depenetration and the
+  scrollable settings panel. `tools/check-warnings.py` compiles every script
+  of the engine and the game and fails on any debugger warning or load error;
+  it takes a lock file (`tools/dev/.warn-lock`) so two warning runs never
+  patch `project.godot` at the same time, and `--only=<prefix>[,<prefix>]`
+  limits it to some folders.
 - Unit tests step actors by calling `_physics_process(dt)` directly for exact
   numbers. Integration tests add directors to the tree, join via
-  `InputHub.debug_join(&"kb-left")`, and build tiny campaigns/arenas in code.
-- `modules/campaign/tests/test_campaign_real_level.gd` plays the shipped level
-  1 through the real director wave by wave (enemies hit directly) and asserts
-  the win, score and unlock. `core/audio/tests/test_audio.gd` asserts every
-  `Sfx` name resolves to an imported OGG `AudioStream` and that
-  `AudioDirector` loads all 27 clips.
+  `InputHub.debug_join(&"kb-left")`, and build tiny arenas in code.
+  `core/audio/tests/test_audio.gd` asserts every `Sfx` name resolves to an
+  imported OGG `AudioStream` and that `AudioDirector` loads all 27 clips.
+  Each game keeps its own mode tests (Kickback!:
+  `kickback/modules/{campaign,arcade,lab}/tests/`; Foodball:
+  `foodball/modules/foodball/tests/`).
 
 ## Dev media and demo bots
 
-`tools/dev/capture.sh` records stills (PNG saved straight from the viewport) or
-short clips (Movie Maker frames encoded to MP4 with ffmpeg) of any mode at a
-moving camera of your choice: `scene=campaign|arcade|lab|versus|login|menu`,
-`start`, `level`, `mode`, `unlock`, `players`, `seconds`, `stills`, `out`.
-`tools/dev/capture.gd` parses those keys and drives the real scenes (the
-login still joins demo seats on the login screen's own hub; menu and login
-are UI-only scenes without a stage).
+`tools/dev/capture.sh` records stills (PNG saved straight from the viewport)
+or short clips (Movie Maker frames encoded to MP4 with ffmpeg) of any mode at
+a moving camera of your choice. Run it from the game root. The shared scene
+keys are `scene=teamshot|versus|login|menu`; any other value is a
+`res://...` scene path (the game's own modes). Keys include `players`,
+`seconds`, `stills`, `out`, `seed` (repeatable runs), `tour` (press through
+results), `stop_on_win` (end on the win panel), `settings=1` (open the
+settings panel over the pause menu), `aimpose=1` (hold a ball and aim
+up-right with P1), `ruleset=res://...tres` and `kitchen=N` (a mode with a
+`start_kitchen_index` property, e.g. Foodball). A game can add scene keys in
+`tools/dev/capture-scenes.json` and behaviour hooks in
+`tools/dev/capture-game.gd` (`scenes()`, `after_boot(scene_key, root, args)`,
+`advance_flow(...)`, `summary(root, scene_key)`, `goals(root, scene_key)`);
+Kickback! uses them for its campaign, arcade and lab scenes (`start`,
+`level`, `mode`, `unlock`, `map=1|2`, `sweep=1`, `debug=1`). The login still
+joins demo seats on the login screen's own hub; menu and login are UI-only
+scenes without a stage.
 
 `tools/dev/bot-pilot.gd` (with the route planner in `tools/dev/bot-nav.gd`)
 is a demo bot. It writes `PlayerIntent` objects for joined players through
 `InputHub.debug_set_intent_override(slot, intent)` (the hub copies them into
 the slot intent every poll, so bots use the same path as devices). It chases
-goal points supplied by the capture driver (monsters, arcade targets), runs
-into the nearest free ball to kick it with its body or dashes through it to
-catch it, carries it toward the goal and throws it with DASH. Its
-humanization adds reaction gaps, a short hold after a dash-catch and an aim
-beat before each throw (`test_humanized_bot.gd`). For targets on
-another tier it plans a BFS route over the same wrapping 2 × 2 air graph the
-arena gate checks (`BotNav.route`), steers to the next waypoint, and falls
-back to the route whenever it gets stuck. It never moves the ball or removes
-monsters. `assist=1` (off by default) only keeps players invulnerable, so a
-tour can still reach the later waves; `cheat=1` (off by default) teleports a
-player stuck for 1.2 s to the next route waypoint. `capture.gd` keys include
-`seed` (repeatable runs), `tour` (press through results), `stop_on_win` (end
-on the win panel), `map=1|2` (stay on the world map, 2 opens the landmark's
-settings panel), `settings=1` (open the settings panel over the pause menu),
-`aimpose=1` (hold a ball and aim up-right with P1),
-`sweep=1` (verification only: defeat each monster shortly after it leaves its
-portal, to walk every wave and the level chain) and `debug=1` (log positions).
+goal points supplied by the capture driver (monsters, targets), runs into the
+nearest free ball to kick it with its body or dashes through it to catch it,
+carries it toward the goal and throws it with DASH. Its humanization adds
+reaction gaps, a short hold after a dash-catch and an aim beat before each
+throw (`kickback/modules/campaign/tests/test_humanized_bot.gd`). For targets
+on another tier it plans a BFS route over the same wrapping 2 × 2 air graph
+the arena gate checks (`BotNav.route`), steers to the next waypoint, and
+falls back to the route whenever it gets stuck. It never moves the ball or
+removes monsters. `assist=1` (off by default) only keeps players invulnerable,
+so a tour can still reach later waves; `cheat=1` (off by default) teleports a
+player stuck for 1.2 s to the next route waypoint.
 
-`python tools/dev/marketing.py` builds on these drivers to record the game's
-marketing kit from `tools/dev/marketing-plan.json`: UI and arena stills,
-gameplay clips, `showcase.mp4` plus blurred-background vertical (1080 × 1920)
-and square (1080 × 1080) cuts, and a captioned README under
-`docs/media/marketing/` (shared tool: `docs/marketing.md`). The `capsules`
-group runs `tools/dev/steam-art.gd` for the Go Crew hero key art and every
-Steam capsule size (plus library art, page background, logo and client
-icon) and writes the store copy (`store/steam-page.md` + `.json`) from the
-plan's `store` block; `--only store` rewrites only the store text.
-`capture.gd` also knows `scene=teamshot` (`arena=0|1` forces Sunny Yard or
-Bumper Loft).
-
-Current stills and clips are committed under `docs/media/`; the dated
-work-in-progress history lives in `devlog/` (see `devlog/README.md`).
-`GameChrome.debug_visible()` gates debug text in campaign, arcade and lab so
-shipped captures stay clean.
+`python giveandgo-engine/tools/dev/marketing.py` builds on these drivers to
+record a game's marketing kit from its own `tools/dev/marketing-plan.json`: UI
+and arena stills, gameplay clips, `showcase.mp4` plus blurred-background
+vertical (1080 × 1920) and square (1080 × 1080) cuts, and a captioned README
+under `docs/media/marketing/` (shared tool: `docs/marketing.md`). The
+`capsules` group runs `tools/dev/steam-art.gd` for the Go Crew hero key art
+and every Steam capsule size (plus library art, page background, logo and
+client icon) and writes the store copy (`store/steam-page.md` + `.json`)
+from the plan's `store` block; `--only store` rewrites only the store text.
+`GameChrome.debug_visible()` gates debug text so shipped captures stay clean.
+Stills and clips live in each game's `docs/media/`.
 
 ## Packaging note
 

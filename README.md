@@ -50,7 +50,7 @@ copying, mirroring or syncing script.
 | `modules/stage/` | `GameStage` (`add_zone`, `spawn_item`, `set_crew_costume`), `StageContacts`, `FeedbackDirector`, `GameChrome`, `StageLayout`, `StageLoadout`, `extras/`. |
 | `tools/` | Authoring helpers (`author-io`, `map-builder`, `arena-gates`, `author-themes`, `author-specs`, `author-tuning`, `author-input`, `author-arenas` for Duel Court, `author-entry`), `author-resources.gd`, the generator and art toolkit (`raster.py`, `uikit.py`, `audio.py`, `sprites.py`, `crew/`, the generic theme builder `arenas.py` + `theme_kit.py`), the dev pipeline (`capture.sh`/`capture.gd`, `bot-pilot.gd`, `bot-nav.gd`, `marketing.py`, `steam-art.gd`, arena draft/report, `compile-all.gd`), and the gates (`run-tests.gd`, `check-warnings.py`, `lint-structure.py`). |
 | `skills/` | Role skills and the pipeline that drives a change through them. |
-| `docs/` | `franchise-plan.md`, `architecture.md`, `workflow.md`, `new-game.md`, `series-kit.md`, `marketing.md`, `mode-boomerang.md`. |
+| `docs/` | `franchise-plan.md`, `architecture.md` (shared engine only), `workflow.md`, `new-game.md`, `series-kit.md`, `marketing.md`, `mode-boomerang.md`. Game architecture lives with the games (`kickback/docs/architecture.md`, `foodball/docs/foodball.md`). |
 | `template/` | Runnable skeleton for a new game repo. |
 
 **Reference data** ships with the engine: input catalog, reference tuning

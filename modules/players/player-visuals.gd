@@ -1,8 +1,11 @@
 class_name PlayerVisuals
 extends Node2D
 ## Pixel sprite, shadow, squash, shield, boost glow and wrap ghosts. The sheet
-## is 12 crew avatars x 18 frames of 44 px. The shader tints neutral grey cloth,
-## adds the team pattern, a dark outline and a coloured halo.
+## is 12 crew avatars x 18 frames of 44 px. It draws through the shared
+## PixelOutline material in cloth-tint mode: neutral grey cloth takes the team
+## colour, the team pattern (colour-blind stripes/chevrons) is drawn on that
+## cloth, and the outline shader adds the hard dark outline, the coloured halo
+## and hit flash.
 
 const COMPACT_SHEET_PATH := "res://giveandgo-engine/modules/players/art/players-compact.png"
 ## Costumes: <name>.png here (same grid) or a full res:// path from a game.
@@ -16,57 +19,10 @@ const COMPACT_FEET_Y := 36.0
 ## Sprite centre sits 1 px above the body centre (feet rest on the floor line).
 const SPRITE_Y := -1.0
 const SHADOW_NEAR_DROP := 20.0
+## Halo ring outside the outline, in texels, and its alpha.
+const HALO_PX := 3
+const HALO_ALPHA := 0.52
 
-const OUTLINE_SHADER := """
-shader_type canvas_item;
-
-uniform vec4 outline_color : source_color = vec4(0.025, 0.025, 0.05, 1.0);
-uniform vec4 halo_color : source_color = vec4(1.0, 1.0, 1.0, 0.9);
-uniform float outline_px = 2.0;
-uniform float halo_px = 5.0;
-uniform int pattern_mode = 0;
-
-void fragment() {
-	vec4 tex = texture(TEXTURE, UV);
-	vec4 tint = COLOR;
-	if (tex.a > 0.35) {
-		vec3 rgb = tex.rgb;
-		float hi = max(rgb.r, max(rgb.g, rgb.b));
-		float lo = min(rgb.r, min(rgb.g, rgb.b));
-		if (hi - lo < 0.05 && hi > 0.24) {
-			float pat = 0.0;
-			if (pattern_mode > 0) {
-				ivec2 px = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
-				int bit = (px.y / 3) % 2;
-				if (pattern_mode == 2) {
-					bit = (px.x + abs((px.y % 16) - 8)) / 3 % 2;
-				}
-				pat = float(bit);
-			}
-			rgb = rgb * tint.rgb * mix(1.0, 0.55, pat);
-		}
-		COLOR = vec4(rgb, tex.a * tint.a);
-	} else {
-		float near_a = 0.0;
-		float far_a = 0.0;
-		for (int i = 0; i < 8; i++) {
-			float angle = float(i) * 0.78539816;
-			vec2 dir = vec2(cos(angle), sin(angle));
-			near_a = max(near_a, texture(TEXTURE, clamp(UV + dir * outline_px * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
-			near_a = max(near_a, texture(TEXTURE, clamp(UV + dir * (outline_px + 0.9) * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
-			far_a = max(far_a, texture(TEXTURE, clamp(UV + dir * (outline_px + halo_px * 0.45) * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
-			near_a = max(near_a, texture(TEXTURE, clamp(UV + dir * (outline_px + halo_px) * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
-		}
-		if (near_a > 0.35) {
-			COLOR = vec4(outline_color.rgb, outline_color.a * tint.a);
-		} else if (far_a > 0.35) {
-			COLOR = vec4(halo_color.rgb, halo_color.a * tint.a * 0.55);
-		} else {
-			COLOR = vec4(0.0);
-		}
-	}
-}
-"""
 
 var _sprite: Sprite2D
 var _ghosts: Array[Sprite2D] = []
@@ -116,10 +72,9 @@ func _init() -> void:
 	_shadow.visible = false
 	add_child(_shadow)
 
-	var shader := Shader.new()
-	shader.code = OUTLINE_SHADER
-	_material = ShaderMaterial.new()
-	_material.shader = shader
+	_material = PixelOutline.unique_material(PixelOutline.WIDTH_DEFAULT, PixelOutline.DEFAULT_COLOR,
+		HALO_PX, Color(1.0, 1.0, 1.0, HALO_ALPHA))
+	_material.set_shader_parameter("tint_cloth", true)
 	_material.set_shader_parameter("pattern_mode", 0)
 	_sprite = Sprite2D.new()
 	_sprite.material = _material
@@ -448,7 +403,7 @@ func _apply_modulate() -> void:
 		alpha = 0.55 + 0.45 * absf(sin(_blink_phase * 22.0))
 	_sprite.modulate = Color(tint.r, tint.g, tint.b, alpha)
 	if _material != null:
-		var halo := Color(minf(tint.r * 1.15 + 0.2, 1.0), minf(tint.g * 1.15 + 0.2, 1.0), minf(tint.b * 1.15 + 0.2, 1.0), 0.95)
+		var halo := Color(minf(tint.r * 1.15 + 0.2, 1.0), minf(tint.g * 1.15 + 0.2, 1.0), minf(tint.b * 1.15 + 0.2, 1.0), HALO_ALPHA)
 		_material.set_shader_parameter("halo_color", halo)
 	for ghost in _ghosts:
 		ghost.modulate = _sprite.modulate

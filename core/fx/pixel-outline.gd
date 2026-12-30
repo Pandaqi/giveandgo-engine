@@ -9,6 +9,10 @@ extends RefCounted
 ##   sprite.material = PixelOutline.material(2)
 ##   sprite.material = PixelOutline.material(1, PixelOutline.DEFAULT_COLOR)
 ##   sprite.material = PixelOutline.material(2, PixelOutline.DEFAULT_COLOR, 3, Color(1, 1, 1, 0.5))
+##
+## Nodes that change shader parameters while playing (PlayerVisuals: team
+## colour, halo, colour-blind pattern) take a fresh material with
+## unique_material() instead of a cached one.
 
 const SHADER_PATH := "res://giveandgo-engine/core/fx/outline.gdshader"
 ## Near-black ink that reads on light and dark arena themes alike.
@@ -30,15 +34,23 @@ static func material(width: int = WIDTH_DEFAULT, color: Color = DEFAULT_COLOR,
 	var cached: Variant = _cache.get(key)
 	if cached != null:
 		return cached as ShaderMaterial
+	var outline := unique_material(solid_width, color, outer, halo_color)
+	_cache[key] = outline
+	return outline
+
+
+## Fresh, uncached outline material. Use it for nodes whose shader parameters
+## change at runtime (halo colour, cloth tint, team pattern, flash).
+static func unique_material(width: int = WIDTH_DEFAULT, color: Color = DEFAULT_COLOR,
+		halo_width: int = 0, halo_color: Color = Color(1.0, 1.0, 1.0, 0.0)) -> ShaderMaterial:
 	if _shader == null:
 		_shader = load(SHADER_PATH) as Shader
 	var outline := ShaderMaterial.new()
 	outline.shader = _shader
 	outline.set_shader_parameter("outline_color", color)
-	outline.set_shader_parameter("outline_px", solid_width)
+	outline.set_shader_parameter("outline_px", clampi(width, 1, WIDTH_MAX))
 	outline.set_shader_parameter("halo_color", halo_color)
-	outline.set_shader_parameter("halo_px", outer)
-	_cache[key] = outline
+	outline.set_shader_parameter("halo_px", clampi(halo_width, 0, WIDTH_MAX))
 	return outline
 
 
