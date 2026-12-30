@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates every pixel-art sprite, arena theme and sound effect for Kickback!
+"""Generates every pixel-art sprite, arena theme and sound effect for the game.
 
 Pure standard library (no Pillow, no numpy). Run from the project root:
 
@@ -7,7 +7,8 @@ Pure standard library (no Pillow, no numpy). Run from the project root:
     python tools/generate-assets.py sprites audio   # only these areas
     python tools/generate-assets.py themes=mossy-ruins
 
-Areas: sprites, themes (or theme names like themes=mossy-ruins), ui, map, audio.
+Areas: sprites, themes (or theme names like themes=mossy-ruins), ui, map,
+foodball, audio.
 Every writer is idempotent: PNGs and OGGs whose bytes did not change are left
 untouched, so running the generator on a clean tree keeps `git status` clean
 and only the areas you actually changed produce diffs.
@@ -15,12 +16,17 @@ and only the areas you actually changed produce diffs.
 The work is split over tools/art/: raster.py (canvas + PNG writer),
 sprites.py (actors, FX and icons), crew/ (the 12 shared Give & Go player
 avatars: paint helpers, roster and the 15-frame animation sheet),
-arenas.py (tile atlases + backdrops),
-uikit.py (nine-patch UI panels, buttons, keycap, icons), worldmap/ (the layered
-tiled campaign world map: terrain atlas, decor props, landmark sprites, layout
-JSON and campaign icons; used when modules/campaign exists) and audio.py (27
-OGG clips; needs ffmpeg on PATH for encoding).
-All outputs are deterministic.
+arenas.py (tile atlases + backdrops, 4x5 autotile atlas + 640x360 scene per
+theme), themes/ (the theme painters: classic.py for the classic regions,
+extra.py for Crystal Caverns / Ember Keep / Frozen Spire, more.py for the five
+sequel worlds, bistro.py + bistro_bg.py for the cozy kitchen themes
+Mosslight Bistro / Hearthspice Kitchen / Moonpetal Patisserie, sun.py for the
+Sun Temple), uikit.py (nine-patch UI panels, buttons, keycap, icons),
+worldmap/ (the layered tiled campaign world map: terrain atlas, decor props,
+landmark sprites, layout JSON and campaign icons; used when modules/campaign
+exists), foodball/ (the Foodball dishes, customers, stations and ticket icon
+sheets; used when this project has that package) and audio.py (27 OGG clips;
+needs ffmpeg on PATH for encoding). All outputs are deterministic.
 """
 import os
 import sys
@@ -42,7 +48,12 @@ try:
 except ImportError:  # the tiled campaign world map is optional (needs modules/campaign)
     worldmap = None
 
-AREAS = ("sprites", "themes", "ui", "map", "audio")
+try:
+    import foodball  # noqa: E402
+except ImportError:  # the Foodball sheets only exist in the Foodball game project
+    foodball = None
+
+AREAS = ("sprites", "themes", "ui", "map", "foodball", "audio")
 CAMPAIGN_DIR = os.path.join(ROOT, "modules", "campaign")
 
 
@@ -78,6 +89,12 @@ def main():
             print("map:     %s files" % worldmap.write_all(ROOT))
         else:
             print("map:     skipped (no modules/campaign world map in this game)")
+    if "foodball" in areas:
+        if foodball is not None:
+            changed = foodball.write_all(ROOT)
+            print("foodball: %s" % (", ".join(changed) if changed else "unchanged"))
+        else:
+            print("foodball: skipped (no modules/foodball art package in this game)")
     if "audio" in areas:
         total, written = audio.write_all(ROOT)
         print("audio:   %d clips (%d rewritten, %d unchanged)" % (total, written, total - written))

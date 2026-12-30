@@ -1,0 +1,9 @@
+{
+  "modules": {
+    "mygame": ["stage", "arenas", "players", "balls", "enemies", "lobby"]
+  },
+  "nav_paths": {
+    "lobby": ["mygame"],
+    "mygame": ["lobby"]
+  }
+}

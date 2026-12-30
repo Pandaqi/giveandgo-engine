@@ -26,6 +26,10 @@ extends Resource
 @export var ball_spawns: Array[Vector2] = []
 @export var enemy_spawns: Array[Vector2] = []
 @export var target_spots: Array[Vector2] = []
+## Named points in arena pixels, e.g. {"window": [Vector2(..), Vector2(..)]}:
+## serving windows, spawn pads, cover spots. Mode code reads them through
+## marker_points(); ArenaScale moves them along when the arena grows.
+@export var markers: Dictionary = {}
 ## Growth mapping filled by ArenaScale when the arena is scaled for more
 ## players: base size and the base cell -> grown cell maps (empty = unscaled).
 @export var base_columns: int = 0
@@ -58,6 +62,33 @@ func enemy_spawn_for(index: int) -> Vector2:
 	if enemy_spawns.is_empty():
 		return center_px()
 	return enemy_spawns[posmod(index, enemy_spawns.size())]
+
+
+## Points of the named marker group (never null). Falls back to ball spawns
+## when the arena has no such markers.
+func marker_points(marker_name: String) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var raw: Variant = markers.get(marker_name, null)
+	if raw is Array:
+		for point: Variant in raw:
+			if point is Vector2:
+				out.append(point)
+	if out.is_empty():
+		out.assign(ball_spawns)
+	return out
+
+
+## One marker point by index (wraps around the group; center as last resort).
+func marker_point(marker_name: String, index: int = 0) -> Vector2:
+	var points := marker_points(marker_name)
+	if points.is_empty():
+		return center_px()
+	return points[posmod(index, points.size())]
+
+
+func marker_count(marker_name: String) -> int:
+	var raw: Variant = markers.get(marker_name, null)
+	return (raw as Array).size() if raw is Array else 0
 
 
 ## True when the left half of the map equals the mirrored right half.

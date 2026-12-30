@@ -33,6 +33,9 @@ var _radius: float = 16.0
 var _base_scale: float = 1.0
 ## True when the 5-frame size sheet (small to big) is in use.
 var _has_sizes: bool = false
+## True when the ball spec supplies its own single-frame sprite.
+var _custom: bool = false
+var _custom_scale: float = 1.0
 var _size_level: int = 0
 
 
@@ -90,7 +93,17 @@ func setup(ball_tune: BallTune, ball_spec: BallSpec = null) -> void:
 		trail.width = ball_tune.trail_width
 	_radius = ball_spec.radius(ball_tune) if ball_spec != null else ball_tune.radius
 	_base_scale = _radius / 16.0
-	var tint := ball_spec.color if ball_spec != null else Color.WHITE
+	_custom = ball_spec != null and ball_spec.sprite != null
+	if _custom:
+		_custom_scale = ball_spec.sprite_scale
+		_sprite.texture = ball_spec.sprite
+		_sprite.hframes = 1
+		for ghost in _ghosts:
+			ghost.texture = ball_spec.sprite
+			ghost.hframes = 1
+		_has_sizes = false
+		_has_sprite = true
+	var tint := Color.WHITE if _custom else (ball_spec.color if ball_spec != null else Color.WHITE)
 	_sprite.modulate = tint
 	_apply_size()
 	_apply_trail_color()
@@ -109,7 +122,9 @@ func _apply_size() -> void:
 	_sprite.frame = level
 	for ghost in _ghosts:
 		ghost.frame = level
-	if _has_sizes:
+	if _custom:
+		_base_scale = _radius * _custom_scale / 16.0
+	elif _has_sizes:
 		_base_scale = _radius / 16.0
 	elif _tune != null:
 		_base_scale = _radius * _tune.size_scale(_size_level) / 16.0

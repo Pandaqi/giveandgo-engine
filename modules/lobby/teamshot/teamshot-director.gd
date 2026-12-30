@@ -22,6 +22,9 @@ var custom_ruleset: TeamshotRuleset
 var custom_arenas: Array[ArenaSpec] = []
 var custom_ball_specs: Array[BallSpec] = []
 var custom_enemy_specs: Array[EnemySpec] = []
+## Picks this arena index every round instead of a random one (-1 = random).
+## The shared capture driver sets it through its `arena=N` key.
+var forced_arena_index: int = -1
 
 var profile: TuningProfile
 var catalog: InputCatalog
@@ -37,6 +40,10 @@ var results: ResultsPanel
 var rules := TeamshotRules.new()
 var picks := PlayerPicks.new()
 var rng := RandomNumberGenerator.new()
+## Teamshot of the week: fixed weekly seed plus the local weekly leaderboard.
+var weekly_mode: bool = false
+var weekly_label: String = ""
+var weekly_hash: String = ""
 
 var state: State = State.WAITING
 var arena_index: int = -1
@@ -75,7 +82,7 @@ func _start_from_session() -> void:
 
 
 func _reset_round_state() -> void:
-	rules.begin([], tune.shared_lives)
+	rules.begin([], tune.shared_lives, ruleset.chain_rule if ruleset != null else &"pass")
 	time_left = tune.round_time
 	round_won = false
 	rank = "C"
@@ -92,6 +99,8 @@ func _reset_round_state() -> void:
 func _next_arena() -> ArenaSpec:
 	if arenas.is_empty():
 		return null
+	if forced_arena_index >= 0 and forced_arena_index < arenas.size():
+		return arenas[forced_arena_index]
 	if arenas.size() == 1:
 		return arenas[0]
 	var candidate := rng.randi_range(0, arenas.size() - 1)
@@ -136,7 +145,7 @@ func start_round() -> bool:
 		if not stage.players.has(int(slot_v)):
 			stage.spawn_player(int(slot_v))
 		_apply_skin(int(slot_v), stage.players.get(int(slot_v)) as Player)
-	rules.begin(stage.input_hub.assigned_slots(), tune.shared_lives)
+	rules.begin(stage.input_hub.assigned_slots(), tune.shared_lives, ruleset.chain_rule if ruleset != null else &"pass")
 	var spawns: Array[Vector2] = arena.player_spawns if arena != null else []
 	stage.reset_players_for_run(spawns, 0.0)
 	stage.reset_balls_to_loadout(ball_specs)
@@ -162,6 +171,7 @@ func _finish_round(won: bool) -> void:
 	final_bonus = rules.final_bonus
 	final_score = rules.total_score()
 	rank = TeamshotRules.rank_for(final_score, tune.rank_s, tune.rank_a, tune.rank_b)
+	var weekly_result := TeamshotWeekly.record_round(rules, ruleset, tune, weekly_label, weekly_hash, final_score, rank, stage.players.size()) if weekly_mode else {}
 	stage.clear_pending()
 	TeamshotFeedback.clear_field(stage)
 	for slot_v: int in stage.players.keys():
@@ -177,7 +187,7 @@ func _finish_round(won: bool) -> void:
 	else:
 		stage.feedback.run_game_over()
 	hud.close()
-	TeamshotFeedback.open_results(results, rules, picks, profile, ruleset, round_won, rank, final_score, final_bonus)
+	TeamshotWeekly.open_results_for(self, rank, final_score, final_bonus, weekly_result)
 	results_lock_left = profile.feedback.results_lock_time
 	stage.feedback.shake(0.32 if won else 0.12, true)
 	chrome.set_pausable(true)
@@ -381,6 +391,8 @@ func _on_player_joined(slot: int, _scheme: InputScheme) -> void:
 	_join_grace[slot] = profile.round_tune.join_press_grace + profile.round_tune.join_press_grace_bonus
 	var player := stage.players.get(slot) as Player
 	_apply_skin(slot, player)
+	if player != null and is_instance_valid(player):
+		player.caught_ball.connect(_on_player_caught)
 	if state == State.PLAYING and player != null and is_instance_valid(player):
 		rules.add_slot(slot)
 		var arena := _current_arena()
@@ -389,6 +401,11 @@ func _on_player_joined(slot: int, _scheme: InputScheme) -> void:
 	elif state == State.WAITING and player != null and is_instance_valid(player):
 		player.frozen = true
 	_sync_rules()
+
+
+## Clean catch of a ball by a teammate (boomerang-chain rulesets cash the chain).
+func _on_player_caught(slot: int, position: Vector2) -> void:
+	TeamshotSetup.on_catch(self, slot, position)
 
 
 func _on_player_left(slot: int, _scheme: InputScheme) -> void:
@@ -476,6 +493,7 @@ func _update_hud() -> void:
 		})
 	hud.update_stats(rules.score, time_left, tune.round_time, rules.lives_left, tune.shared_lives,
 		rules.multiplier(tune.max_multiplier), rules.passes, members)
+	TeamshotWeekly.update_hud(self)
 
 
 func _exit_tree() -> void:

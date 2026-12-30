@@ -170,6 +170,11 @@ def face(img, g, pose, glint=None, ox=0.0, oy=0.0, mouth=True):
             img.set(ex, hy - 1, INK)
             img.set(ex + 1, hy - 2, INK)
             img.set(ex + 2, hy - 1, INK)
+    elif mode == "sad":
+        # Downcast: a closed lid sloping down toward the outside of the face.
+        for ex in (ex0, ex1):
+            img.fill_rect(ex, hy - 2, 3, 1, INK)
+            img.set(ex + 2, hy - 1, INK)
     else:
         for ex in (ex0, ex1):
             img.fill_rect(ex, hy - 3, 2, 3, INK)

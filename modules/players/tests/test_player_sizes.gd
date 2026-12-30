@@ -2,7 +2,7 @@ extends TestKit
 ## Player sizes, looks and the shared crew: the default square body (28 x 28,
 ## ~1 tile) fits one-tile gaps and corridors, free body_size values scale the
 ## sprite and the collision box together, and the crew sheet ships 12 distinct
-## avatars x 15 animation frames in one compact 44 px sheet.
+## avatars x 18 animation frames in one compact 44 px sheet.
 
 const TS := 32
 const DT := 1.0 / 60.0
@@ -72,10 +72,10 @@ func test_default_square_player_fits_one_tile_gaps_and_corridors() -> void:
 	assert_true(run.x > 200.0, "the default player runs the full length of the one-tile corridor (x=%.1f)" % run.x)
 
 
-func test_crew_sheet_ships_twelve_distinct_avatars_and_fifteen_frames() -> void:
+func test_crew_sheet_ships_twelve_distinct_avatars_and_eighteen_frames() -> void:
 	assert_eq(PlayerAnim.CHARACTER_COUNT, 12, "the crew has 12 avatars")
 	assert_eq(PlayerAnim.CHARACTER_NAMES.size(), PlayerAnim.CHARACTER_COUNT, "every avatar has a name")
-	assert_eq(PlayerAnim.FRAME_COUNT, 15, "the sheet has 15 animation frames")
+	assert_eq(PlayerAnim.FRAME_COUNT, 18, "the sheet has 18 animation frames")
 	var names := {}
 	for name in PlayerAnim.CHARACTER_NAMES:
 		names[name] = true
@@ -85,7 +85,7 @@ func test_crew_sheet_ships_twelve_distinct_avatars_and_fifteen_frames() -> void:
 	if compact_sheet == null:
 		return
 	var px := int(PlayerVisuals.COMPACT_FRAME_SIZE)
-	assert_eq(compact_sheet.get_width(), px * PlayerAnim.FRAME_COUNT, "15 frames across")
+	assert_eq(compact_sheet.get_width(), px * PlayerAnim.FRAME_COUNT, "18 frames across")
 	assert_eq(compact_sheet.get_height(), px * PlayerAnim.CHARACTER_COUNT, "12 avatars down")
 	var image := compact_sheet.get_image()
 	if image.is_compressed():

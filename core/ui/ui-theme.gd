@@ -15,9 +15,9 @@ static var _cache_key: String = ""
 static func build(ui: UiTune) -> Theme:
 	if ui == null:
 		ui = UiTune.new()
-	var key := "%s|%s|%s|%s|%d|%d|%d|%d" % [
+	var key := "%s|%s|%s|%s|%d|%d|%d|%d|%.2f" % [
 		ui.text, ui.text_dim, ui.panel_border, ui.accent,
-		ui.title_size, ui.heading_size, ui.body_size, ui.small_size,
+		ui.title_size, ui.heading_size, ui.body_size, ui.small_size, UiKit.text_scale,
 	]
 	if _cache != null and key == _cache_key:
 		return _cache
@@ -25,16 +25,16 @@ static func build(ui: UiTune) -> Theme:
 	var body := UiKit.font(UiKit.FONT_BODY)
 	var bold := UiKit.font(UiKit.FONT_BOLD)
 	theme.default_font = body
-	theme.default_font_size = ui.body_size
+	theme.default_font_size = UiKit.scaled(ui.body_size)
 
 	theme.set_font("font", "Label", body)
-	theme.set_font_size("font_size", "Label", ui.body_size)
+	theme.set_font_size("font_size", "Label", UiKit.scaled(ui.body_size))
 	theme.set_color("font_color", "Label", ui.text)
 	theme.set_color("font_outline_color", "Label", OUTLINE)
 
 	for type_name: String in ["Button", "OptionButton"]:
 		theme.set_font("font", type_name, bold)
-		theme.set_font_size("font_size", type_name, ui.body_size)
+		theme.set_font_size("font_size", type_name, UiKit.scaled(ui.body_size))
 	theme.set_color("font_color", "Button", ui.text)
 	theme.set_color("font_hover_color", "Button", ui.accent)
 	theme.set_color("font_pressed_color", "Button", ui.accent)
@@ -51,7 +51,7 @@ static func build(ui: UiTune) -> Theme:
 		theme.set_stylebox(state, "OptionButton", UiKit.button_box(state, ui))
 
 	theme.set_font("font", "CheckBox", body)
-	theme.set_font_size("font_size", "CheckBox", ui.small_size)
+	theme.set_font_size("font_size", "CheckBox", UiKit.scaled(ui.small_size))
 	theme.set_color("font_color", "CheckBox", ui.text)
 	theme.set_color("font_hover_color", "CheckBox", ui.accent)
 	theme.set_color("font_pressed_color", "CheckBox", ui.accent)
@@ -82,7 +82,7 @@ static func build(ui: UiTune) -> Theme:
 	theme.set_stylebox("panel", "PopupMenu", UiKit.panel_style(ui, ui.accent, 1.0))
 	theme.set_stylebox("hover", "PopupMenu", UiKit.button_box("hover", ui))
 	theme.set_font("font", "PopupMenu", body)
-	theme.set_font_size("font_size", "PopupMenu", ui.small_size)
+	theme.set_font_size("font_size", "PopupMenu", UiKit.scaled(ui.small_size))
 	theme.set_color("font_color", "PopupMenu", ui.text)
 	theme.set_color("font_hover_color", "PopupMenu", ui.accent)
 	theme.set_color("font_disabled_color", "PopupMenu", ui.text_dim)
@@ -90,11 +90,11 @@ static func build(ui: UiTune) -> Theme:
 
 	theme.set_stylebox("panel", "TooltipPanel", UiKit.panel_style(ui, ui.panel_border, 1.0))
 	theme.set_font("font", "TooltipLabel", body)
-	theme.set_font_size("font_size", "TooltipLabel", ui.small_size)
+	theme.set_font_size("font_size", "TooltipLabel", UiKit.scaled(ui.small_size))
 	theme.set_color("font_color", "TooltipLabel", ui.text)
 
 	theme.set_font("font", "LineEdit", body)
-	theme.set_font_size("font_size", "LineEdit", ui.small_size)
+	theme.set_font_size("font_size", "LineEdit", UiKit.scaled(ui.small_size))
 	theme.set_color("font_color", "LineEdit", ui.text)
 	theme.set_color("font_placeholder_color", "LineEdit", ui.text_dim)
 	theme.set_color("caret_color", "LineEdit", ui.accent)

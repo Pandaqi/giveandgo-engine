@@ -18,3 +18,11 @@ extends Resource
 @export var down_button: int = JOY_BUTTON_DPAD_DOWN
 @export var left_button: int = JOY_BUTTON_DPAD_LEFT
 @export var right_button: int = JOY_BUTTON_DPAD_RIGHT
+
+
+## Copy with the jump and dash buttons swapped (accessibility setting).
+func swapped() -> GamepadLayout:
+	var copy := duplicate() as GamepadLayout
+	copy.jump_button = dash_button
+	copy.dash_button = jump_button
+	return copy

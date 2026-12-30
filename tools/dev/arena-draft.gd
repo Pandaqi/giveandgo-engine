@@ -96,7 +96,9 @@ func _build(meta: Dictionary, rows: Array[String]) -> ArenaSpec:
 	var half := str(meta.get("half", "1")) == "1"
 	var spec := ArenaSpec.new()
 	spec.display_name = str(meta.get("name", "Draft"))
-	var theme_path := "res://modules/arenas/themes/%s/theme.tres" % str(meta.get("theme", "mossy-ruins"))
+	var theme_name := str(meta.get("theme", "mossy-ruins"))
+	var groups := {"mosslight-bistro": "kitchen", "hearthspice-kitchen": "kitchen", "moonpetal-patisserie": "kitchen", "sun-temple": "sun"}
+	var theme_path := "res://modules/arenas/themes/%s/%s/theme.tres" % [str(groups.get(theme_name, "classic")), theme_name]
 	if ResourceLoader.exists(theme_path):
 		spec.theme = load(theme_path) as TileTheme
 	spec.columns = rows[0].length() * (2 if half else 1)

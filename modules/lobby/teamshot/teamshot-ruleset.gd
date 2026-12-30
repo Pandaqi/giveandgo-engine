@@ -14,3 +14,7 @@ extends Resource
 @export var ball_spec_paths: Array[String] = []
 ## EnemySpec files spawned one at a time until the shared clock runs out.
 @export var enemy_spec_paths: Array[String] = []
+## How the team chain grows: &"pass" (default: teammate touches raise it
+## and a monster defeat cashes it in) or &"boomerang" (every monster defeat
+## raises it and catching the returning ball cashes it in).
+@export var chain_rule: StringName = &"pass"

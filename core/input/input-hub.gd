@@ -1,13 +1,9 @@
 class_name InputHub
 extends Node2D
-## Turns local devices into player intents. Any mix of keyboards, mouse and
-## gamepads can hot-join up to `max_players`. Game code never reads devices
-## directly, so an online layer can later feed intents into the same slots.
-## Slots always fill from 0 without gaps: when a player leaves, every higher
-## slot moves down one seat (player_left, then player_moved for each).
-## Hot-join (set_joining_enabled) and in-play leaving (set_leaving_enabled,
-## which also stops an unplugged gamepad from freeing its seat) can be
-## switched off to lock seats mid-game.
+## Turns local devices into player intents. Game code never reads devices
+## directly, so an online layer or replay can feed intents into the same slots.
+## Slots fill from 0 without gaps (player_left, then player_moved for each).
+## Hot-join and in-play leaving can be switched off to lock seats mid-game.
 
 signal player_joined(slot: int, scheme: InputScheme)
 signal player_left(slot: int, scheme: InputScheme)
@@ -27,6 +23,7 @@ var _start_just_pressed: bool = false
 var _start_was_down: bool = false
 var _joining_enabled: bool = true
 var _leaving_enabled: bool = true
+var _pad_swap: bool = false
 ## Scripted pilots (demo bots, replays) can claim a slot's intent here.
 var _intent_overrides: Dictionary = {}
 
@@ -143,9 +140,7 @@ func button_setup() -> int:
 	return _button_setup
 
 
-## Short keycap labels that join a free device right now: jump + dash for the
-## keyboard-left scheme and for a gamepad. The login screen shows them so new
-## players see which key or button claims a seat.
+## Short keycap labels that join a free device right now (jump + dash).
 func join_key_labels() -> Dictionary:
 	var keyboard: Array[String] = []
 	var gamepad: Array[String] = []
@@ -204,14 +199,25 @@ func set_button_setup(value: int) -> void:
 		_current_raw.erase(old.id)
 
 
+## Accessibility: swap the gamepad jump and dash face buttons on every joined pad.
+func set_pad_swap(enabled: bool) -> void:
+	if enabled == _pad_swap:
+		return
+	_pad_swap = enabled
+	_pad_cache.clear()
+	for slot: int in _scheme_by_slot.keys():
+		var old := _scheme_by_slot[slot] as InputScheme
+		if old != null and old.device_kind == InputScheme.DeviceKind.GAMEPAD:
+			_scheme_by_slot[slot] = _pad_scheme_for(old.device_index)
+
+
 func intent_for_slot(slot: int) -> PlayerIntent:
 	if slot < 0 or slot >= _intents.size():
 		return null
 	return _intents[slot]
 
 
-## Scripted pilot hook: `source` is copied into the slot's intent each poll
-## while active. Pass `active = false` to give the slot back to its device.
+## Scripted pilot hook: copies `source` into the slot while active.
 func debug_set_intent_override(slot: int, source: PlayerIntent, active: bool = true) -> void:
 	if active and source != null:
 		_intent_overrides[slot] = source
@@ -223,8 +229,7 @@ func available_schemes() -> Array[InputScheme]:
 	return _available.duplicate()
 
 
-## Mid-game joining switch: when off, new devices cannot claim a seat until
-## it is turned on again (devices that already have a seat keep playing).
+## Mid-game joining switch: when off, new devices cannot claim a seat.
 func set_joining_enabled(enabled: bool) -> void:
 	_joining_enabled = enabled
 
@@ -233,8 +238,7 @@ func is_joining_enabled() -> bool:
 	return _joining_enabled
 
 
-## Mid-game leaving switch: when off, no seat can be given up in play: a
-## leave request is refused and an unplugged gamepad keeps its seat.
+## Mid-game leaving switch: when off, no seat can be given up in play.
 func set_leaving_enabled(enabled: bool) -> void:
 	_leaving_enabled = enabled
 
@@ -243,9 +247,7 @@ func is_leaving_enabled() -> bool:
 	return _leaving_enabled
 
 
-## Plain-data description of every claimed seat (slot, scheme family, device
-## kind and gamepad index). Mode scenes restore the same seats after the
-## shared login screen hands off to them.
+## Plain-data description of every claimed seat, restored by mode scenes.
 func export_schemes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for slot in _max_players:
@@ -261,9 +263,7 @@ func export_schemes() -> Array[Dictionary]:
 	return out
 
 
-## Claims the seats from export_schemes() data again (used by a mode scene
-## after the shared login screen). Emits player_joined for every restored
-## seat. Returns how many seats came back.
+## Claims the seats from export_schemes() data again; returns how many came back.
 func restore_schemes(entries: Array) -> int:
 	for slot: int in _scheme_by_slot.keys():
 		_remove_slot(slot, false)
@@ -468,7 +468,7 @@ func _refresh_available() -> void:
 
 
 func _pad_scheme_for(device: int) -> InputScheme:
-	var cache_key := "%d:%d" % [device, _button_setup]
+	var cache_key := "%d:%d:%s" % [device, _button_setup, str(_pad_swap)]
 	var cached: InputScheme = _pad_cache.get(cache_key) as InputScheme
 	if cached != null:
 		return cached
@@ -482,6 +482,8 @@ func _pad_scheme_for(device: int) -> InputScheme:
 	scheme.device_kind = InputScheme.DeviceKind.GAMEPAD
 	scheme.device_index = device
 	scheme.button_setup = _button_setup
+	if _pad_swap and scheme.gamepad_layout != null:
+		scheme.gamepad_layout = scheme.gamepad_layout.swapped()
 	_pad_cache[cache_key] = scheme
 	return scheme
 

@@ -1,198 +1,244 @@
 # Starting a new Give & Go game on the framework
 
-This checklist takes an empty folder to a playable first mode on
-`giveandgo-engine`. Read [`series-kit.md`](series-kit.md) for the audit of
-what to reuse and [`architecture.md`](architecture.md) for how the pieces fit
-(the docs are written from Kickback!'s point of view; the framework sections
-apply to every game).
+This checklist takes an empty folder to a playable first mode plus Teamshot
+by data on `giveandgo-engine`. Read [`series-kit.md`](series-kit.md) for the
+audit of what to reuse, [`architecture.md`](architecture.md) for how the
+pieces fit and [`franchise-plan.md`](franchise-plan.md) for the rules every
+game obeys.
 
-**Before any work on a game, update its framework checkout:**
-`git -C giveandgo-engine pull --ff-only`, then `python tools/sync-framework.py
-status` and `python giveandgo-engine/sync_framework.py pull . --force` when the
-framework is ahead. Never start or hand off work with the framework out of
-sync.
+## 0. Repository layout and sync
 
-## 1. Put the project together
+```
+workspace/
+  giveandgo-engine/   the framework repo (single source of truth for shared files)
+  kickback/           reference game (synced COPY of the framework + its own mode)
+  foodball/           second game (same model)
+```
+
+No game contains a nested clone of the framework: each game holds a synced
+copy of the shared files at its own root. `framework-files.json` lists what
+is shared (`shared`), what lives only in the framework (`framework_only`) and
+what a pull copies into a new game (`pull_extras`).
+
+**Before any work session:** update the framework checkout
+(`git -C ../giveandgo-engine pull --ff-only`), check the game with
+`python tools/sync-framework.py status`, and pull when the framework is ahead:
+`python tools/sync-framework.py pull --force` (from the game folder; it finds
+the sibling `../giveandgo-engine`). **Never edit a shared file in a game
+without pushing it back:**
 
 ```bash
-git clone https://github.com/Pandaqi/giveandgo-engine.git my-game/giveandgo-engine
-cd my-game
-python giveandgo-engine/sync_framework.py pull . --project
+python tools/sync-framework.py push     # mirror game -> ../giveandgo-engine
+python tools/sync-framework.py status   # must report: in sync
+git -C ../giveandgo-engine add -A
+git -C ../giveandgo-engine commit -m "Describe the shared improvement"
+git -C ../giveandgo-engine push
+```
+
+Games update with `git -C ../giveandgo-engine pull` and
+`python ../giveandgo-engine/sync_framework.py pull <game> --force`.
+
+## 1. Create the project and copy the template skeleton
+
+```bash
+mkdir mygame && cd mygame
+python ../giveandgo-engine/sync_framework.py pull . --project
+cp -r ../giveandgo-engine/template/modules/mygame modules/
+cp ../giveandgo-engine/template/docs/marketing-plan.md docs/marketing-plan.md
+cp ../giveandgo-engine/template/tools/framework.json tools/framework.json
+mkdir -p tools/dev && cp ../giveandgo-engine/template/tools/dev/marketing-plan.json tools/dev/
+mkdir -p engines && cp <godot 4.8> engines/
 ./engines/godot-v4.8.exe --headless --path . --import
+./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd
 ```
 
-- `pull` copies `core/`, the shared `modules/` (`arenas` including all 10
-themes, `balls`, `goals`, `players`, `enemies`, `stage`, `lobby`), `skills/`,
-the shared `tools/` (including the full art toolkit and world-map generator)
-and docs, plus `tools/lint-structure.py`, this page, `.gitignore`,
-`tools/sync-framework.py` and `tools/author-resources.gd` (a starter runner to
-adapt).
-- `--project` copies `template/project.godot` to `project.godot` when there
-  is none. Set `config/name`, `config/description` and the window title.
-  Keep `physics_ticks_per_second=120`, `physics_interpolation=true`,
-  `viewport 1280x720`, `stretch/mode="canvas_items"` and the GDScript warning
-  flags: the framework's tests and UI assume them.
-- Put Godot 4.8 under `engines/` (already ignored by `.gitignore`) or call
-  your own binary below.
+- `pull . --project` copies `core/`, the shared `modules/` (`arenas` with all
+  themes, `balls`, `goals`, `players`, `enemies`, `stage`, `lobby` including
+  the shared modes Teamshot, Versus, Teamshot of the Week and Comeback!),
+  `skills/`, shared `tools/` (art toolkit, authoring helpers, test runner,
+  capture, marketing pipeline), shared docs, plus `tools/lint-structure.py`,
+  `tools/sync-framework.py`, `tools/author-resources.gd`, this page and
+  `.gitignore`. `--project` copies `template/project.godot` when the project
+  has none.
+- `template/project.godot` keeps the required sections: `viewport 1280×720`,
+  `stretch/mode="canvas_items"`, `physics_ticks_per_second=120`,
+  `physics_interpolation=true`, the GDScript warning flags and
+  `[giveandgo] default_profile` + `mode_catalog`. Set `config/name` and
+  `config/description`.
+- `template/modules/mygame/` is a thin, working game module:
+  - `mygame.tscn` + `mygame-director.gd` — a playable 60 second mode on the
+    shared `GameStage`, `GameChrome`, shared login hand-off (`LobbySession`),
+    `PlayerPicks` and `ResultsPanel`. Replace the kick-the-ball loop with your
+    rules; keep the plumbing.
+  - `authoring/author-entry.gd` — authors the game arena (with the shared
+    `MapBuilder` and `ArenaGates`), the `TeamshotRuleset` stub, the default
+    `TuningProfile` and the `ModeCatalog`. `tools/author-resources.gd` finds
+    `res://modules/<game>/authoring/author-entry.gd` automatically.
+  - `tests/test_contract.gd` — contract tests for the new project (see §5).
+- Rename `mygame` / "Mygame" to your game id and title in `project.godot`,
+  `tools/framework.json`, the module folder and files, `class_name` and the
+  `res://modules/mygame/...` paths of the authoring script and director.
 
-## 2. Create a mode module
+## 2. Modes are data: the mode catalog
 
-A mode is a folder under `modules/<mode>/` with a director script, a
-`.tscn` root that runs it, a HUD and tests. `modules/lobby/versus/` is the
-smallest complete worked example:
+`MainMenu` and `LoginScreen` read the game's **ModeCatalog** (project setting
+`giveandgo/mode_catalog`, default the shared Kickback! catalog). No menu code
+or login-table edits are needed for a new mode. Each `ModeDef` entry holds:
 
-```
-modules/versus/versus.tscn            [node name="Versus" type="Node"] + script
-modules/versus/versus-director.gd     class_name + State enum, _build(), _restore_session(), _physics_process()
-modules/versus/versus-hud.gd          unboxed HUD built from UiKit
-modules/versus/versus-rules.gd        pure rules, no nodes
-modules/versus/tests/test_versus.gd   TestKit integration tests
-```
+| Field | Meaning |
+| --- | --- |
+| `id` | mode id stored in `LobbySession.chosen_mode()` |
+| `title`, `menu_label`, `note` | main menu button text and the bottom note |
+| `subtitle`, `ready_text` | login screen subtitle and ready line |
+| `scene` | scene opened after the shared login screen |
+| `min_players` | players needed before the login screen starts |
+| `ruleset_path` | Teamshot ruleset for entries that use the shared Teamshot scene (empty = the game's default ruleset) |
+| `weekly` | true for the seeded "Teamshot of the week" entry |
+| `order` | main menu sort order |
+
+The catalog also carries `game_title`, `game_subtitle` and `sticker_text` for
+the main menu. The template catalog ships two rows: the game mode and
+`mygame-teamshot` — the shared Teamshot scene with the game's ruleset. That is
+the whole Teamshot integration: author a `TeamshotRuleset` (id, title,
+subtitle, arena/ball/enemy spec paths, optional `chain_rule = &"boomerang"`),
+list the entry, done. Add a second Teamshot row with `weekly = true` for a
+seeded "Teamshot of the Week" (fixed ISO-week seed, ruleset hash and local
+leaderboard are shared) or `ruleset_path` pointing at another ruleset (see
+the Comeback! entry in the reference game).
+
+The Physics Lab row only appears when the game has `modules/lab/lab.tscn`;
+Settings and Quit always follow the catalog modes.
+
+## 3. Create your own mode module
+
+A mode is a folder under `modules/<mode>/` with a director script, a `.tscn`
+root that runs it, a HUD and tests. `modules/mygame/` in the template and
+`modules/lobby/versus/` in the framework are the smallest complete examples.
 
 The director pattern:
 
-1. Load `profile` (`TuningStore.load_default()`) and `catalog`
+1. Load `profile` (`TuningStore.load_default()`, which honours the
+   `giveandgo/default_profile` project setting) and `catalog`
    (`InputCatalog.load_default()`), honouring optional test overrides.
-2. Create `GameStage`, add it, call `stage.setup(profile, catalog)`,
-   `stage.set_arena(your_arena)`.
-3. Add `GameChrome`, call `chrome.setup(profile, catalog, "<side link label>")`
-   and connect pause/restart/settings/profile/leave signals.
+2. Create `GameStage`, add it, call `stage.setup(profile, catalog)`, then
+   `stage.set_arena(your_arena)` (from your authored `ArenaSpec`).
+3. Add `GameChrome`, call `chrome.setup(profile, catalog, "<side link
+   label>")` and connect pause / restart / title / quit / settings /
+   profile-replaced / leave signals.
 4. Restore the seats chosen on the shared login screen:
    `LobbySession.apply_to(stage.input_hub, picks)` and apply each player's
-   skin (`PlayerPicks` + `Player.apply_skin`).
+   skin (`PlayerPicks` + `Player.apply_skin`, optional third argument: costume
+   sheet override; `stage.set_crew_costume()` applies one to the whole crew).
 5. Add a `CanvasLayer` with your HUD and a `ResultsPanel`; call
    `chrome.apply_match_rules(stage, playing, aim_assist)` every time state,
-   settings or mode change.
+   settings or mode change (it applies the accessibility settings: shake,
+   flash, colour-blind team patterns, toggle aim, swapped pad buttons, and
+   locks seats).
 6. Tick in `_physics_process`, poll menu input with `MenuKeys`, and finish
    with `ResultsPanel.open(..., actions, columns)`.
 
 Rules of the house (enforced by `tools/lint-structure.py`):
 
-- A mode may use `core/` and the lower modules listed for it; modes never use
-  each other's classes. Navigation between modes goes through guarded scene
-  paths (`ResourceLoader.exists`) only.
+- Declare the module in `tools/framework.json`:
+  `{"modules": {"mygame": ["stage", "arenas", "players", "balls", "enemies", "lobby"]}, "nav_paths": {"mygame": ["lobby"], "lobby": ["mygame"]}}`.
+  A module may use `core/` and only the modules listed for it; modes never
+  use each other's classes. Navigation between modes goes through guarded
+  scene paths (`ResourceLoader.exists`) only. Test files under `tests/` are
+  exempt (they may test across modules).
 - Files stay under 500 lines; folders hold at most 10 entries (sidecars do
   not count).
 - Numbers live in tuning sections (`Resource` with `@export`s) or spec
   resources, never hard-coded in rule code. A mode adds its own numbers by
   appending a section resource to `TuningProfile.extra_sections`; the tuning
   panel and presets pick it up automatically.
+- Reusable stage hooks: `stage.add_zone(id, position, radius)` +
+  `zone_reached` for delivery zones, `stage.spawn_item(spec, at, velocity)`,
+  `stage.set_crew_costume()` and the accessibility setters; `ArenaSpec.markers`
+  carries named point groups through arena scaling.
 - Screens use `UiKit` styles and the `PopStyle` motif (pop burst, checker
   strips, sticker, `pop_in`, `change_scene`).
 
-## 3. Register the module
+## 4. Author data, arenas and art
 
-Create `tools/framework.json` at the project root:
+The framework ships `tools/generate-assets.py`, `tools/art/*` (raster,
+sprites, uikit, crew, arenas + theme painters under `tools/art/themes/`) and
+authoring helpers (`tools/authoring/{author-io,map-builder,arena-gates}.gd`,
+`tools/authoring/steps/{author-input,author-tuning}.gd`). Kickback! keeps its
+own authoring under `tools/authoring/` (`author-entry.gd` runs tuning, input,
+specs, arenas, modes, campaign) as the worked reference; the template ships a
+minimal `modules/<game>/authoring/author-entry.gd`.
 
-```json
-{
-  "modules": {
-    "versus": ["stage", "arenas", "players", "balls", "lobby"]
-  },
-  "nav_paths": {
-    "lobby": ["versus"],
-    "versus": ["lobby"]
-  }
-}
-```
-
-`tools/lint-structure.py` reads it and merges it into its allow-list. Then
-wire the mode into the shared menu and login screen:
-
-- `modules/lobby/main-menu.gd`: add an entry to `ENTRIES`
-  (`{"id": &"versus", "label": "VERSUS", "note": "..."}`) and add the id to
-  the login arm of `activate()` (next to `&"campaign", &"versus", &"arcade"`):
-  it calls `LobbySession.choose_mode(id)` and opens the shared login scene
-  `res://modules/lobby/login.tscn`, which hands `LobbySession.chosen_mode()`
-  to the mode scene. Keep `MODE_BY_ID` in step.
-- `modules/lobby/login-screen.gd`: add a `MODES` entry with `subtitle`,
-  `ready` text, the mode's `scene` path and `min_players`.
-- **Teamshot for free:** the shared co-op mode already lives in
-  `modules/lobby/teamshot/` (menu row `teamshot`, login row, capture scene
-  key `teamshot`). A new game only authors its own `TeamshotRuleset`
-  resource (id, title, subtitle, arena/ball/enemy spec paths) in its own
-  `tools/authoring/` (Kickback! uses `author-specs.gd`, `_teamshot()`).
-  No new Teamshot code.
-- The mode scene reads `LobbySession.apply_to(hub, picks)` and clears the
-  session when done (`LobbySession.clear()`).
-
-## 4. Author data
-
-The framework already ships the shared art generator and authoring helpers
-(`tools/generate-assets.py`, `tools/art/*`, `tools/authoring/{author-io,
-author-input,author-tuning,author-specs,map-builder,arena-gates}.gd`).
-Game-specific authoring stays in the game; Kickback! keeps its own
-`tools/authoring/{author-entry,author-arenas,author-campaign,arena-campaign}.gd`
-and `tools/author-resources.gd` as the worked reference. Read them before you
-write your own:
-
-- `tools/author-resources.gd` + `authoring/author-entry.gd` run every step in
-  order (tuning, input, specs, arenas, campaign) and save the resources.
-- `author-tuning.gd` writes the default tuning profile (`TuningStore.load_default()`
-  reads it) and the presets; `author-input.gd` writes the input catalog.
-- `author-specs.gd` defines the reference cast (balls, monsters, gates) and
-  the `ThemeDef` list for all 10 arena themes. Add your own spec types there
-  or in a new authoring step.
-- `map-builder.gd` carves a filled half-map and mirrors it; `arena-gates.gd`
-  is the single arena gate set (base gates, clearance, `ArenaRules`,
-  `ArenaOpenness`, growth 1–2, monster probe). Draft layouts with
-  `tools/dev/arena-draft.gd` and report them with `tools/dev/arena-report.gd`.
+- Arenas: 32 × 18 tiles of 32 px, mirrored wrapping arenas carved with
+  `MapBuilder.filled_half`, spawns as cell lists, checked with
+  `ArenaGates.problems(spec, true, true, false, 2)` (base gates, 2×2 clearance
+  graph, `ArenaRules` edge gaps/placement, `ArenaOpenness`, growth 1–2 steps
+  and the strict monster never-stuck probe). Draft with
+  `tools/dev/arena-draft.gd`, report with `tools/dev/arena-report.gd`.
+- Themes: `modules/arenas/themes/<classic|kitchen|sun>/<name>/{atlas.png,
+  background.png,theme.tres}`; paint new ones in `tools/art/themes/` and
+  register them in your theme defs. `markers` on `ArenaSpec` carries
+  named points for mode code.
+- Balls/enemies: data resources (`BallSpec` has `behavior = &"boomerang"`,
+  `return_delay`, `return_accel` and optional custom `sprite`).
 - Art is generated by Python under `tools/art/` (standard library only; OGG
-  encoding needs `ffmpeg`). Five reference themes live in `themes_extra.py`
-  and `themes_more.py`, with `themes_classic.py` as the reference standard;
-  `worldmap/` shows the tiled, layered campaign map (spritesheets + editable
-  layout JSON); `crew/` generates the shared 12-avatar **Go Crew** player
-  sheet, which every game keeps (rules: `docs/franchise-plan.md` section 7).
-  Run `--import` after generating so Godot picks up new PNGs and
-  `class_name` scripts.
+  needs `ffmpeg`). The shared Go Crew sheet lives in `modules/players/art/`
+  (12 avatars × 18 frames: IDLE..CLING, WIN, LOSE, WAVE) with costume sheet
+  overrides and colour-blind patterns; every game keeps it. Run `--import`
+  after generating so Godot picks up new PNGs and `class_name` scripts.
 
-## 5. Add tests and checks
+## 5. Tests, contract tests and checks
 
 - Tests live in `modules/<mode>/tests/test_*.gd`, extend `TestKit`, and are
   discovered automatically by `tools/run-tests.gd` under `core/` and
-  `modules/`.
-- Keep a `tools/check.sh` with a fast subset and a full run (import,
-  authoring, lint, all tests), as in the reference game.
-- `python tools/check-warnings.py` compiles every script under `core/`,
-  `modules/` and `tools/` with every warning treated as an error.
-
-## 6. Keep the framework in sync
-
-The framework stays a separate git repository inside your project. **Start
-every work session by updating it:** `git -C giveandgo-engine pull --ff-only`,
-then `python tools/sync-framework.py status`; when the framework is ahead, run
-`python giveandgo-engine/sync_framework.py pull . --force`. When you improve
-something shared (a core service, a shared module, a tool), push it back:
+  `modules/`. Keep a test file per mode's rules.
+- The template's `tests/test_contract.gd` is the new-game contract: it checks
+  that `project.godot` points at the shared main menu and existing
+  `default_profile` / `mode_catalog` resources, the shared framework folders
+  exist, every catalog entry resolves to an existing scene/ruleset, the
+  Teamshot ruleset stub loads, its arena passes the shared arena gates and
+  the shared Teamshot director really starts a round on it by data, the
+  module is declared in `tools/framework.json`, and the marketing plan JSON
+  and `docs/marketing-plan.md` are in place. Keep it passing (and extend it
+  with your game's own contracts).
+- Run the checks:
 
 ```bash
-python tools/sync-framework.py push     # mirror game -> framework
-python tools/sync-framework.py status   # must report: in sync
-git -C giveandgo-engine add -A
-git -C giveandgo-engine commit -m "Describe the improvement"
-git -C giveandgo-engine push
+python tools/lint-structure.py
+./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd -- test_contract
+./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd   # every test
+python tools/check-warnings.py
 ```
 
-Shared paths vs framework-only files are listed in
-`giveandgo-engine/framework-files.json`. Other games update with
-`git -C giveandgo-engine pull` plus
-`python giveandgo-engine/sync_framework.py pull . --force`.
+- Keep a `tools/check.sh` with a fast subset and a full run (import, authoring,
+  lint, warnings, all tests), like the reference game.
+
+## 6. Marketing and release placeholders
+
+- Rewrite `tools/dev/marketing-plan.json` for the game (shots with ids,
+  capture args and captions; the `store` block with app name, short and long
+  description, features, tags, genres) and fill in
+  `docs/marketing-plan.md`.
+- Add your mode's scene keys to `tools/dev/capture.gd` so shots and clips can
+  drive it, then run `python tools/dev/marketing.py` (details in
+  `docs/marketing.md`): stills, clips, showcase montage, Steam capsules and
+  store text, `--hires` 1920 × 1080 stills, `--only variants` A/B capsules and
+  `--pack` press kit.
 
 ## 7. First-day checklist
 
-- [ ] `project.godot` in place; game name and description set
-- [ ] framework cloned and pulled; `--import` succeeds
-- [ ] `python tools/lint-structure.py` passes
-- [ ] `tools/framework.json` lists every mode module
-- [ ] `MainMenu.ENTRIES`, `MODE_BY_ID` and `LoginScreen.MODES` updated
-- [ ] first mode scene runs from the main menu through the shared login
-- [ ] `docs/franchise-plan.md` rules followed: shared stage and shell, Go
-  Crew sheet and team-cloth tint, Pop Ticket motif, the shared player verbs
-- [ ] `tools/dev/marketing-plan.json` rewritten for this game (shots and
-  `store` block); `python tools/dev/marketing.py --only ui` records the first
-  stills and `--only capsules` redraws the key art, capsules and store text
-  under `docs/media/marketing/` (`docs/marketing.md`)
-- [ ] a `TeamshotRuleset` resource for the new game's arenas, ball and
-  monsters
+- [ ] `project.godot` in place with game name, description,
+      `[giveandgo] default_profile` and `mode_catalog`
+- [ ] framework pulled; `--import` and `author-resources.gd` succeed
+- [ ] `python tools/lint-structure.py` passes; `tools/framework.json` lists
+      every mode module
+- [ ] mode catalog authored (game mode row + Teamshot row by data)
+- [ ] template `tests/test_contract.gd` passes (rename/keep it)
+- [ ] the game mode scene runs from the main menu through the shared login
 - [ ] pause menu, settings, results and gamepad/keyboard navigation work
-- [ ] a test file exists for the mode's rules
-- [ ] shared improvements are pushed back to the framework repo
+- [ ] rules for the mode live in a test file; a `TeamshotRuleset` resource
+      exists for the game's arenas, balls and monsters
+- [ ] `docs/franchise-plan.md` rules followed: shared stage and shell, Go
+      Crew sheet and team-cloth tint, Pop Ticket motif, the shared verbs
+- [ ] `tools/dev/marketing-plan.json` rewritten; `python tools/dev/marketing.py`
+      records `docs/media/marketing/`
+- [ ] shared improvements pushed back to the framework repo

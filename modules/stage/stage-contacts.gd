@@ -16,6 +16,12 @@ const STOMP_FEET_BELOW := 8.0
 const STOMP_MIN_X_OVERLAP := 4.0
 
 var stage: GameStage
+## Goal placements arrive on waves: _goal_from_waves[i] is the first wave of goal i.
+var _goal_from_waves: PackedInt32Array = PackedInt32Array()
+## Circular delivery zones (serving windows and drop-offs). A free ball that
+## touches an enabled zone emits GameStage.zone_reached; the mode decides what
+## happens to the ball. Adding the same id again replaces the old zone.
+var zones: Array[Dictionary] = []
 
 
 func _init(owner_stage: GameStage) -> void:
@@ -231,6 +237,84 @@ func resolve_goal_contacts() -> void:
 			if SegmentMath.wrapped_sweep_distance(move, to_goal) <= reach + ball.radius():
 				goal.trigger(ball.last_touch_slot)
 				break
+
+
+# --- Delivery zones --------------------------------------------------------
+
+func add_zone(id: StringName, position: Vector2, radius: float, enabled: bool = true) -> void:
+	for zone in zones:
+		if zone["id"] == id:
+			zone["position"] = position
+			zone["radius"] = radius
+			zone["enabled"] = enabled
+			return
+	zones.append({"id": id, "position": position, "radius": radius, "enabled": enabled})
+
+
+func set_zone_enabled(id: StringName, enabled: bool) -> void:
+	for zone in zones:
+		if zone["id"] == id:
+			zone["enabled"] = enabled
+
+
+func clear_zones() -> void:
+	zones.clear()
+
+
+func resolve_zone_contacts() -> void:
+	if zones.is_empty() or stage.grid == null:
+		return
+	var grid := stage.grid
+	for ball in stage.balls:
+		if ball == null or not is_instance_valid(ball) or ball.tune == null or not ball.is_free():
+			continue
+		var move := _ball_move(ball, grid)
+		for zone in zones:
+			if not bool(zone["enabled"]):
+				continue
+			var at: Vector2 = zone["position"]
+			var to_zone := _target_delta(ball.previous_position, at, grid)
+			if SegmentMath.wrapped_sweep_distance(move, to_zone) <= float(zone["radius"]) + ball.radius():
+				stage.zone_reached.emit(zone["id"], ball, ball.global_position)
+				if not ball.is_free():
+					break
+
+
+# --- Goals -----------------------------------------------------------------
+
+func set_goal_placements(placements: Array[GoalPlacement]) -> void:
+	clear_goals()
+	for placement in placements:
+		if placement == null or placement.spec == null or stage.world == null:
+			continue
+		var goal := Goal.new()
+		goal.setup(placement.spec)
+		goal.place(placement.position)
+		stage.world.add_child(goal)
+		goal.set_enabled(false)
+		goal.triggered.connect(on_goal_triggered)
+		stage.goals.append(goal)
+		_goal_from_waves.append(placement.from_wave)
+	stage._debug.refresh()
+
+
+func set_goal_wave(wave_number: int) -> void:
+	for index in stage.goals.size():
+		var goal := stage.goals[index]
+		if goal == null or not is_instance_valid(goal):
+			continue
+		var was_enabled := goal.enabled
+		goal.set_enabled(_goal_from_waves[index] <= wave_number)
+		if goal.enabled and not was_enabled:
+			goal.reset_cooldown()
+
+
+func clear_goals() -> void:
+	for goal in stage.goals:
+		if is_instance_valid(goal):
+			goal.queue_free()
+	stage.goals.clear()
+	_goal_from_waves = PackedInt32Array()
 
 
 func resolve_shot_ball_contacts() -> void:

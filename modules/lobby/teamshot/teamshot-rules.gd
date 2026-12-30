@@ -8,6 +8,7 @@ extends RefCounted
 const RANK_LETTERS: Array[String] = ["S", "A", "B", "C"]
 
 var order: Array[int] = []
+var chain_rule: StringName = &"pass"
 var score: int = 0
 var lives_left: int = 5
 var time: float = 0.0
@@ -22,12 +23,13 @@ var last_touch_slot: int = -1
 var last_touch_time: float = -100000.0
 
 
-func begin(slots: Array, shared_lives: int) -> void:
+func begin(slots: Array, shared_lives: int, rule: StringName = &"pass") -> void:
 	order = []
 	for slot_value: int in slots:
 		var slot := int(slot_value)
 		if not order.has(slot):
 			order.append(slot)
+	chain_rule = rule
 	score = 0
 	lives_left = maxi(shared_lives, 0)
 	time = 0.0
@@ -98,9 +100,12 @@ func multiplier(max_multiplier: int) -> int:
 	return 1 + clampi(pass_chain, 0, maxi(max_multiplier - 1, 0))
 
 
-## A scoring event cashes in the live chain: points = base x multiplier. The
-## chain resets and the scorer's contribution grows. `slot` may be -1 (an
-## environmental defeat such as a respawn blast) to score without credit.
+## A scoring event cashes in the live chain: points = base x multiplier. In
+## the default pass rule the chain resets and the scorer's contribution grows.
+## In the boomerang rule each hit instead raises the chain one step, so one
+## throw that hits several monsters keeps climbing until the returning ball is
+## caught (register_catch cashes it in). `slot` may be -1 (an environmental
+## defeat such as a respawn blast) to score without credit.
 func register_score(slot: int, base_points: int, max_multiplier: int) -> Dictionary:
 	var mult := multiplier(max_multiplier)
 	var points := maxi(base_points, 0) * mult
@@ -109,9 +114,31 @@ func register_score(slot: int, base_points: int, max_multiplier: int) -> Diction
 	best_multiplier = maxi(best_multiplier, mult)
 	if slot >= 0 and order.has(slot):
 		points_by[slot] = contribution_of(slot) + points
+	if chain_rule == &"boomerang":
+		pass_chain = mini(pass_chain + 1, maxi(max_multiplier - 1, 0))
+		last_touch_slot = -1
+		last_touch_time = time
+	else:
+		pass_chain = 0
+		last_touch_slot = -1
+	return {"points": points, "multiplier": mult, "slot": slot}
+
+
+## Boomerang chain: catching the returning ball cashes the chain in
+## (points = catch_base x multiplier) and starts it over. With no chain
+## (multiplier 1) there is nothing to cash: zero points, chain unchanged.
+func register_catch(slot: int, catch_base: int, max_multiplier: int) -> Dictionary:
+	var mult := multiplier(max_multiplier)
+	if chain_rule != &"boomerang" or mult <= 1 or catch_base <= 0:
+		return {"points": 0, "multiplier": mult, "slot": slot, "cashed": false}
+	var points := catch_base * mult
+	score += points
+	best_multiplier = maxi(best_multiplier, mult)
+	if slot >= 0 and order.has(slot):
+		points_by[slot] = contribution_of(slot) + points
 	pass_chain = 0
 	last_touch_slot = -1
-	return {"points": points, "multiplier": mult, "slot": slot}
+	return {"points": points, "multiplier": mult, "slot": slot, "cashed": true}
 
 
 func lose_life() -> int:

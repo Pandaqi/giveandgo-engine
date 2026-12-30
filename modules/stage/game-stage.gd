@@ -1,8 +1,7 @@
 class_name GameStage
 extends Node2D
-## Shared game world used by every mode: tile arena, camera, audio, hit-stop,
-## input hub, pending timers, players, balls, enemies, enemy shots, goals,
-## contact checks and feedback. Mode directors own the rules on top of it.
+## Shared game world used by every mode (arena, players, balls, enemies, goals,
+## timers, contacts, feedback). Mode directors own the rules on top of it.
 
 @warning_ignore("unused_signal") signal player_joined(slot: int, scheme: InputScheme)
 @warning_ignore("unused_signal") signal player_left(slot: int, scheme: InputScheme)
@@ -20,6 +19,9 @@ signal enemy_nudged(enemy: Enemy, position: Vector2)
 signal goal_triggered(goal: Goal, spec: GoalSpec, slot: int)
 @warning_ignore("unused_signal")
 signal boon_granted(boon: int, spec: GoalSpec, position: Vector2)
+## A free ball entered a delivery zone (add_zone). The mode handles the ball.
+@warning_ignore("unused_signal")
+signal zone_reached(id: StringName, ball: Ball, position: Vector2)
 
 const MAX_SHOTS := 24
 const EXTRA_BALL_POP_SPEED := -220.0
@@ -49,11 +51,14 @@ var aim_targets: Array[Vector2] = []
 var aim_assist_override: float = -1.0
 ## Optional provider of extra aim targets (arcade targets, goals): returns Array[Vector2].
 var extra_aim_targets: Callable = Callable()
+## Live accessibility and costume settings, applied to every spawned player.
+var team_pattern: int = 0
+var toggle_aim_enabled: bool = false
+var crew_costume: StringName = &""
 
-var _pending: Array[PendingCall] = []
-var _goal_from_waves: PackedInt32Array = PackedInt32Array()
 var loadout: StageLoadout
 var _contacts: StageContacts
+var _flow: StageFlow
 var _debug: StageDebug
 var _built: bool = false
 
@@ -61,6 +66,40 @@ var _built: bool = false
 func set_shake_scale(value: float) -> void:
 	if feedback != null:
 		feedback.shake_scale = clampf(value, 0.0, 1.5)
+
+## Settings screen: full-screen flash strength (0 = no flash, 1 = normal).
+func set_flash_scale(value: float) -> void:
+	if feedback != null:
+		feedback.flash_scale = clampf(value, 0.0, 1.0)
+
+## Settings screen: colour-blind team pattern (0 none, 1 stripes, 2 chevrons).
+func set_team_pattern(mode: int) -> void:
+	team_pattern = clampi(mode, 0, 2)
+	style_all_players()
+
+## Settings screen: toggle aim instead of hold-to-aim.
+func set_toggle_aim(enabled: bool) -> void:
+	toggle_aim_enabled = enabled
+	style_all_players()
+
+## Crew costume override: a sheet name in res://modules/players/art/costumes/
+## or a full res:// path; empty uses the standard crew sheet.
+func set_crew_costume(costume: StringName) -> void:
+	crew_costume = costume
+	style_all_players()
+
+func style_all_players() -> void:
+	for slot: int in players.keys():
+		style_player(players[slot] as Player)
+
+## Applies the stage-wide accessibility and costume settings to one player.
+func style_player(player: Player) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	player.costume_id = crew_costume
+	player._visuals.set_pattern(team_pattern)
+	player._visuals.set_costume(crew_costume)
+	player._ball_play.toggle_aim_enabled = toggle_aim_enabled
 
 
 func setup(tuning: TuningProfile, input_catalog: InputCatalog) -> void:
@@ -101,6 +140,7 @@ func setup(tuning: TuningProfile, input_catalog: InputCatalog) -> void:
 	feedback = FeedbackDirector.new()
 	feedback.setup(world, camera, hit_stop, audio, profile.feedback, profile.player)
 	_contacts = StageContacts.new(self)
+	_flow = StageFlow.new(self)
 	input_hub.player_joined.connect(_contacts.hub_joined)
 	input_hub.player_left.connect(_contacts.hub_left)
 	input_hub.player_moved.connect(_contacts.hub_moved)
@@ -117,12 +157,12 @@ func seed_rng(seed_value: int) -> void:
 
 # --- Arena and actors ------------------------------------------------------
 
-## Switches to a new arena. Players stay joined, enemies/shots/goals are
-## removed and balls are cleared; the director sets up the new loadout.
+## Switches arena: keeps players, removes enemies/shots/goals/zones and balls.
 func set_arena(spec: ArenaSpec) -> void:
 	clear_pending()
 	_contacts.deactivate_all_enemies()
-	_clear_goals()
+	_contacts.clear_goals()
+	_contacts.clear_zones()
 	clear_balls()
 	arena_spec = spec
 	grid = ArenaGrid.from_spec(spec)
@@ -153,6 +193,7 @@ func spawn_player(slot: int) -> Player:
 	player.bind_arena(grid)
 	player.set_balls(balls)
 	world.add_child(player)
+	style_player(player)
 	players[slot] = player
 	player.jumped.connect(feedback.player_jumped)
 	player.landed.connect(feedback.player_landed)
@@ -192,6 +233,24 @@ func reset_players_for_run(spawns: Array[Vector2], invulnerability: float = 0.0)
 
 # --- Balls -----------------------------------------------------------------
 
+## Spawns a ball at `at` with an optional velocity (items, pickups, dishes).
+func spawn_item(spec: BallSpec, at: Vector2, velocity: Vector2 = Vector2.ZERO) -> Ball:
+	return create_ball(spec, at, velocity)
+
+
+## Registers (or replaces) a circular delivery zone triggered by free balls.
+func add_zone(id: StringName, at: Vector2, radius: float) -> void:
+	_contacts.add_zone(id, at, radius)
+
+
+func set_zone_enabled(id: StringName, enabled: bool) -> void:
+	_contacts.set_zone_enabled(id, enabled)
+
+
+func clear_zones() -> void:
+	_contacts.clear_zones()
+
+
 func create_ball(spec: BallSpec, at: Vector2, velocity: Vector2 = Vector2.ZERO) -> Ball:
 	var ball := Ball.new()
 	ball.setup(profile.ball, spec, grid)
@@ -207,14 +266,12 @@ func create_ball(spec: BallSpec, at: Vector2, velocity: Vector2 = Vector2.ZERO) 
 	return ball
 
 
-## Makes the live ball list match the given loadout: extra balls are removed,
-## missing ones are created and every ball returns to its spawn point.
+## Makes the live ball list match the loadout and moves balls to spawn points.
 func reset_balls_to_loadout(specs: Array[BallSpec]) -> void:
 	loadout.reset_to_loadout(specs)
 
 
-## Resolves head stomps right now (the campaign director calls this before
-## checking player threats, because the director ticks before the stage).
+## Resolves head stomps now (directors call this before checking threats).
 func resolve_stomps() -> int:
 	return _contacts.resolve_stomp_contacts()
 
@@ -331,30 +388,11 @@ func remove_shot(shot: EnemyShot) -> void:
 # --- Goals -----------------------------------------------------------------
 
 func set_goal_placements(placements: Array[GoalPlacement]) -> void:
-	_clear_goals()
-	for placement in placements:
-		if placement == null or placement.spec == null or world == null:
-			continue
-		var goal := Goal.new()
-		goal.setup(placement.spec)
-		goal.place(placement.position)
-		world.add_child(goal)
-		goal.set_enabled(false)
-		goal.triggered.connect(_contacts.on_goal_triggered)
-		goals.append(goal)
-		_goal_from_waves.append(placement.from_wave)
-	_debug.refresh()
+	_contacts.set_goal_placements(placements)
 
 
 func set_goal_wave(wave_number: int) -> void:
-	for index in goals.size():
-		var goal := goals[index]
-		if goal == null or not is_instance_valid(goal):
-			continue
-		var was_enabled := goal.enabled
-		goal.set_enabled(_goal_from_waves[index] <= wave_number)
-		if goal.enabled and not was_enabled:
-			goal.reset_cooldown()
+	_contacts.set_goal_wave(wave_number)
 
 
 func set_scoreboard(cell: Vector2i, accent: Color = Color(1.0, 0.82, 0.35, 1.0)) -> void:
@@ -363,14 +401,6 @@ func set_scoreboard(cell: Vector2i, accent: Color = Color(1.0, 0.82, 0.35, 1.0))
 
 func set_score(value: int) -> void:
 	_contacts.set_score(value)
-
-
-func _clear_goals() -> void:
-	for goal in goals:
-		if is_instance_valid(goal):
-			goal.queue_free()
-	goals.clear()
-	_goal_from_waves = PackedInt32Array()
 
 # --- Contacts resolved every physics tick ----------------------------------
 
@@ -389,66 +419,39 @@ func _physics_process(delta: float) -> void:
 	_contacts.resolve_ball_enemy_contacts()
 	_contacts.resolve_enemy_hazards()
 	_contacts.resolve_goal_contacts()
+	_contacts.resolve_zone_contacts()
 	_contacts.resolve_shot_ball_contacts()
 	_contacts.clamp_balls()
 
 
-var _aim_origins: Dictionary = {}
-
+# --- Input, aim assist and pending timers (StageFlow) -----------------------
 
 func poll_inputs() -> void:
-	if input_hub == null:
-		return
-	_aim_origins.clear()
-	for slot: int in players.keys():
-		var player := players[slot] as Player
-		if player != null and is_instance_valid(player):
-			_aim_origins[slot] = player.get_aim_origin()
-	input_hub.poll(_aim_origins)
-	var aim := current_aim_assist()
-	for slot: int in players.keys():
-		var player := players[slot] as Player
-		if player != null and is_instance_valid(player):
-			var intent := input_hub.intent_for_slot(slot)
-			if intent != null:
-				player.intent = intent
-			player.aim_targets = aim_targets
-			player.aim_assist = aim
+	if _flow != null:
+		_flow.poll_inputs()
 
 
-## Aim-assist strength for players this tick: the mode override when set, else
-## the profile default; zero when the player turned aim assist off.
 func current_aim_assist() -> float:
-	if profile == null or not profile.player.aim_assist_enabled:
-		return 0.0
-	return aim_assist_override if aim_assist_override >= 0.0 else profile.player.aim_assist_default
+	return _flow.current_aim_assist() if _flow != null else 0.0
 
-# --- Pending timers --------------------------------------------------------
 
 func schedule(delay: float, callback: Callable) -> void:
-	_pending.append(PendingCall.after(delay, callback))
+	if _flow != null:
+		_flow.schedule(delay, callback)
 
 
 func tick_pending(delta: float) -> void:
-	var index := _pending.size() - 1
-	while index >= 0 and index < _pending.size():
-		var pending := _pending[index]
-		pending.time_left -= delta
-		if pending.time_left <= 0.0:
-			_pending.remove_at(index)
-			if pending.callback.is_valid():
-				pending.callback.call()
-		index -= 1
-	if not _pending.is_empty():
-		_contacts.cleanup_dead_shots()
+	if _flow != null:
+		_flow.tick_pending(delta)
 
 
 func clear_pending() -> void:
-	_pending.clear()
+	if _flow != null:
+		_flow.clear_pending()
 
 
 func pending_count() -> int:
-	return _pending.size()
+	return _flow.pending_count() if _flow != null else 0
 
 
 # --- Tuning, debug, teardown -----------------------------------------------

@@ -1,21 +1,24 @@
 # Architecture
 
-Kickback! is a Godot 4.8 project built on one idea: **content and numbers are
-data resources; scripts are small services with one job each**. Scenes are
-thin; almost everything is built in code from `.tres` data.
+This repository is the shared **giveandgo-engine** framework plus the
+**Kickback!** reference game; the sibling project `foodball/` is the second
+game (its own modules sit on the same shared files). Both are Godot 4.8
+projects built on one idea: **content and numbers are data resources;
+scripts are small services with one job each**. Scenes are thin; almost
+everything is built in code from `.tres` data.
 
 ## Layers and modules
 
 ```
-core/       math · input · tuning · fx · audio · ui · debug · art · testing
+core/       math · input · tuning · fx (camera, hit-stop, replay, gif/webm export) · audio · ui · debug · art · settings · testing
               │ (no module references at all)
-arenas      tile grid, tile mover, arena spec/view, themes
-balls       Ball + BallSpec + visuals + tile physics on the arena grid
+arenas      tile grid, tile mover, arena spec/view, themes (10 classic, 3 kitchen, Sun Temple)
+balls       Ball + BallSpec + visuals + tile physics on the arena grid (dish and boomerang specs)
 goals       Goal + GoalSpec + placement
-players     Player + PlayerBallPlay + visuals, driven by PlayerIntent
-enemies     Enemy + EnemySpec + behaviors (slime, bat, shellback, spitter) + shots
-stage       GameStage + StageContacts + StageDebug + FeedbackDirector + GameChrome
-lobby       MainMenu + LoginScreen + LobbySession + VersusDirector/Hud/Rules
+players     Player + PlayerBallPlay + visuals (18-frame Go Crew sheet, costume overrides, team patterns), driven by PlayerIntent
+enemies     Enemy + EnemySpec + behaviors (slime, bat, shellback, spitter, ...) + shots
+stage       GameStage + StageContacts + FeedbackDirector + GameChrome + extras/ (ThreatSweep, LivesLedger, Scoreboard, SpawnPortal, StageDebug)
+lobby       MainMenu + LoginScreen + LobbySession + session/ (ModeCatalog, ModeDef, TeamshotWeekly, TeamshotLeaderboard) + Versus + Teamshot
 campaign    CampaignDirector + CampaignView + rules + specs + levels + UI
 arcade      TargetRushDirector + ArcadeWorld + targets + HUD
 lab         Lab sandbox on the shared stage
@@ -30,10 +33,11 @@ The dependency law lives in `tools/lint-structure.py` as an allow-list:
 | balls, goals | core, arenas |
 | players, enemies | core, arenas, balls |
 | stage | core + all actor/world modules |
-| lobby | core + stage + actors (menu, shared login, versus) |
+| lobby | core + stage + actors (menu, shared login, versus, teamshot, catalog, weekly) |
 | campaign | core + stage + lobby + actors |
 | arcade | core + stage + lobby + actors |
 | lab | core + stage + actors |
+| foodball (in the `foodball/` project) | stage + arenas + players + balls + enemies + goals + lobby |
 
 The mode modules are siblings: they never use each other's classes. They
 only reference each other's scene paths for guarded navigation (`NAV_PATHS`
@@ -55,13 +59,15 @@ game on this framework is in [series-kit.md](series-kit.md).
 
 - `ArenaView`, `ArenaGrid` and `ArenaSpec` (tile arena, 32 × 18 tiles of
   32 px = 1024 × 576; `CameraRig` zoom 1.25 fills the 1280 × 720 screen and
-  the default view center is 512, 288). `GameSizes` (`core/tuning/game-sizes.gd`)
+  the   default view center is 512, 288). `GameSizes` (`core/tuning/game-sizes.gd`)
   is the single source of sizes: tile 32, ball radius 16, default compact
   player body 28 × 28 (~1 tile), enemy max 40 × 36, two-tile gates,
   three-tile tiers and 80 px gate clearance. Every player draws the shared
-  12-avatar **Go Crew** sheet (`tools/art/crew/`: 15 frames of 44 px per
+  12-avatar **Go Crew** sheet (`tools/art/crew/`: 18 frames of 44 px per
   avatar, docs/franchise-plan.md section 7); `PlayerVisuals` scales the sheet
-  to any `body_size`, and `BallVisuals` scales the ball sprite with its radius.
+  to any `body_size`, applies a costume override (`set_costume`) and the team
+  colour + colour-blind pattern, and `BallVisuals` scales the ball sprite with
+  its radius.
   Campaign and lab arenas wrap on both axes through 1–3 **edge gaps** per axis
   (one is the standard, three the maximum): each gap is a 2–4 tile opening on
   both opposite edges with the corners walled, one tile of air behind it and a
@@ -200,8 +206,11 @@ Signals a mode can rely on: `player_joined/left`, `ball_spawned/removed`,
 ### Lobby and Versus (`modules/lobby`)
 
 `MainMenu` (`res://modules/lobby/main-menu.tscn`, the project's main scene)
-lists Campaign, Versus, Target Rush, Teamshot, Physics Lab, Settings and Quit. Play
-modes go to `LoginScreen` (`login.tscn`), the one login screen of the game:
+lists the modes of the game's `ModeCatalog` (Kickback!: Campaign, Versus,
+Target Rush, Teamshot, Teamshot of the Week, Comeback!, Physics Lab), then
+Settings and Quit; the menu title, subtitle and sticker text also come from
+the catalog.
+Play modes go to `LoginScreen` (`login.tscn`), the one login screen of the game:
 players join, pick fighter and colour, ready up (empty seats show real join
 keys from `InputHub.join_key_labels`), and ESC returns to the menu. Starting
 writes a `LobbySession` (`lobby-session.gd`) holding the chosen mode, joined
@@ -237,6 +246,51 @@ downed player pops back at the next beat; results show score, rank and
 contributions. A new game ships Teamshot by authoring its own ruleset
 resource in its own `tools/authoring/` (Kickback! authors it in
 `author-specs.gd`, `_teamshot()`). Tests: `modules/lobby/tests/test_teamshot.gd`.
+Other rulesets: `data/comeback.tres` (boomerang chain, Sun Temple arena;
+`tests/test_comeback.gd`) in Kickback! and `foodball/data/teamshot.tres`
+(Foodball Pass Play) in the Foodball project. A catalog row with
+`weekly = true` opens the seeded weekly mode (`tests/test_weekly.gd`).
+
+### Shared series layer: catalog, weekly, replay, accessibility
+
+- **Mode catalog (`modules/lobby/session/`).** `ModeCatalog` (`mode-catalog.gd`)
+  loads the resource named by the `giveandgo/mode_catalog` project setting.
+  Each `ModeDef` row holds id, title, menu label, note, subtitle, ready text,
+  scene, minimum players, optional `ruleset_path`, `weekly` flag and order.
+  The catalog also carries `game_title`, `game_subtitle` and `sticker_text`.
+  `MainMenu` and `LoginScreen` read it, so a game adds modes by authoring its
+  catalog, not by editing menu tables. Kickback! ships
+  `modules/lobby/session/data/modes.tres`; Foodball ships
+  `modules/foodball/data/modes.tres`.
+- **Teamshot of the week.** `TeamshotWeekly` computes the ISO week label, the
+  weekly seed and the ruleset hash (`week_info`, `weekly_seed`, `weekly_card`),
+  records finished weekly rounds and explains placement in the results panel.
+  `TeamshotLeaderboard` stores local best runs per week and ruleset hash in
+  `user://`. A catalog row with `weekly = true` opens the shared Teamshot
+  scene in seeded weekly mode.
+- **Replay (`core/fx/replay.gd`, `replay-export.gd`).** `Replay.Recorder`
+  packs each physics tick's `PlayerIntent` rows for the joined seats plus the
+  seat snapshot and seed into a `.replay` JSON tape. `Replay.Pilot` feeds the
+  tape back through `InputHub.debug_set_intent_override`, so modes see the
+  same input as a device. Modes that use randomness read `stage.rng`, so
+  `Replay.apply_seed` reproduces a run. `ReplayExport` turns captured PNG
+  frames into GIF and/or WebM with ffmpeg (capture keys `gif=`, `webm=`).
+- **Accessibility (`core/settings/game-settings.gd`, settings panel).**
+  Screen shake (`screen_shake`), flash strength (`flash_intensity`),
+  colour-blind team patterns (`team_pattern`: stripes, chevrons), large text
+  (`large_text`, applied through `UiKit.text_scale`), toggle aim
+  (`toggle_aim`), swapped gamepad jump/dash buttons (`pad_swap`), control
+  hints, feedback text, FLOW meter, aim assist and mid-game join.
+  `GameChrome.apply_match_rules` applies them to the stage, HUD and input as
+  settings or mode change. Tests: `core/settings/tests/test_settings.gd`.
+- **Stage hooks (`modules/stage/`).** `stage.add_zone(id, at, radius)` emits
+  `zone_reached(id, ball, position)` when a ball enters the zone
+  (`set_zone_enabled` turns it on or off); `stage.spawn_item(spec, at,
+  velocity)` drops a ball from data; `stage.set_crew_costume(costume)`
+  overrides the whole crew's sheet; `ArenaSpec.markers` carries named point
+  groups that `ArenaScale` moves when an arena grows. `modules/stage/extras/` holds
+  `ThreatSweep`, `LivesLedger`, `Scoreboard`, `SpawnPortal` and `StageDebug`
+  for every mode (campaign and Foodball both use the sweep and the ledger).
 
 ### Campaign (`modules/campaign`)
 
@@ -482,17 +536,20 @@ panel; replacing the profile rebuilds the hint and reapplies tuning.
   deterministic per cell, and animated
   accent-coloured fireflies on top. Atlas order: indices 0–15 autotiles by
   4-neighbour mask (N=1, E=2, S=4, W=8), 16 bouncy pad, 17 spikes, 18–19 decor.
-- `tools/art/themes_classic.py` holds the Mossy Ruins reference look (sky,
-  stars, glowing moon, layered ruins, mist, vines, fireflies, weathered moss
-  tiles) and Sky Citadel (gilt palace tiles, sunset floating islands and
-  citadel towers). `tools/art/themes_extra.py` builds Crystal Caverns, Ember
-  Keep and Frozen Spire; `tools/art/themes_more.py` builds the five newer
-  themes to the same standard (Sunken Galleon, Clockwork Foundry, Thornwood
-  Canopy, Neon Rooftops, Desert Caravan), each with its own tile painter and
-  painted 640 × 360 backdrop. `TileTheme` lives in `core/art/tile-theme.gd`
-  so the shared theme folders stay within the folder-entry limit.
-  `tools/art/worldmap/` generates the layered tiled campaign world map
-  (terrain atlas, decor props, landmark sprites, editable layout JSON).
+- The theme painters live in the `tools/art/themes/` package: `classic.py`
+  (Mossy Ruins reference look: sky, stars, glowing moon, layered ruins, mist,
+  vines, fireflies, weathered moss tiles; plus Sky Citadel), `extra.py`
+  (Crystal Caverns, Ember Keep, Frozen Spire), `more.py` (Sunken Galleon,
+  Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert Caravan),
+  `bistro.py` + `bistro_bg.py` (the three Foodball kitchens: Mosslight
+  Bistro, Hearthspice Kitchen, Moonpetal Patisserie) and `sun.py` (Sun
+  Temple). Each theme has its own tile painter and painted 640 × 360
+  backdrop. Theme art lives under `modules/arenas/themes/<group>/<name>/`
+  with the groups `classic`, `kitchen` and `sun`; `TileTheme` lives in
+  `core/art/tile-theme.gd` so the shared theme folders stay within the
+  folder-entry limit. `tools/art/worldmap/` generates the layered tiled
+  campaign world map (terrain atlas, decor props, landmark sprites, editable
+  layout JSON).
 - All PNG images and OGG sound clips are produced by
   `tools/generate-assets.py` from `tools/art/*.py`. Drawing and sample
   synthesis use only the Python standard library; OGG encoding calls `ffmpeg`

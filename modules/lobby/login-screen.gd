@@ -66,8 +66,8 @@ func _build() -> void:
 	profile.ensure_valid()
 	catalog = custom_catalog if custom_catalog != null else InputCatalog.load_default()
 	_mode = custom_mode if custom_mode != &"" else LobbySession.chosen_mode()
-	if not MODES.has(_mode):
-		_mode = LobbySession.MODE_CAMPAIGN
+	if _mode == &"" or not has_mode(_mode):
+		_mode = default_mode()
 	var config := config_for(_mode)
 	hub = InputHub.new()
 	hub.name = "InputHub"
@@ -82,11 +82,18 @@ func _build() -> void:
 	ui_layer.name = "LoginLayer"
 	ui_layer.layer = UI_LAYER
 	add_child(ui_layer)
+	var settings := GameSettings.load_settings()
+	UiKit.text_scale = 1.25 if settings.large_text else 1.0
+	PlayerPortrait.pattern_mode = settings.team_pattern
+	hub.set_pad_swap(settings.pad_swap)
 	login = PlayerLogin.new()
 	login.name = "PlayerLogin"
 	ui_layer.add_child(login)
 	login.setup(profile.ui, profile.player)
-	login.heading_text = "KICKBACK!"
+	var mode_catalog := ModeCatalog.load_default()
+	login.heading_text = mode_catalog.game_title
+	if not mode_catalog.sticker_text.is_empty():
+		login.sticker_text = mode_catalog.sticker_text
 	login.subtitle_text = str(config.get("subtitle", ""))
 	login.ready_text = str(config.get("ready", "Everyone is ready!"))
 	login.min_players = int(config.get("min_players", 1))
@@ -95,8 +102,32 @@ func _build() -> void:
 		refresh())
 
 
+## Login config for a mode: the game's ModeCatalog entry wins, the built-in
+## MODES table is the fallback (campaign, versus, arcade, teamshot).
+## Mode the login screen opens with when no mode was chosen: the first entry of
+## the game's mode catalog, or the reference game's Campaign when it is empty.
+static func default_mode() -> StringName:
+	var modes := ModeCatalog.load_default().mode_ids()
+	if not modes.is_empty():
+		return modes[0]
+	return LobbySession.MODE_CAMPAIGN
+
+
 static func config_for(mode_id: StringName) -> Dictionary:
+	var mode_catalog := ModeCatalog.load_default()
+	if not mode_catalog.modes.is_empty():
+		var entry := ModeCatalog.find(mode_id)
+		if entry != null and not entry.scene.is_empty():
+			return entry.config()
+		var ordered := mode_catalog.ordered_modes()
+		return ordered[0].config() if not ordered.is_empty() else {}
 	return MODES.get(mode_id, MODES[&"campaign"]) as Dictionary
+
+
+static func has_mode(mode_id: StringName) -> bool:
+	if not ModeCatalog.load_default().modes.is_empty():
+		return ModeCatalog.find(mode_id) != null
+	return MODES.has(mode_id)
 
 
 func refresh() -> void:

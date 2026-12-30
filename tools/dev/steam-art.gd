@@ -1,11 +1,10 @@
 extends SceneTree
-## Steam store art in the Pop Ticket look, drawn from the real game assets:
-## the Go Crew (Wizard, Explorer, Knight, Dragon) in the in-game outline
-## shader on a pop burst, with the game fonts. Renders the hero key art, every
-## Steam capsule, the library logo, page background and client icon sizes into
-## `out=<folder>` (windowed; each size renders in its own SubViewport, so
-## 3840 px wide works on any monitor). Run it with
-## `python tools/dev/marketing.py --only capsules` to name and pack the files.
+## Steam store art in the Pop Ticket look, drawn from the real game assets: the
+## Go Crew in the in-game outline shader on a pop burst, with the game fonts.
+## Renders hero key art, every Steam capsule, library logo, page background and
+## client icons into `out=<folder>`; `variant=a|b|c` renders the A/B capsule set
+## instead. Run it via `python tools/dev/marketing.py`. Branding args: title,
+## tagline, short, players, sticker, footer (from the plan's store.branding).
 
 const SHEET_PATH := "res://modules/players/art/players-compact.png"
 const BALL_PATH := "res://modules/balls/art/ball.png"
@@ -13,12 +12,12 @@ const BURST_PATH := "res://core/ui/art/burst.png"
 const CHECKER_PATH := "res://core/ui/art/checker_band.png"
 
 const INK := Color(0.05, 0.05, 0.12, 1.0)
-const BACKDROP := Color(0.04, 0.055, 0.13, 1.0)
-const HALFTONE := Color(0.11, 0.14, 0.27, 0.75)
-const YELLOW := Color(1.0, 0.82, 0.25, 1.0)
-const PINK := Color(1.0, 0.36, 0.55, 1.0)
-const CYAN := Color(0.32, 0.9, 0.95, 1.0)
-const CREAM := Color(1.0, 0.95, 0.84, 1.0)
+var BACKDROP := Color(0.04, 0.055, 0.13, 1.0)
+var HALFTONE := Color(0.11, 0.14, 0.27, 0.75)
+var YELLOW := Color(1.0, 0.82, 0.25, 1.0)
+var PINK := Color(1.0, 0.36, 0.55, 1.0)
+var CYAN := Color(0.32, 0.9, 0.95, 1.0)
+var CREAM := Color(1.0, 0.95, 0.84, 1.0)
 ## Wizard in coral, Explorer in teal, Knight in amber, Dragon in violet: the
 ## team-cloth colours of the in-game shader (PlayerPicks.COLORS).
 const CREW: Array[Dictionary] = [
@@ -27,8 +26,14 @@ const CREW: Array[Dictionary] = [
 	{"row": 2, "color": Color(1.0, 0.796, 0.278, 1.0), "frame": PlayerAnim.Frame.CHEER},
 	{"row": 3, "color": Color(0.655, 0.545, 0.98, 1.0), "frame": PlayerAnim.Frame.CATCH},
 ]
+## Variant c swaps the crew: Chef, Robot, Astronaut and Viking take the stage.
+const ALT_CREW: Array[Dictionary] = [
+	{"row": 6, "color": Color(1.0, 0.435, 0.38, 1.0), "frame": PlayerAnim.Frame.THROW},
+	{"row": 7, "color": Color(0.133, 0.78, 0.72, 1.0), "frame": PlayerAnim.Frame.KICK},
+	{"row": 8, "color": Color(1.0, 0.796, 0.278, 1.0), "frame": PlayerAnim.Frame.CHEER},
+	{"row": 10, "color": Color(0.655, 0.545, 0.98, 1.0), "frame": PlayerAnim.Frame.CATCH},
+]
 const FEET_OFFSET := 14.0
-
 
 class Layer extends Node2D:
 	var painter: Callable
@@ -37,7 +42,6 @@ class Layer extends Node2D:
 		if painter.is_valid():
 			painter.call(self)
 
-
 var _args: Dictionary = {}
 var _bold: Font
 var _burst_tex: Texture2D
@@ -45,7 +49,9 @@ var _checker_tex: Texture2D
 var _ball_tex: Texture2D
 var _sheet_image: Image
 var _frames: Dictionary = {}
-
+var variant: String = "a"
+var _variant_mode: bool = false
+var _crew_swap: bool = false
 
 func _initialize() -> void:
 	for raw in OS.get_cmdline_user_args():
@@ -54,7 +60,6 @@ func _initialize() -> void:
 			_args[raw.substr(0, eq)] = raw.substr(eq + 1)
 	_run.call_deferred()
 
-
 func _run() -> void:
 	var out_dir := str(_args.get("out", ""))
 	if out_dir.is_empty():
@@ -62,6 +67,9 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	_variant_mode = _args.has("variant")
+	variant = str(_args.get("variant", "a"))
+	_apply_variant()
 	_bold = UiKit.font("bold")
 	_checker_tex = load(CHECKER_PATH) as Texture2D
 	_ball_tex = load(BALL_PATH) as Texture2D
@@ -81,6 +89,24 @@ func _run() -> void:
 		print("steam-art: %s (%dx%d)" % [spec["file"], image.get_width(), image.get_height()])
 	quit(0)
 
+## A/B capsule test palettes: a is the shipped look, b is a warm seasonal
+## harvest palette, c is a cool midnight palette with the swapped crew.
+func _apply_variant() -> void:
+	if variant == "b":
+		BACKDROP = Color(0.13, 0.055, 0.06, 1.0)
+		HALFTONE = Color(0.27, 0.13, 0.11, 0.75)
+		YELLOW = Color(1.0, 0.74, 0.24, 1.0)
+		PINK = Color(0.95, 0.33, 0.22, 1.0)
+		CYAN = Color(0.35, 0.83, 0.6, 1.0)
+		CREAM = Color(1.0, 0.94, 0.8, 1.0)
+	elif variant == "c":
+		BACKDROP = Color(0.03, 0.035, 0.08, 1.0)
+		HALFTONE = Color(0.1, 0.13, 0.26, 0.75)
+		YELLOW = Color(0.42, 0.92, 0.95, 1.0)
+		PINK = Color(0.62, 0.45, 1.0, 1.0)
+		CYAN = Color(0.7, 0.95, 0.48, 1.0)
+		CREAM = Color(0.92, 0.96, 1.0, 1.0)
+		_crew_swap = true
 
 ## The shared pop burst has a baked ink shadow; keep only the bright star so
 ## the art can tint a clean silhouette in any colour.
@@ -100,8 +126,9 @@ func _clean_burst() -> Texture2D:
 			clean.set_pixel(x, y, Color(1.0, 1.0, 1.0, 1.0) if bright else Color(1.0, 1.0, 1.0, 0.0))
 	return ImageTexture.create_from_image(clean)
 
-
 func _specs() -> Array[Dictionary]:
+	if _variant_mode:
+		return [{"file": "keyart-1920x1080.png", "kind": "wide", "w": 1920, "h": 1080}, {"file": "main-capsule-616x353.png", "kind": "wide", "w": 616, "h": 353}]
 	var specs: Array[Dictionary] = [
 		{"file": "keyart-1920x1080.png", "kind": "wide", "w": 1920, "h": 1080},
 		{"file": "main-capsule-1232x706.png", "kind": "wide", "w": 1232, "h": 706},
@@ -117,7 +144,6 @@ func _specs() -> Array[Dictionary]:
 	for icon_size: int in [256, 64, 48, 32, 16]:
 		specs.append({"file": "client-icon-%d.png" % icon_size, "kind": "icon", "w": icon_size, "h": icon_size})
 	return specs
-
 
 func _render(spec: Dictionary) -> Image:
 	var vp := SubViewport.new()
@@ -135,7 +161,6 @@ func _render(spec: Dictionary) -> Image:
 	vp.queue_free()
 	await process_frame
 	return image
-
 
 func _build(vp: SubViewport, lay: Dictionary) -> void:
 	var art := Node2D.new()
@@ -175,7 +200,6 @@ func _build(vp: SubViewport, lay: Dictionary) -> void:
 	front.z_index = 3
 	art.add_child(front)
 
-
 func _frame_texture(row: int, frame: int) -> Texture2D:
 	var key := "%d:%d" % [row, frame]
 	if _frames.has(key):
@@ -187,13 +211,11 @@ func _frame_texture(row: int, frame: int) -> Texture2D:
 	_frames[key] = created
 	return created
 
-
 # --- Layouts ---------------------------------------------------------------
 
 func _blank(w: float, h: float) -> Dictionary:
 	return {"w": w, "h": h, "bg": true, "halftone": true, "step": 40.0, "dots": HALFTONE,
 		"bursts": [], "checkers": [], "stars": [], "crew": [], "ball": null, "ribbons": [], "texts": []}
-
 
 func _layout(kind: String, w: float, h: float) -> Dictionary:
 	match kind:
@@ -215,7 +237,6 @@ func _layout(kind: String, w: float, h: float) -> Dictionary:
 			return _page_bg(w, h)
 	return _icon(w, h)
 
-
 ## Key art 1920 x 1080 and the main capsule share one layout (u = h / 1080).
 func _wide(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
@@ -232,13 +253,12 @@ func _wide(w: float, h: float) -> Dictionary:
 		[958 * u, 962 * u, 948 * u, 958 * u], 11.5 * u, [false, false, true, true])
 	_ball(lay, cx - 2 * u, 860 * u, 2.6 * u, -0.25)
 	_ribbon(lay, "GIVE & GO", 180 * u, 86 * u, int(46 * u), CYAN, -4.0)
-	_ribbon(lay, "1–8 PLAYERS", w - 200 * u, 82 * u, int(40 * u), PINK, 4.0)
-	_text(lay, "KICKBACK!", int(228 * u), cx, 332 * u, YELLOW, 22.0 * u)
-	_text(lay, "LOCAL CO-OP PARTY BRAWLER  ·  5 MODES", int(52 * u), cx, 425 * u, CREAM, 9.0 * u)
-	_ribbon(lay, "GRAB  ·  PASS  ·  POP!", cx, h - 66 * u, int(56 * u), YELLOW, -1.5)
+	_ribbon(lay, str(_args.get("players", "1–8 PLAYERS")), w - 200 * u, 82 * u, int(40 * u), PINK, 4.0)
+	_text(lay, str(_args.get("title", "KICKBACK!")), int(228 * u), cx, 332 * u, YELLOW, 22.0 * u)
+	_text(lay, str(_args.get("tagline", "LOCAL CO-OP PARTY BRAWLER  ·  5 MODES")), int(52 * u), cx, 425 * u, CREAM, 9.0 * u)
+	_ribbon(lay, str(_args.get("sticker", "GRAB  ·  PASS  ·  POP!")), cx, h - 66 * u, int(56 * u), YELLOW, -1.5)
 	_stars(lay, 16, 7, 60 * u, 110 * u, w - 60 * u, h - 80 * u, 26.0 * u)
 	return lay
-
 
 func _small(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
@@ -249,11 +269,10 @@ func _small(w: float, h: float) -> Dictionary:
 	_burst(lay, 424, 28, 90, Color(PINK, 0.32), 10.0)
 	_checker(lay, Vector2(0, 0), Vector2(w, 8), YELLOW, 1.0)
 	_checker(lay, Vector2(0, h - 8), Vector2(w, 8), PINK, 1.0)
-	_text(lay, "KICKBACK!", 62, 231, 96, YELLOW, 9.0)
-	_text(lay, "CO-OP PARTY BRAWLER", 20, 231, 132, CREAM, 4.0)
+	_text(lay, str(_args.get("title", "KICKBACK!")), 62, 231, 96, YELLOW, 9.0)
+	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 20, 231, 132, CREAM, 4.0)
 	_stars(lay, 5, 5, 16, 30, 446, 146, 9.0)
 	return lay
-
 
 func _header(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
@@ -265,11 +284,10 @@ func _header(w: float, h: float) -> Dictionary:
 	_checker(lay, Vector2(0, 0), Vector2(w, 8), YELLOW, 1.0)
 	_checker(lay, Vector2(0, h - 8), Vector2(w, 8), PINK, 1.0)
 	_crew_group(lay, [124.0, 206.0, 288.0, 370.0], [204.0, 197.0, 204.0, 197.0], 2.0, [false, false, true, true])
-	_text(lay, "KICKBACK!", 54, 230, 62, YELLOW, 8.0)
-	_ribbon(lay, "1–8 PLAYERS", 230, 86, 18, CREAM, -1.5)
+	_text(lay, str(_args.get("title", "KICKBACK!")), 54, 230, 62, YELLOW, 8.0)
+	_ribbon(lay, str(_args.get("players", "1–8 PLAYERS")), 230, 86, 18, CREAM, -1.5)
 	_stars(lay, 6, 3, 14, 26, 446, 190, 8.0)
 	return lay
-
 
 func _vertical(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
@@ -281,17 +299,16 @@ func _vertical(w: float, h: float) -> Dictionary:
 	_checker(lay, Vector2(0, 0), Vector2(w, 10), YELLOW, 1.25)
 	_checker(lay, Vector2(0, h - 10), Vector2(w, 10), PINK, 1.25)
 	_ribbon(lay, "GIVE & GO", 74, 40, 20, CYAN, -4.0)
-	_text(lay, "KICKBACK!", 52, 187, 104, YELLOW, 8.0)
-	_text(lay, "CO-OP PARTY BRAWLER", 18, 187, 134, CREAM, 4.0)
+	_text(lay, str(_args.get("title", "KICKBACK!")), 52, 187, 104, YELLOW, 8.0)
+	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 18, 187, 134, CREAM, 4.0)
 	_crew(lay, 0, 105, 258, 3.5, false)
 	_crew(lay, 1, 272, 262, 3.5, false)
 	_crew(lay, 2, 105, 380, 3.5, true)
 	_crew(lay, 3, 272, 382, 3.5, true)
 	_ball(lay, 187, 322, 1.15, -0.2)
-	_ribbon(lay, "GRAB · PASS · POP!", 187, 414, 25, YELLOW, -1.5)
+	_ribbon(lay, str(_args.get("sticker", "GRAB · PASS · POP!")), 187, 414, 25, YELLOW, -1.5)
 	_stars(lay, 8, 9, 14, 50, 360, 400, 10.0)
 	return lay
-
 
 func _library(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
@@ -303,19 +320,18 @@ func _library(w: float, h: float) -> Dictionary:
 	_checker(lay, Vector2(0, 0), Vector2(w, 18), YELLOW, 2.25)
 	_checker(lay, Vector2(0, h - 18), Vector2(w, 18), PINK, 2.25)
 	_ribbon(lay, "GIVE & GO", 104, 58, 27, CYAN, -4.0)
-	_ribbon(lay, "1–8 PLAYERS", 506, 58, 22, PINK, 4.0)
-	_text(lay, "KICKBACK!", 86, 300, 164, YELLOW, 13.0)
-	_text(lay, "CO-OP PARTY BRAWLER", 24, 300, 202, CREAM, 6.0)
+	_ribbon(lay, str(_args.get("players", "1–8 PLAYERS")), 506, 58, 22, PINK, 4.0)
+	_text(lay, str(_args.get("title", "KICKBACK!")), 86, 300, 164, YELLOW, 13.0)
+	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 24, 300, 202, CREAM, 6.0)
 	_crew(lay, 0, 170, 446, 5.2, false)
 	_crew(lay, 1, 430, 456, 5.2, false)
 	_crew(lay, 2, 170, 696, 5.2, true)
 	_crew(lay, 3, 430, 704, 5.2, true)
 	_ball(lay, 300, 590, 2.1, -0.25)
-	_ribbon(lay, "GRAB  ·  PASS  ·  POP!", 300, 764, 38, YELLOW, -1.5)
-	_text(lay, "5 MODES  ·  ONE SCREEN", 26, 300, 834, CREAM, 6.0)
+	_ribbon(lay, str(_args.get("sticker", "GRAB  ·  PASS  ·  POP!")), 300, 764, 38, YELLOW, -1.5)
+	_text(lay, str(_args.get("footer", "5 MODES  ·  ONE SCREEN")), 26, 300, 834, CREAM, 6.0)
 	_stars(lay, 14, 13, 24, 70, 576, 840, 16.0)
 	return lay
-
 
 ## Library hero: Steam overlays the library logo in the centre, so this is
 ## pure key art with the crew flanking an open burst and no text.
@@ -337,17 +353,15 @@ func _library_hero(w: float, h: float) -> Dictionary:
 	_stars(lay, 30, 21, 120.0, 110.0, 3720.0, 1140.0, 40.0)
 	return lay
 
-
 func _logo(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
 	lay["bg"] = false
 	lay["halftone"] = false
 	_burst(lay, 640, 372, 620, YELLOW, 15.0)
 	_burst(lay, 640, 372, 400, Color(PINK, 0.94), -12.0)
-	_text(lay, "KICKBACK!", 168, 640, 408, YELLOW, 18.0)
-	_text(lay, "CO-OP PARTY BRAWLER", 40, 640, 472, CREAM, 8.0)
+	_text(lay, str(_args.get("title", "KICKBACK!")), 168, 640, 408, YELLOW, 18.0)
+	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 40, 640, 472, CREAM, 8.0)
 	return lay
-
 
 func _page_bg(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
@@ -361,7 +375,6 @@ func _page_bg(w: float, h: float) -> Dictionary:
 	_stars(lay, 10, 31, 60, 60, 1380, 750, 14.0)
 	return lay
 
-
 func _icon(w: float, h: float) -> Dictionary:
 	var lay := _blank(w, h)
 	var s := w / 256.0
@@ -371,16 +384,13 @@ func _icon(w: float, h: float) -> Dictionary:
 	_ball(lay, 128 * s, 136 * s, 5.2 * s, -0.22)
 	return lay
 
-
 # --- Layout helpers --------------------------------------------------------
 
 func _burst(lay: Dictionary, x: float, y: float, d: float, color: Color, rot_deg: float) -> void:
 	(lay["bursts"] as Array).append({"pos": Vector2(x, y), "d": d, "color": color, "rot": deg_to_rad(rot_deg)})
 
-
 func _checker(lay: Dictionary, pos: Vector2, size: Vector2, color: Color, cell: float) -> void:
 	(lay["checkers"] as Array).append({"pos": pos, "size": size, "color": color, "cell": cell})
-
 
 func _stars(lay: Dictionary, count: int, seed_value: int, x0: float, y0: float, x1: float, y1: float, base: float) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -394,23 +404,19 @@ func _stars(lay: Dictionary, count: int, seed_value: int, x0: float, y0: float, 
 			"rot": rng.randf_range(0.0, 1.2), "front": index % 3 == 0,
 		})
 
-
 func _crew(lay: Dictionary, index: int, x: float, feet_y: float, scale: float, flip: bool) -> void:
-	var source: Dictionary = CREW[index]
+	var source: Dictionary = ALT_CREW[index] if _crew_swap else CREW[index]
 	(lay["crew"] as Array).append({
 		"row": int(source["row"]), "color": source["color"], "frame": int(source["frame"]),
 		"pos": Vector2(x, feet_y - FEET_OFFSET * scale), "scale": scale, "flip": flip,
 	})
 
-
 func _crew_group(lay: Dictionary, xs: Array, feet_ys: Array, scale: float, flips: Array) -> void:
 	for index in 4:
 		_crew(lay, index, float(xs[index]), float(feet_ys[index]), scale, bool(flips[index]))
 
-
 func _ball(lay: Dictionary, x: float, y: float, scale: float, rot: float) -> void:
 	lay["ball"] = {"pos": Vector2(x, y), "scale": scale, "rot": rot}
-
 
 func _text(lay: Dictionary, text: String, size: int, cx: float, baseline: float, color: Color, outline: float) -> void:
 	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + size * 0.3
@@ -419,14 +425,12 @@ func _text(lay: Dictionary, text: String, size: int, cx: float, baseline: float,
 		"color": color, "outline": int(round(outline)), "shadow": maxf(2.0, size * 0.05),
 	})
 
-
 func _ribbon(lay: Dictionary, text: String, cx: float, cy: float, size: int, color: Color, angle_deg: float) -> void:
 	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	(lay["ribbons"] as Array).append({
 		"text": text, "size": size, "pos": Vector2(cx, cy), "color": color,
 		"angle": deg_to_rad(angle_deg), "box": Vector2(width + size * 1.15, size * 1.55),
 	})
-
 
 # --- Painting --------------------------------------------------------------
 
@@ -456,14 +460,12 @@ func _paint(canvas: CanvasItem, lay: Dictionary, front: bool) -> void:
 			_text_draw(canvas, text)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-
 func _halftone(canvas: CanvasItem, w: float, h: float, step: float, color: Color) -> void:
 	var dot := maxf(step * 0.1, 2.0)
 	for row in int(h / step):
 		for col in int(w / step):
 			if (row + col) % 2 == 0:
 				canvas.draw_rect(Rect2(col * step + step * 0.12, row * step + step * 0.2, dot, dot), color, true)
-
 
 func _checker_strip(canvas: CanvasItem, strip: Dictionary) -> void:
 	if _checker_tex == null:
@@ -472,7 +474,6 @@ func _checker_strip(canvas: CanvasItem, strip: Dictionary) -> void:
 	var size: Vector2 = strip["size"]
 	canvas.draw_set_transform(strip["pos"], 0.0, Vector2(cell, cell))
 	canvas.draw_texture_rect(_checker_tex, Rect2(0.0, 0.0, size.x / cell, size.y / cell), true, strip["color"])
-
 
 func _ribbon_draw(canvas: CanvasItem, ribbon: Dictionary) -> void:
 	canvas.draw_set_transform(ribbon["pos"], ribbon["angle"], Vector2.ONE)
@@ -484,7 +485,6 @@ func _ribbon_draw(canvas: CanvasItem, ribbon: Dictionary) -> void:
 	canvas.draw_rect(rect, ribbon["color"], true)
 	var width := _bold.get_string_size(ribbon["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	canvas.draw_string(_bold, Vector2(-width * 0.5, font_size * 0.34), ribbon["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
-
 
 func _text_draw(canvas: CanvasItem, text: Dictionary) -> void:
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

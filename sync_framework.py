@@ -1,26 +1,36 @@
 #!/usr/bin/env python3
-"""Keep the giveandgo-engine framework repo and the games that use it in sync.
+"""Keep the giveandgo-engine framework repo and the Give & Go games in sync.
 
-The framework repo sits inside a game project as `giveandgo-engine/`.
-The list of shared files lives in `framework-files.json` next to this script.
+Layout (workspace root):
 
-Commands (run from the game project, or through `tools/sync-framework.py`):
+    giveandgo-engine/   this repo: the one shared framework
+    kickback/           a game project (contains a synced COPY of the shared files)
+    foodball/           another game project (same)
 
-    push                 copy the game's shared files INTO the framework repo
-                         (mirror: new files are copied, changed files updated,
-                         deleted files removed; framework-only files are kept)
-    pull [target]        copy the framework files INTO a game project root
-                         (default target: the parent folder of this repo).
-                         Existing files are never overwritten unless --force.
-                         --project also drops template/project.godot into place
-                         when the target has no project.godot yet.
-    status               report differences between the game and the framework
-                         (exit code 1 when the two are out of sync)
+No game contains a nested clone of this repo. Every game keeps a synced copy
+of the shared files at its own root. The list of shared files lives in
+`framework-files.json` next to this script.
 
-Examples:
-    python tools/sync-framework.py push
-    python tools/sync-framework.py status
-    python giveandgo-engine/sync_framework.py pull ..\\new-game
+Commands:
+
+    push    [--game DIR]  copy a game's shared files INTO the framework repo
+                          (mirror: new files copied, changed files updated,
+                          deleted files removed; framework-only files kept)
+    pull    [target]      copy the framework files INTO a game project.
+                          Default target: --game, else the current folder when
+                          it is a game (has project.godot + modules/).
+                          --force overwrites existing files, --project drops
+                          template/project.godot in place when there is none.
+    status  [--game DIR]  report differences between a game and the framework
+                          (exit code 1 when out of sync)
+
+Examples (from the workspace root):
+    python giveandgo-engine/sync_framework.py status --game kickback
+    python giveandgo-engine/sync_framework.py push --game kickback
+    python giveandgo-engine/sync_framework.py pull foodball --project
+
+Inside a game, `python tools/sync-framework.py push|status|pull` finds this
+script in the sibling `../giveandgo-engine` folder and passes the game root.
 """
 import argparse
 import json
@@ -85,7 +95,42 @@ def copy_file(source_root, target_root, rel):
     shutil.copyfile(src, dst)
 
 
+def looks_like_game(folder):
+    return os.path.isfile(os.path.join(folder, "project.godot")) and os.path.isdir(os.path.join(folder, "modules"))
+
+
+def sibling_games():
+    workspace = os.path.dirname(HERE)
+    games = []
+    try:
+        names = sorted(os.listdir(workspace))
+    except OSError:
+        return games
+    for name in names:
+        folder = os.path.join(workspace, name)
+        if os.path.abspath(folder) != HERE and looks_like_game(folder):
+            games.append(folder)
+    return games
+
+
+def resolve_game(args):
+    """The game folder for push/status/pull: --game, the cwd, or the only sibling game."""
+    if getattr(args, "game", None):
+        return os.path.abspath(args.game)
+    if looks_like_game(os.getcwd()):
+        return os.getcwd()
+    games = sibling_games()
+    if len(games) == 1:
+        return games[0]
+    names = ", ".join(os.path.basename(g) for g in games) or "none found"
+    print("sync: cannot choose a game folder; pass --game <folder> (sibling games: %s)" % names)
+    return None
+
+
 def cmd_push(game_root, manifest):
+    if not os.path.isdir(os.path.join(game_root, "modules")):
+        print("sync: %s does not look like a game project (no modules/ folder)" % game_root)
+        return 2
     copied = 0
     updated = 0
     unchanged = 0
@@ -109,16 +154,19 @@ def cmd_push(game_root, manifest):
             os.remove(os.path.join(HERE, rel))
             print("  drop    %s" % rel)
             removed += 1
-    print("push complete: %d new, %d updated, %d removed, %d unchanged" % (copied, updated, removed, unchanged))
+    print("push complete (%s): %d new, %d updated, %d removed, %d unchanged"
+          % (os.path.basename(game_root), copied, updated, removed, unchanged))
     print("next: review with 'git -C giveandgo-engine status', commit and push the framework repo")
     return 0
 
 
 def cmd_status(game_root, manifest):
+    if not os.path.isdir(os.path.join(game_root, "modules")):
+        print("sync: %s does not look like a game project (no modules/ folder)" % game_root)
+        return 2
     missing_in_framework = []
     differs = []
     missing_in_game = []
-    extra_in_framework = []
     for entry in manifest["shared"]:
         game_files = set(collect_files(game_root, entry, manifest))
         framework_files = set(collect_files(HERE, entry, manifest))
@@ -132,14 +180,15 @@ def cmd_status(game_root, manifest):
     for title, items in [
         ("missing in framework (game has it, run push)", missing_in_framework),
         ("differs (run push to update the framework)", differs),
-        ("only in framework (game does not have it, push removes it)", missing_in_game),
+        ("only in framework (game does not have it, run pull)", missing_in_game),
     ]:
         if items:
             print("%s: %d" % (title, len(items)))
             for rel in items:
                 print("  - %s" % rel)
     if not (missing_in_framework or differs or missing_in_game):
-        print("in sync: the game and the framework are identical for every shared path")
+        print("in sync (%s): the game and the framework are identical for every shared path"
+              % os.path.basename(game_root))
         return 0
     return 1
 
@@ -166,30 +215,35 @@ def cmd_pull(target, manifest, force):
         copy_file(source_root, target, rel)
         print("  pull  %s" % rel)
         copied += 1
-    print("pull complete: %d copied, %d already identical, %d skipped (exist, use --force to overwrite)" % (copied, identical, len(skipped)))
+    print("pull complete (%s): %d copied, %d already identical, %d skipped (exist, use --force to overwrite)"
+          % (os.path.basename(os.path.abspath(target)), copied, identical, len(skipped)))
     for rel in skipped:
         print("  skip  %s" % rel)
     return 0
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Sync the giveandgo-engine framework with a game project.")
+    parser = argparse.ArgumentParser(description="Sync the giveandgo-engine framework with a Give & Go game project.")
     parser.add_argument("command", choices=["push", "pull", "status"])
-    parser.add_argument("target", nargs="?", default=None, help="pull: game project folder (default: parent of the framework repo)")
+    parser.add_argument("target", nargs="?", default=None, help="pull: game project folder (default: --game or the current game folder)")
     parser.add_argument("--force", action="store_true", help="pull: overwrite files that already exist")
     parser.add_argument("--project", action="store_true", help="pull: copy template/project.godot when the target has none")
-    parser.add_argument("--game", default=None, help="push/status: game project folder (default: parent of the framework repo)")
+    parser.add_argument("--game", default=None, help="game project folder (default: the current game folder or the only sibling game)")
     args = parser.parse_args(argv)
     manifest = load_manifest()
     if args.command in ("push", "status"):
-        game_root = os.path.abspath(args.game) if args.game else os.path.dirname(HERE)
-        if not os.path.isdir(os.path.join(game_root, "modules")):
-            print("sync: %s does not look like a game project (no modules/ folder); use --game <folder>" % game_root)
+        game_root = resolve_game(args)
+        if game_root is None:
             return 2
         if args.command == "push":
             return cmd_push(game_root, manifest)
         return cmd_status(game_root, manifest)
-    target = os.path.abspath(args.target) if args.target else os.path.dirname(HERE)
+    if args.target:
+        target = os.path.abspath(args.target)
+    else:
+        target = resolve_game(args)
+        if target is None:
+            return 2
     os.makedirs(target, exist_ok=True)
     code = cmd_pull(target, manifest, args.force)
     if args.project:

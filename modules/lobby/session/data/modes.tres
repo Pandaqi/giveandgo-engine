@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="ModeCatalog" format=3]
+
+[ext_resource type="Script" path="res://modules/lobby/session/mode-def.gd" id="1_kxe0c"]
+[ext_resource type="Script" path="res://modules/lobby/session/mode-catalog.gd" id="2_1tjpf"]
+
+[sub_resource type="Resource" id="Resource_fwff3"]
+script = ExtResource("1_kxe0c")
+id = &"campaign"
+title = "Campaign"
+menu_label = "CAMPAIGN"
+note = "Co-op waves  ·  1–8 players"
+subtitle = "CAMPAIGN  ·  CO-OP BALL BOUNCING  ·  1–8 PLAYERS"
+ready_text = "Everyone is ready — off to the campaign!"
+scene = "res://modules/campaign/campaign.tscn"
+
+[sub_resource type="Resource" id="Resource_abd55"]
+script = ExtResource("1_kxe0c")
+id = &"versus"
+title = "Versus"
+menu_label = "VERSUS"
+note = "Free-for-all duel  ·  2–8 players"
+subtitle = "VERSUS  ·  FREE-FOR-ALL DUEL  ·  2–8 PLAYERS"
+ready_text = "Everyone is ready — FIGHT!"
+scene = "res://modules/lobby/versus/versus.tscn"
+min_players = 2
+order = 1
+
+[sub_resource type="Resource" id="Resource_hput0"]
+script = ExtResource("1_kxe0c")
+id = &"arcade"
+title = "Target Rush"
+menu_label = "TARGET RUSH"
+note = "Arcade score attack  ·  1–8 players"
+subtitle = "TARGET RUSH  ·  ARCADE SCORE ATTACK  ·  1–8 PLAYERS"
+ready_text = "Everyone is ready — start the round!"
+scene = "res://modules/arcade/target-rush.tscn"
+order = 2
+
+[sub_resource type="Resource" id="Resource_pqrr6"]
+script = ExtResource("1_kxe0c")
+id = &"teamshot"
+title = "Teamshot"
+menu_label = "TEAMSHOT"
+note = "Co-op score attack  ·  1–8 players"
+subtitle = "TEAMSHOT  ·  CO-OP SCORE ATTACK  ·  1–8 PLAYERS"
+ready_text = "Everyone is ready — Teamshot starts!"
+scene = "res://modules/lobby/teamshot/teamshot.tscn"
+order = 3
+
+[sub_resource type="Resource" id="Resource_nxndl"]
+script = ExtResource("1_kxe0c")
+id = &"teamshot-weekly"
+title = "Teamshot of the Week"
+menu_label = "TEAMSHOT OF THE WEEK"
+note = "Seeded co-op score attack  ·  new seed every week"
+subtitle = "TEAMSHOT OF THE WEEK  ·  SEEDED CO-OP SCORE ATTACK  ·  1–8 PLAYERS"
+ready_text = "Everyone is ready — this week's Teamshot starts!"
+scene = "res://modules/lobby/teamshot/teamshot.tscn"
+weekly = true
+order = 4
+
+[sub_resource type="Resource" id="Resource_wvddk"]
+script = ExtResource("1_kxe0c")
+id = &"comeback"
+title = "Comeback!"
+menu_label = "COMEBACK!"
+note = "Boomerang chain Teamshot  ·  1–8 players"
+subtitle = "COMEBACK!  ·  BOOMERANG CHAIN TEAMSHOT  ·  1–8 PLAYERS"
+ready_text = "Everyone is ready — boomerangs up!"
+scene = "res://modules/lobby/teamshot/teamshot.tscn"
+ruleset_path = "res://modules/lobby/teamshot/data/comeback.tres"
+order = 5
+
+[resource]
+script = ExtResource("2_1tjpf")
+modes = Array[ExtResource("1_kxe0c")]([SubResource("Resource_fwff3"), SubResource("Resource_abd55"), SubResource("Resource_hput0"), SubResource("Resource_pqrr6"), SubResource("Resource_nxndl"), SubResource("Resource_wvddk")])

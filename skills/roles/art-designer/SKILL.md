@@ -8,7 +8,7 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
 - `tools/art/raster.py`: software pixel canvas (rects, ellipses, outlines,
   noise, PNG writing via Python stdlib only).
 - `tools/art/crew/` package: **The Go Crew**, the 12 shared player avatars
-  (15 frames of 44 px each: `paint.py` helpers, `roster_a.py` and
+  (18 frames of 44 px each, incl. WIN, LOSE and WAVE: `paint.py` helpers, `roster_a.py` and
   `roster_b.py` avatars, `sheets.py` poses and the sheet writer). The art
   rules are in `docs/franchise-plan.md` section 7: ink, own colours, neutral
   grey team-cloth that takes the player colour, one big silhouette shape per
@@ -19,21 +19,27 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
   the travel direction, so keep eyes, snouts and leading shapes on the right
   and trailing shapes (tails, wings) on the left.
 - `tools/art/arenas.py`: theme palettes and the shared atlas/decor/bouncy/
-  spike painters; ten themes as 4 × 5 autotile atlases plus 640 × 360 painted
-  backdrops; arcade arenas; lab arena.
-- `tools/art/themes_classic.py`: the polished Mossy Ruins reference look
+  spike painters; 14 themes as 4 × 5 autotile atlases plus 640 × 360 painted
+  backdrops; arcade arenas; lab arena. Theme painters live in the
+  `tools/art/themes/` package (`classic.py`, `extra.py`, `more.py`,
+  `bistro.py` + `bistro_bg.py`, `sun.py`) and theme art under
+  `modules/arenas/themes/<classic|kitchen|sun>/<name>/`.
+- `tools/art/themes/classic.py`: the polished Mossy Ruins reference look
   (weathered tiles with hanging moss, layered backdrop with moon, ruins, mist,
   vines) and Sky Citadel (gilt palace tiles, sunset floating islands and
   citadel towers).
-- `tools/art/themes_extra.py`: to the same standard, Crystal Caverns (crystal
+- `tools/art/themes/extra.py`: to the same standard, Crystal Caverns (crystal
   tiles, cave with glowing crystals), Ember Keep (ember-lit basalt, fortress
   at sunset) and Frozen Spire (snow-capped ice tiles, aurora and spire
   mountains).
-- `tools/art/themes_more.py`: the five newer themes — Sunken Galleon
+- `tools/art/themes/more.py`: the five newer themes — Sunken Galleon
   (waterlogged planks, reef backdrop), Clockwork Foundry (brass plates, giant
   gears), Thornwood Canopy (bark tiles, autumn leaf caps, sunset forest),
   Neon Rooftops (dark slate with neon trim, rainy skyline) and Desert Caravan
   (sandstone with turquoise inlay, dunes and pyramids).
+- `tools/art/themes/bistro.py` + `bistro_bg.py`: the three Foodball kitchens
+  (Mosslight Bistro, Hearthspice Kitchen, Moonpetal Patisserie);
+  `tools/art/themes/sun.py`: the Sun Temple (Comeback! prototype).
 - `tools/art/worldmap/` package: the tiled campaign world map — terrain
   spritesheet, decor prop spritesheet, 10 landmark sprites, mode/lock/check
   icons and the editable layout JSON

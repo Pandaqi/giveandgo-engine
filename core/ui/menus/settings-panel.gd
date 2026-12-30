@@ -15,7 +15,7 @@ extends Control
 signal changed(settings: GameSettings)
 signal closed()
 
-enum RowKind { TOGGLE, VOLUME, SHAKE }
+enum RowKind { TOGGLE, VOLUME, SHAKE, FLASH, PATTERN }
 
 ## One settings row: which value it edits and how the screen presents it.
 class SettingRow:
@@ -77,6 +77,11 @@ static func _build_rows() -> Array[SettingRow]:
 		SettingRow.new(&"show_controls_hint", "Control hints", "Show the key hint rows on the HUD, login screen and lobby screens.", RowKind.TOGGLE),
 		SettingRow.new(&"show_feedback_text", "Feedback text", "Show short callouts like PASS! or STOMP! on the play field. Off: no on-field feedback text.", RowKind.TOGGLE),
 		SettingRow.new(&"flow_enabled", "Flow meter", "Charge FLOW with skilled plays for bonus lives. Off: no FLOW meter, callouts or rewards.", RowKind.TOGGLE),
+		SettingRow.new(&"flash_intensity", "Screen flash", "Strength of the full-screen flash on hits and wins. Off: no screen flash.", RowKind.FLASH),
+		SettingRow.new(&"team_pattern", "Colour-blind patterns", "Adds stripes or chevrons to team colours so players are easy to tell apart without relying on hue.", RowKind.PATTERN),
+		SettingRow.new(&"large_text", "Large text", "Use bigger text on menus, HUD and login screens.", RowKind.TOGGLE),
+		SettingRow.new(&"toggle_aim", "Toggle aim", "Press throw once to aim and press again to throw. Off: hold throw to aim and release to throw.", RowKind.TOGGLE),
+		SettingRow.new(&"pad_swap", "Swap gamepad buttons", "Swap the gamepad jump and dash buttons.", RowKind.TOGGLE),
 	]
 
 
@@ -214,6 +219,11 @@ func _change(index: int, direction: int) -> void:
 	elif row.kind == RowKind.SHAKE:
 		var shake_step := clampi(roundi(_settings.screen_shake * 10.0) + direction, 0, 15)
 		_settings.screen_shake = float(shake_step) / 10.0
+	elif row.kind == RowKind.FLASH:
+		var flash_step := clampi(roundi(_settings.flash_intensity * 10.0) + direction, 0, 10)
+		_settings.flash_intensity = float(flash_step) / 10.0
+	elif row.kind == RowKind.PATTERN:
+		_settings.team_pattern = posmod(_settings.team_pattern + direction, 3)
 	_commit()
 
 
@@ -231,6 +241,12 @@ func _toggle(index: int) -> void:
 			_settings.show_feedback_text = not _settings.show_feedback_text
 		&"flow_enabled":
 			_settings.flow_enabled = not _settings.flow_enabled
+		&"large_text":
+			_settings.large_text = not _settings.large_text
+		&"toggle_aim":
+			_settings.toggle_aim = not _settings.toggle_aim
+		&"pad_swap":
+			_settings.pad_swap = not _settings.pad_swap
 		_:
 			return
 	_commit()
@@ -269,6 +285,16 @@ func _value_text(key: StringName) -> String:
 			return _on_off(_settings.show_feedback_text)
 		&"flow_enabled":
 			return _on_off(_settings.flow_enabled)
+		&"flash_intensity":
+			return "%d%%" % roundi(_settings.flash_intensity * 100.0)
+		&"team_pattern":
+			return ["OFF", "STRIPES", "CHEVRONS"][clampi(_settings.team_pattern, 0, 2)]
+		&"large_text":
+			return _on_off(_settings.large_text)
+		&"toggle_aim":
+			return _on_off(_settings.toggle_aim)
+		&"pad_swap":
+			return _on_off(_settings.pad_swap)
 	return ""
 
 

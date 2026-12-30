@@ -18,9 +18,12 @@ enum Frame {
 	THROW,
 	CATCH,
 	CLING,
+	WIN,
+	LOSE,
+	WAVE,
 }
 
-const FRAME_COUNT := 15
+const FRAME_COUNT := 18
 const RUN_FRAMES: Array[int] = [Frame.RUN_0, Frame.RUN_1, Frame.RUN_2, Frame.RUN_3]
 ## The crew sheet has one row of frames per avatar; every Give & Go game uses
 ## the same 12-avatar roster (tools/art/crew/sheets.py).

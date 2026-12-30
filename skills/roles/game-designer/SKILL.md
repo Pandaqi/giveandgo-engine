@@ -50,7 +50,7 @@ keep improving.
 | Monster types | `tools/authoring/author-specs.gd` |
 | Gate types | `tools/authoring/author-specs.gd` |
 | Modes | `tools/authoring/author-campaign.gd` (`MODE_DEFS`) |
-| Presets (snappy, cozy, classic) | `tools/authoring/author-tuning.gd` |
+| Presets (snappy, cozy, classic) | `tools/authoring/steps/author-tuning.gd` |
 
 Never put a gameplay number directly in a script.
 

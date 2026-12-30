@@ -1,6 +1,7 @@
 extends RefCounted
 ## Authors data resources that stay data: ball types, monster types, bonus gate
-## types, arena tile themes and the Teamshot ruleset of this game.
+## types and arena tile themes (rulesets and the mode catalog live in
+## author-modes.gd).
 
 const AuthorIO := preload("res://tools/authoring/author-io.gd")
 const BALL_DIR := "res://modules/balls/specs"
@@ -9,18 +10,20 @@ const GOAL_DIR := "res://modules/goals/specs"
 ## Gates are one tile in size: radius 16 fits a 32 px cell and sits grid-aligned.
 const GATE_RADIUS := 16.0
 const THEME_DIR := "res://modules/arenas/themes"
-const TEAMSHOT_RULESET_PATH := "res://modules/lobby/teamshot/data/kickback.tres"
-## One arena tile theme to author: folder name, display label and accent colour.
+## One arena tile theme to author: folder name, display label, accent colour
+## and category folder under THEME_DIR (classic regions, kitchen, sun).
 class ThemeDef:
 	extends RefCounted
 	var name: String
 	var label: String
 	var accent: Color
+	var group: String
 
-	func _init(theme_name: String, theme_label: String, theme_accent: Color) -> void:
+	func _init(theme_name: String, theme_label: String, theme_accent: Color, theme_group: String = "classic") -> void:
 		name = theme_name
 		label = theme_label
 		accent = theme_accent
+		group = theme_group
 
 
 static func _theme_defs() -> Array[ThemeDef]:
@@ -35,6 +38,10 @@ static func _theme_defs() -> Array[ThemeDef]:
 		ThemeDef.new("thornwood-canopy", "Thornwood Canopy", Color(1.0, 0.58, 0.28, 1.0)),
 		ThemeDef.new("neon-rooftops", "Neon Rooftops", Color(1.0, 0.36, 0.72, 1.0)),
 		ThemeDef.new("desert-caravan", "Desert Caravan", Color(0.35, 0.88, 0.82, 1.0)),
+		ThemeDef.new("mosslight-bistro", "Mosslight Bistro", Color(1.0, 0.88, 0.5, 1.0), "kitchen"),
+		ThemeDef.new("hearthspice-kitchen", "Hearthspice Kitchen", Color(1.0, 0.7, 0.4, 1.0), "kitchen"),
+		ThemeDef.new("moonpetal-patisserie", "Moonpetal Patisserie", Color(1.0, 0.72, 0.9, 1.0), "kitchen"),
+		ThemeDef.new("sun-temple", "Sun Temple", Color(1.0, 0.86, 0.4, 1.0), "sun"),
 	]
 
 
@@ -43,28 +50,7 @@ func run() -> bool:
 	ok = _enemies() and ok
 	ok = _goals() and ok
 	ok = _themes() and ok
-	ok = _teamshot() and ok
 	return ok
-
-
-## This game's Teamshot ruleset: the shared co-op mode plays Kickback! with
-## the arcade arenas, the match ball and the basic monsters.
-func _teamshot() -> bool:
-	var ruleset := TeamshotRuleset.new()
-	ruleset.id = &"kickback"
-	ruleset.title = "KICKBACK! TEAMSHOT"
-	ruleset.subtitle = "Teamshot  —  Kickback! co-op score attack"
-	ruleset.arena_paths = [
-		"res://modules/arcade/arenas/sunny-yard/arena.tres",
-		"res://modules/arcade/arenas/bumper-loft/arena.tres",
-	]
-	ruleset.ball_spec_paths = ["%s/match-ball.tres" % BALL_DIR]
-	ruleset.enemy_spec_paths = [
-		"%s/slime.tres" % ENEMY_DIR,
-		"%s/bat.tres" % ENEMY_DIR,
-		"%s/grub.tres" % ENEMY_DIR,
-	]
-	return _save(ruleset, TEAMSHOT_RULESET_PATH)
 
 
 func _balls() -> bool:
@@ -74,6 +60,13 @@ func _balls() -> bool:
 		Color(0.93, 0.66, 0.36, 1.0), Color(1.0, 0.72, 0.36, 0.85), 2, 1.3, 0.86, 1.25, -0.12, 0.84, 1.4), "%s/heavy-ball.tres" % BALL_DIR) and ok
 	ok = _save(_ball(&"blaze-ball", "Blaze Ball", "Small, fast and springy. Kicks like a rocket and loves bouncy pads; its light frame shoves less.",
 		Color(1.0, 0.45, 0.3, 1.0), Color(1.0, 0.56, 0.2, 0.9), 1, 0.8, 1.18, 0.8, 0.1, 1.16, 0.85), "%s/blaze-ball.tres" % BALL_DIR) and ok
+	# Boomerang Ball: flies out, then homes back to its thrower (Comeback! and the Lab).
+	var boomerang := _ball(&"boomerang-ball", "Boomerang Ball", "Flies out, then homes back to the thrower. Catch the return to keep it and keep the chain alive.",
+		Color(1.0, 0.85, 0.45, 1.0), Color(1.0, 0.9, 0.5, 0.9), 1, 1.0, 1.0, 0.7, 0.0, 1.0, 0.9)
+	boomerang.behavior = &"boomerang"
+	boomerang.return_delay = 0.75
+	boomerang.return_accel = 1900.0
+	ok = _save(boomerang, "%s/boomerang-ball.tres" % BALL_DIR) and ok
 	return ok
 
 
@@ -453,15 +446,16 @@ func _goals() -> bool:
 func _themes() -> bool:
 	var ok := true
 	for def in _theme_defs():
+		var folder := "%s/%s/%s" % [THEME_DIR, def.group, def.name]
 		var theme := TileTheme.new()
 		theme.display_name = def.label
-		theme.atlas = _texture("%s/%s/atlas.png" % [THEME_DIR, def.name])
-		theme.background = _texture("%s/%s/background.png" % [THEME_DIR, def.name])
+		theme.atlas = _texture("%s/atlas.png" % folder)
+		theme.background = _texture("%s/background.png" % folder)
 		theme.accent = def.accent
 		if theme.atlas == null or theme.background == null:
 			push_error("themes: missing art for %s (run tools/generate-assets.py and import first)" % def.name)
 			return false
-		ok = _save(theme, "%s/%s/theme.tres" % [THEME_DIR, def.name]) and ok
+		ok = _save(theme, "%s/theme.tres" % folder) and ok
 	return ok
 
 

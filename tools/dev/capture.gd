@@ -7,8 +7,13 @@ extends SceneTree
 ##   scene=campaign|arcade|teamshot|lab|versus|login|menu, or a direct
 ##             res://modules/<mode>/<scene>.tscn path for any GameStage scene
 ##   start=1|0   bot=1|0   assist=1|0 (invulnerable only; default 0)
-##   arena=N  (arcade / teamshot: force arena index N, e.g. 0 = Sunny Yard,
-##             1 = Bumper Loft)
+##   arena=N  (arcade / teamshot: pick arena index N of the loaded list, e.g.
+##             0 = Sunny Yard, 1 = Bumper Loft, 2 = the third arena of that
+##             ruleset; teamshot forces the exact index every round)
+##   ruleset=res://...tres (teamshot: play this TeamshotRuleset instead of
+##             the game's default, e.g. a second game's ruleset)
+##   kitchen=N (any mode with a start_kitchen_index property, e.g. Foodball:
+##             open that kitchen index first)
 ##   cheat=1|0 (bot teleports to the next route waypoint after 1.2 s stuck)
 ##   map=1|2 (campaign: stay on the world map instead of starting; 2 opens the
 ##             landmark's play settings panel)  tutorial=1|0 (force level 0 only)
@@ -24,6 +29,15 @@ extends SceneTree
 ##             section with the colour pickers)
 ##   settings=1|0 (open the settings panel over the pause menu)
 ##   seed=N  (fixed RNG seed for repeatable recordings; 0 = random)
+##   hires=1|0 (stills only: run the window at 1920 x 1080 and save at that
+##             size; the 1280 x 720 canvas scales up, default 0)
+##   replay=record|<name|path>  record the scenario's PlayerIntent stream to
+##             a .replay tape, or play a saved tape back instead of live input
+##             (the bot is off during playback; recorded seats are restored).
+##             Tapes go to replay_dir (default <out>/replays) as <name>.replay;
+##             replay_name=<name> names the tape, loop=1 loops playback.
+##   gif=1|0  webm=1|0  export the captured run to <name>.gif / <name>.webm
+##             in replay_dir with ffmpeg (frames grabbed from the window)
 
 const BotPilot := preload("res://tools/dev/bot-pilot.gd")
 const SCENES := {
@@ -41,6 +55,7 @@ const DEMO_SCHEMES: Array[StringName] = [&"kb-left", &"kb-right", &"kb-mouse", &
 var _args: Dictionary = {}
 var _over_since: float = 0.0
 var _sweep_age: Dictionary = {}
+var _hires: bool = false
 
 
 func _initialize() -> void:
@@ -57,6 +72,31 @@ func _arg(key: String, fallback: String) -> String:
 	return str(_args.get(key, fallback))
 
 
+## Applies capture keys that a mode reads while it builds its tree: a Teamshot
+## ruleset (`ruleset=res://...tres`) and a mode's first kitchen (`kitchen=N`
+## for any director with a `start_kitchen_index` property, e.g. Foodball).
+func _apply_pre_ready_args(node: Node) -> void:
+	var ruleset_arg := _arg("ruleset", "")
+	if not ruleset_arg.is_empty() and _has_property(node, "custom_ruleset"):
+		if ResourceLoader.exists(ruleset_arg):
+			node.set("custom_ruleset", load(ruleset_arg))
+		else:
+			printerr("capture: ruleset not found ", ruleset_arg)
+	var kitchen_arg := _arg("kitchen", "")
+	if not kitchen_arg.is_empty() and _has_property(node, "start_kitchen_index"):
+		node.set("start_kitchen_index", maxi(int(kitchen_arg), 0))
+	var arena_arg := _arg("arena", "")
+	if not arena_arg.is_empty() and _has_property(node, "forced_arena_index"):
+		node.set("forced_arena_index", maxi(int(arena_arg), 0))
+
+
+func _has_property(node: Node, property_name: String) -> bool:
+	for info: Dictionary in node.get_property_list():
+		if str(info.get("name", "")) == property_name:
+			return true
+	return false
+
+
 func _run() -> void:
 	var scene_key := _arg("scene", "campaign")
 	var shot_name := _arg("name", scene_key)
@@ -70,12 +110,35 @@ func _run() -> void:
 	var stop_on_win := _arg("stop_on_win", "0") == "1"
 	var players := clampi(int(_arg("players", "1")), 1, 4)
 	var clip := _arg("clip", "0") == "1"
+	_hires = _arg("hires", "0") == "1" and not clip
+	var replay_arg := _arg("replay", "")
+	var recording := replay_arg == "record"
+	var want_gif := _arg("gif", "0") == "1"
+	var want_webm := _arg("webm", "0") == "1"
+	var replay_dir := _arg("replay_dir", out_dir.path_join("replays"))
+	var replay_name := _arg("replay_name", shot_name)
+	var loop_replay := _arg("loop", "0") == "1"
+	var playback: Replay.Tape = null
+	if not replay_arg.is_empty() and not recording:
+		playback = Replay.Tape.load_file(Replay.resolve_path(replay_arg, replay_dir))
+		if playback == null:
+			printerr("capture: cannot load replay ", replay_arg)
+			quit(1)
+			return
+	if recording and clip:
+		printerr("capture: replay=record cannot be combined with clip=1")
+		quit(1)
+		return
 	var stills: Array[float] = []
 	for piece in _arg("stills", "1.0").split(",", false):
 		if float(piece) > 0.0:
 			stills.append(float(piece))
 	if not clip:
 		DirAccess.make_dir_recursive_absolute(out_dir)
+	if _hires:
+		# The canvas_items stretch scales the 1280 x 720 canvas up to the window.
+		root.size = Vector2i(1920, 1080)
+		DisplayServer.window_set_size(Vector2i(1920, 1080))
 	var scene_path := str(SCENES.get(scene_key, ""))
 	if scene_key.begins_with("res://"):
 		scene_path = scene_key
@@ -89,13 +152,29 @@ func _run() -> void:
 		quit(1)
 		return
 	var scene_root := packed.instantiate()
+	_apply_pre_ready_args(scene_root)
 	root.add_child(scene_root)
 	await process_frame
 	await process_frame
 	var stage: GameStage = scene_root.get("stage") as GameStage
+	var recorder: Replay.Recorder = null
+	var pilot: Replay.Pilot = null
 	if stage != null:
-		for index in mini(players, DEMO_SCHEMES.size()):
-			stage.input_hub.debug_join(DEMO_SCHEMES[index], index)
+		if playback != null:
+			pilot = Replay.Pilot.new()
+			pilot.name = "ReplayPilot"
+			pilot.setup(playback, stage.input_hub, loop_replay)
+			scene_root.add_child(pilot)
+			pilot.start()
+			print("capture: replay playback %s (%s)" % [replay_arg, playback.summary()])
+		else:
+			for index in mini(players, DEMO_SCHEMES.size()):
+				stage.input_hub.debug_join(DEMO_SCHEMES[index], index)
+			if recording:
+				recorder = Replay.Recorder.new()
+				recorder.name = "ReplayRecorder"
+				scene_root.add_child(recorder)
+				recorder.begin(stage.input_hub, {"scene": scene_key, "ruleset": _arg("ruleset", ""), "seed": int(_arg("seed", "0"))})
 	elif scene_key == "login":
 		# Shared login screen: join demo players on its own hub so the seat
 		# cards show real avatars and colours.
@@ -130,6 +209,8 @@ func _run() -> void:
 				if world_map != null:
 					world_map.call("_confirm")
 	var seed_value := int(_arg("seed", "0"))
+	if playback != null and seed_value == 0:
+		seed_value = playback.seed_value
 	if seed_value != 0:
 		seed(seed_value)
 		var prof: Variant = scene_root.get("profile")
@@ -138,6 +219,7 @@ func _run() -> void:
 		var world: Variant = scene_root.get("world")
 		if world != null and world.rng != null:
 			world.rng.seed = seed_value
+		Replay.apply_seed(stage, seed_value)
 	if (scene_key == "arcade" or scene_key == "teamshot") and _arg("arena", "") != "":
 		# A round avoids repeating the current arena; with the current index set
 		# to the next one, the next pick always lands on the requested one.
@@ -165,7 +247,7 @@ func _run() -> void:
 		var settings_chrome: Variant = scene_root.get("chrome")
 		if settings_chrome != null:
 			settings_chrome.open_settings()
-	if use_bot and stage != null:
+	if use_bot and stage != null and pilot == null:
 		var bot := BotPilot.new()
 		bot.stage = stage
 		bot.assist = assist
@@ -181,10 +263,24 @@ func _run() -> void:
 	var saved := 0
 	var debug := _arg("debug", "0") == "1"
 	var next_log := 0.0
+	var exporting := (want_gif or want_webm) and not clip
+	var frames_dir := ""
+	var frame_count := 0
+	if exporting:
+		frames_dir = OS.get_temp_dir().path_join("gg-capture-frames-%d" % OS.get_process_id())
+		ReplayExport.remove_dir(frames_dir)
+		DirAccess.make_dir_recursive_absolute(frames_dir)
 	while elapsed < seconds:
 		await process_frame
 		var delta := root.get_process_delta_time()
 		elapsed += delta
+		if exporting:
+			var frame_image := root.get_texture().get_image()
+			if frame_image != null:
+				frame_image.save_png(frames_dir.path_join("frame%05d.png" % frame_count))
+				frame_count += 1
+		if pilot != null and not pilot.active and not loop_replay and not clip:
+			break
 		if sweep:
 			_sweep(stage, delta)
 		if debug and elapsed >= next_log:
@@ -203,6 +299,27 @@ func _run() -> void:
 			_save_still(out_dir, shot_name, next_still, stills.size())
 			saved += 1
 			next_still += 1
+	if exporting:
+		if frame_count > 0:
+			var measured_fps := clampf(float(frame_count) / maxf(elapsed, 0.001), 1.0, 120.0)
+			var gif_path := replay_dir.path_join(shot_name + ".gif") if want_gif else ""
+			var webm_path := replay_dir.path_join(shot_name + ".webm") if want_webm else ""
+			var exported := ReplayExport.export(frames_dir, measured_fps, gif_path, webm_path)
+			for key: String in ["gif", "webm"]:
+				if not str(exported[key]).is_empty():
+					print("capture: %s %s (%.1f fps, %d frames)" % [key, str(exported[key]), measured_fps, frame_count])
+			for message: Variant in exported["errors"] as Array:
+				printerr("capture: ", str(message))
+		else:
+			printerr("capture: no frames were grabbed for gif/webm export (needs a windowed run)")
+		ReplayExport.remove_dir(frames_dir)
+	if recorder != null:
+		var recorded := recorder.finish()
+		var tape_path := replay_dir.path_join(replay_name + ".replay")
+		if recorded != null and recorded.save(tape_path):
+			print("capture: replay %s (%s)" % [tape_path, recorded.summary()])
+		else:
+			printerr("capture: could not save replay ", tape_path)
 	if not clip and saved == 0:
 		_save_still(out_dir, shot_name, 0, 1)
 		saved = 1
@@ -315,8 +432,9 @@ func _save_still(out_dir: String, shot_name: String, index: int, total: int) -> 
 	if image == null:
 		printerr("capture: no viewport image")
 		return
-	if image.get_width() != 1280 or image.get_height() != 720:
-		image.resize(1280, 720, Image.INTERPOLATE_NEAREST)
+	var want := Vector2i(1920, 1080) if _hires else Vector2i(1280, 720)
+	if image.get_width() != want.x or image.get_height() != want.y:
+		image.resize(want.x, want.y, Image.INTERPOLATE_NEAREST)
 	image.convert(Image.FORMAT_RGBA8)
 	var path := out_dir.path_join(shot_name + ".png") if total == 1 else out_dir.path_join("%s-%d.png" % [shot_name, index + 1])
 	image.save_png(path)

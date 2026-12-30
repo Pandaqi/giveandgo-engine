@@ -20,21 +20,43 @@ static var _schemes: Array[Dictionary] = []
 static var _picks: Dictionary = {}
 static var _button_setup: int = 2
 static var _max_players: int = 4
+static var _ruleset_path: String = ""
+static var _weekly: bool = false
 
 
-## Main menu: remembers which mode the login screen is preparing for.
+## Main menu: remembers which mode the login screen is preparing for, plus
+## the mode's Teamshot ruleset path and weekly flag from the game's catalog.
 static func choose_mode(mode_id: StringName) -> void:
 	_chosen_mode = mode_id
+	var entry := ModeCatalog.find(mode_id)
+	_ruleset_path = entry.ruleset_path if entry != null else ""
+	_weekly = entry.weekly if entry != null else false
 
 
 static func chosen_mode() -> StringName:
 	return _chosen_mode
 
 
+## Teamshot ruleset path picked by the chosen mode entry (empty = default).
+static func ruleset_path() -> String:
+	return _ruleset_path
+
+
+## True when the chosen mode is the seeded Teamshot of the week.
+static func is_weekly() -> bool:
+	return _weekly
+
+
+## Test/capture hook: presets the ruleset path and weekly flag directly.
+static func set_rule_selection(path: String, weekly: bool = false) -> void:
+	_ruleset_path = path
+	_weekly = weekly
+
+
 ## Login screen finished: snapshot every claimed seat and pick for the mode.
 static func begin(mode_id: StringName, hub: InputHub, picks: PlayerPicks) -> void:
 	_mode = mode_id
-	_chosen_mode = mode_id
+	choose_mode(mode_id)
 	_button_setup = hub.button_setup() if hub != null else 2
 	_max_players = hub.max_players() if hub != null else 4
 	_schemes = hub.export_schemes() if hub != null else []
@@ -78,8 +100,14 @@ static func apply_to(hub: InputHub, picks_out: PlayerPicks = null) -> bool:
 	return true
 
 
-## Forgets the saved session (back to the main menu / fresh login).
+## Forgets the saved session (back to the main menu / fresh login): also
+## resets the chosen mode, so a stale ruleset or weekly flag never leaks into
+## a later direct launch.
 static func clear() -> void:
 	_has_session = false
 	_schemes.clear()
 	_picks.clear()
+	_chosen_mode = MODE_CAMPAIGN
+	_mode = MODE_CAMPAIGN
+	_ruleset_path = ""
+	_weekly = false

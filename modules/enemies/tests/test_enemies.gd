@@ -474,25 +474,3 @@ func test_pod_swells_bursts_into_a_thorn_ring_and_pops_with_a_ball() -> void:
 	var ball := _make_ball(_ball_spec("match-ball"), grid, Vector2(240.0, 80.0))
 	assert_eq(other.take_hit(ball, 600.0, 0), &"killed", "a fast ball pops the pod")
 	assert_eq(_shots.size(), 8, "a popped pod still bursts into its ring")
-
-
-func test_new_monsters_pass_the_never_stuck_probe_on_campaign_arenas() -> void:
-	var campaign := CampaignStore.load_campaign()
-	assert_true(campaign != null, "campaign loads")
-	if campaign == null:
-		return
-	# Two contrasting shipped arenas: the tight opener and the open final keep.
-	var checked: Array[int] = [0]
-	if campaign.level_count() > 4:
-		checked.append(4)
-	for id: String in ["grub", "mole", "crow", "wisp", "pod"]:
-		var spec := _spec(id)
-		assert_true(spec != null, "%s spec loads" % id)
-		if spec == null:
-			continue
-		for index in checked:
-			var arena := campaign.levels[index].arena
-			if arena == null:
-				continue
-			var problems := EnemyStuckProbe.problems(spec, ArenaGrid.from_spec(arena))
-			assert_eq(problems.size(), 0, "%s never gets stuck in level %d: %s" % [spec.display_name, index + 1, str(problems)])

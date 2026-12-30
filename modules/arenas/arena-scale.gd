@@ -120,8 +120,22 @@ static func _grow_once(spec: ArenaSpec) -> ArenaSpec:
 
 
 static func _clearance_problems(spec: ArenaSpec, grid: ArenaGrid) -> PackedStringArray:
-	var checks := {"player": spec.player_spawns, "ball": spec.ball_spawns, "enemy": spec.enemy_spawns, "target": spec.target_spots}
+	var checks := _point_groups(spec)
 	return ArenaRules.clearance_problems(spec, grid, checks)
+
+
+## Every named point group the gates check, including marker groups.
+static func _point_groups(spec: ArenaSpec) -> Dictionary:
+	var checks := {"player": spec.player_spawns, "ball": spec.ball_spawns, "enemy": spec.enemy_spawns, "target": spec.target_spots}
+	for key: Variant in spec.markers.keys():
+		var points: Array[Vector2] = []
+		var raw: Variant = spec.markers[key]
+		if raw is Array:
+			for point: Variant in raw:
+				if point is Vector2:
+					points.append(point)
+		checks["marker:%s" % str(key)] = points
+	return checks
 
 
 ## Grows the arena by one step with the left-half column pair (pair, pair+1)
@@ -180,6 +194,16 @@ static func _grown(spec: ArenaSpec, pair: int, centre_stone: bool = false, doubl
 	cand.ball_spawns = _map_points(spec.ball_spawns, spec.tile_size, x_map, y_map)
 	cand.enemy_spawns = _map_points(spec.enemy_spawns, spec.tile_size, x_map, y_map)
 	cand.target_spots = _map_points(spec.target_spots, spec.tile_size, x_map, y_map)
+	var moved_markers := {}
+	for key: Variant in spec.markers.keys():
+		var points: Array[Vector2] = []
+		var raw: Variant = spec.markers[key]
+		if raw is Array:
+			for point: Variant in raw:
+				if point is Vector2:
+					points.append(point)
+		moved_markers[key] = _map_points(points, spec.tile_size, x_map, y_map)
+	cand.markers = moved_markers
 	cand.column_map = _compose(spec.column_map, x_map)
 	cand.row_map = _compose(spec.row_map, y_map)
 	cand.base_columns = spec.base_columns

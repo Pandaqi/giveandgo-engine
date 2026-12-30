@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ArenaSpec" format=3]
 
 [ext_resource type="Script" path="res://modules/arenas/arena-spec.gd" id="1_10tiy"]
-[ext_resource type="Resource" path="res://modules/arenas/themes/ember-keep/theme.tres" id="2_0lxip"]
+[ext_resource type="Resource" path="res://modules/arenas/themes/classic/ember-keep/theme.tres" id="2_0lxip"]
 
 [resource]
 script = ExtResource("1_10tiy")

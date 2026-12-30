@@ -1,9 +1,6 @@
 class_name Player
 extends Node2D
-## A player character: platforming on tile arenas (double jump, wall cling,
-## wall jump, 360 degree aim dash, dash-jump cancel, fast fall), body kicks,
-## dash-catch, a stack of held balls and hold-to-aim throws. Driven only by
-## PlayerIntent so any device or network can steer it.
+## A player character: platforming, kicks, dash-catch, held balls and throws.
 
 signal jumped(slot: int, position: Vector2, kind: StringName)
 @warning_ignore("unused_signal") signal landed(slot: int, impact_speed: float, position: Vector2)
@@ -16,7 +13,6 @@ signal dashed(slot: int, position: Vector2, direction: Vector2)
 const GROUP := &"players"
 const DIRECTION_DEADZONE := 0.15
 const MAX_HOLD_SLOTS := 3
-## Extra anchor offsets for the second and third held ball (behind the first).
 const HOLD_STACK_OFFSETS: Array[Vector2] = [Vector2(-16.0, 11.0), Vector2(16.0, 11.0)]
 
 var slot: int = 0
@@ -35,6 +31,8 @@ var frozen: bool = false
 ## Skin picked on the login screen: character row and tint colour.
 var character: int = 0
 var skin_color: Color = Color(0.0, 0.0, 0.0, 0.0)
+## Costume sheet override (see PlayerVisuals.set_costume); empty = standard.
+var costume_id: StringName = &""
 ## Aim-helper strength for this player (0 = none, 1 = full), set by the stage.
 var aim_assist: float = 0.0
 ## Target points the aim helper may pull toward, refreshed by the stage.
@@ -89,6 +87,7 @@ func setup(player_slot: int, player_tune: PlayerTune, ball_physics_tune: BallTun
 	_visuals = PlayerVisuals.new()
 	_visuals.set_color(color_for_display())
 	_visuals.set_character(character)
+	_visuals.set_costume(costume_id)
 	add_child(_visuals)
 	for index in MAX_HOLD_SLOTS:
 		var anchor := Node2D.new()
@@ -131,13 +130,15 @@ func place_hold_anchors(aim: Vector2, shift: float) -> void:
 			offset = HOLD_STACK_OFFSETS[mini(index - 1, HOLD_STACK_OFFSETS.size() - 1)]
 		_hold_anchors[index].position = base + offset
 
-## Applies the picked character row and tint colour (select screen).
-func apply_skin(character_index: int, color: Color) -> void:
+## Applies the picked character row, tint colour and optional costume sheet.
+func apply_skin(character_index: int, color: Color, costume: StringName = &"") -> void:
 	character = character_index
 	skin_color = color
+	costume_id = costume
 	if _visuals != null:
 		_visuals.set_character(character)
 		_visuals.set_color(color_for_display())
+		_visuals.set_costume(costume_id)
 
 ## Tint used for this player: the picked colour, else the slot colour.
 func color_for_display() -> Color:
@@ -412,8 +413,7 @@ func _end_dash() -> void:
 		_dash_grace_left = tune.dash_catch_grace
 		velocity = _dash_dir * tune.dash_speed * tune.dash_end_retain
 
-## Dash-jump cancel: JUMP during a dash ends it, drops dash momentum, jumps
-## and grants a moment of full air control (the skill move for turning).
+## Dash-jump cancel: JUMP during a dash ends it and grants full air control.
 func _try_dash_jump_cancel() -> bool:
 	if not tune.dash_jump_cancel_enabled or _jump_buffer_left <= 0.0:
 		return false

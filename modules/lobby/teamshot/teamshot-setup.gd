@@ -8,7 +8,9 @@ const UI_LAYER := 5
 
 
 ## Loads profile, tune, ruleset and the arena / ball / monster lists (test
-## overrides win; otherwise the ruleset paths are loaded).
+## overrides win; otherwise the ruleset chosen by the lobby session or the
+## default ruleset is loaded). Weekly mode seeds the round RNG with the
+## fixed weekly seed.
 static func load_data(director: TeamshotDirector) -> void:
 	director.profile = director.custom_profile if director.custom_profile != null else TuningStore.load_default()
 	if director.profile == null:
@@ -17,9 +19,16 @@ static func load_data(director: TeamshotDirector) -> void:
 	director.tune = find_tune(director.profile)
 	director.catalog = director.custom_catalog if director.custom_catalog != null else InputCatalog.load_default()
 	var ruleset := director.custom_ruleset
-	if ruleset == null and ResourceLoader.exists(DEFAULT_RULESET_PATH):
-		ruleset = load(DEFAULT_RULESET_PATH) as TeamshotRuleset
+	if ruleset == null:
+		var ruleset_path := LobbySession.ruleset_path()
+		if ruleset_path.is_empty() or not ResourceLoader.exists(ruleset_path):
+			ruleset_path = DEFAULT_RULESET_PATH
+		if ResourceLoader.exists(ruleset_path):
+			ruleset = load(ruleset_path) as TeamshotRuleset
 	director.ruleset = ruleset if ruleset != null else TeamshotRuleset.new()
+	director.weekly_mode = LobbySession.is_weekly()
+	director.weekly_label = TeamshotWeekly.week_label() if director.weekly_mode else ""
+	director.weekly_hash = TeamshotWeekly.ruleset_hash(director.ruleset, director.tune) if director.weekly_mode else ""
 	director.arenas = director.custom_arenas.duplicate()
 	if director.arenas.is_empty():
 		for path in director.ruleset.arena_paths:
@@ -38,6 +47,8 @@ static func load_data(director: TeamshotDirector) -> void:
 			if ResourceLoader.exists(path):
 				director.enemy_specs.append(load(path) as EnemySpec)
 	var seed_value := director.profile.round_tune.random_seed
+	if director.weekly_mode:
+		seed_value = TeamshotWeekly.weekly_seed()
 	if seed_value != 0:
 		director.rng.seed = seed_value
 	else:
@@ -88,6 +99,7 @@ static func build_tree(director: TeamshotDirector) -> void:
 	hud.name = "TeamshotHud"
 	ui_layer.add_child(hud)
 	hud.setup(director.profile.ui, director.profile.feedback)
+	hud.set_chain_title(chain_title(director.ruleset))
 	stage.feedback.popup_sink = Callable(hud, "show_popup")
 	director.hud = hud
 	var results := ResultsPanel.new()
@@ -96,6 +108,36 @@ static func build_tree(director: TeamshotDirector) -> void:
 	results.setup(director.profile.ui)
 	results.action_selected.connect(director._on_results_action)
 	director.results = results
+
+
+## HUD wording of the chain line for a ruleset: "PASS CHAIN" or "BOOMERANG CHAIN".
+static func chain_title(ruleset: TeamshotRuleset) -> String:
+	if ruleset != null and ruleset.chain_rule == &"boomerang":
+		return "BOOMERANG CHAIN"
+	return "PASS CHAIN"
+
+
+## A teammate caught a ball: in a boomerang-chain ruleset a clean catch cashes
+## the chain in for bonus points and pops the payout.
+static func on_catch(director: TeamshotDirector, slot: int, position: Vector2) -> void:
+	if director == null or director.rules == null or director.ruleset == null:
+		return
+	if director.state != TeamshotDirector.State.PLAYING or director.ruleset.chain_rule != &"boomerang":
+		return
+	var result := director.rules.register_catch(slot, director.tune.catch_score, director.tune.max_multiplier)
+	var points := int(result.get("points", 0))
+	if points <= 0:
+		return
+	var mult := int(result.get("multiplier", 1))
+	var feedback := director.stage.feedback
+	feedback.ring(position, director.profile.ui.good, 26.0, 0.24)
+	director.stage.audio.play(Sfx.TARGET, director.profile.feedback.sfx_target_db, 0.95 + 0.05 * float(mult))
+	if director.hud != null and feedback.popups_enabled:
+		var offset := director.profile.feedback.popup_target_offset
+		director.hud.show_popup(position + offset, "+%s" % UiKit.format_number(points), director.profile.ui.good)
+		if mult >= 2:
+			director.hud.show_popup(position + offset * 2.0, "CATCH x%d" % mult, director.profile.ui.accent)
+	director._update_hud()
 
 
 ## Debug overlay lines: team state, tune values and the stage readout.

@@ -1,22 +1,23 @@
 ; Engine configuration file.
-; Template for a new game on the towerfall-like-games framework.
-; Copy it to the new project root as project.godot, then set config/name and
-; config/description for your game. Keep the physics, warning and display
-; sections: the framework's physics guarantees, tests and UI assume them.
+; Template for a new Give & Go game on the giveandgo-engine framework.
+; Copy it to the new project root as project.godot (or run
+; `sync_framework.py pull . --project`), then set config/name and
+; config/description and rename `mygame` to your game id everywhere.
+; Keep the [giveandgo], [physics], [debug] and [display] sections: the
+; framework's tests, authoring and UI assume them.
 ;
-; It's best edited using the editor UI and not directly,
-; since the parameters that go here are not all obvious.
-;
-; Format:
-;   [section] ; section goes between []
-;   param=value ; assign values to parameters
+; [giveandgo] settings:
+;   default_profile  TuningProfile the game ships as its default
+;                    (TuningStore.default_profile_path(); empty = Kickback's).
+;   mode_catalog     ModeCatalog with the game's mode rows for the shared
+;                    main menu and login screen.
 
 config_version=5
 
 [application]
 
-config/name="Towerfall-like Game"
-config/description="A local multiplayer game built on the towerfall-like-games framework."
+config/name="Mygame"
+config/description="A local multiplayer game for 1-8 players built on the giveandgo-engine framework."
 run/main_scene="res://modules/lobby/main-menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://core/art/icon.svg"
@@ -31,6 +32,11 @@ gdscript/warnings/inference_on_variant=1
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+
+[giveandgo]
+
+default_profile="res://modules/mygame/data/mygame-default.tres"
+mode_catalog="res://modules/mygame/data/modes.tres"
 
 [layer_names]
 

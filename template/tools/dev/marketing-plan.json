@@ -1,0 +1,38 @@
+{
+  "title": "Mygame marketing kit",
+  "output": "docs/media/marketing",
+  "notes": [
+    "Stills are 1280 x 720 PNG; clips and montages are 60 fps H.264 MP4 with faststart.",
+    "Replace this stub with the real shot list and store copy for your game (see docs/marketing.md).",
+    "The capture driver needs a game scene key in tools/dev/capture.gd: add your mode there."
+  ],
+  "shots": [
+    {
+      "id": "title-screen",
+      "kind": "still",
+      "group": "ui",
+      "args": {
+        "scene": "menu",
+        "seconds": "1.6",
+        "players": "1"
+      },
+      "caption": "Title screen: [one-line pitch for Mygame]."
+    }
+  ],
+  "store": {
+    "app_name": "Mygame",
+    "short_description": "[One-sentence store pitch: what you do, how many players, one screen.]",
+    "long_description": "Mygame is a local-multiplayer Give & Go game for 1-8 players on one screen.\n\n[Two or three paragraphs: the hook, the modes, the fantasy and the visual style.]",
+    "features": [
+      "Local multiplayer for 1-8 players on one screen",
+      "Teamshot: shared co-op score attack",
+      "[Your main mode]"
+    ],
+    "tags": ["Local Multiplayer", "Co-op", "Pixel Graphics", "Party Game"],
+    "genres": ["Action", "Casual", "Indie"],
+    "players": "1-8 local players (single-player solo friendly)",
+    "languages": "English",
+    "requirements": "Windows 10, keyboard or gamepad",
+    "notes": "Rewrite every placeholder before uploading the store page."
+  }
+}

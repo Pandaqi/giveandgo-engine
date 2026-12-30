@@ -3,8 +3,8 @@ extends TestKit
 ## placement and deterministic firefly seeding.
 
 const TS := 32
-const MOSSY_THEME := "res://modules/arenas/themes/mossy-ruins/theme.tres"
-const CRYSTAL_THEME := "res://modules/arenas/themes/crystal-caverns/theme.tres"
+const MOSSY_THEME := "res://modules/arenas/themes/classic/mossy-ruins/theme.tres"
+const CRYSTAL_THEME := "res://modules/arenas/themes/classic/crystal-caverns/theme.tres"
 
 
 func _spec(theme: TileTheme, all_solid: bool = true) -> ArenaSpec:

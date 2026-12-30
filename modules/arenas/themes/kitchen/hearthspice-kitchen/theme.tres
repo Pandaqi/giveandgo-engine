@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TileTheme" format=3]
+
+[ext_resource type="Texture2D" path="res://modules/arenas/themes/kitchen/hearthspice-kitchen/atlas.png" id="1_4trjt"]
+[ext_resource type="Texture2D" path="res://modules/arenas/themes/kitchen/hearthspice-kitchen/background.png" id="2_h5hme"]
+[ext_resource type="Script" path="res://core/art/tile-theme.gd" id="3_ys82m"]
+
+[resource]
+script = ExtResource("3_ys82m")
+display_name = "Hearthspice Kitchen"
+atlas = ExtResource("1_4trjt")
+background = ExtResource("2_h5hme")
+accent = Color(1, 0.7, 0.4, 1)

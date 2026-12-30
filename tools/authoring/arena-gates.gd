@@ -32,7 +32,16 @@ const ENEMY_HALF := GameSizes.ENEMY_MAX_SIZE * 0.5
 
 
 static func named_points(spec: ArenaSpec) -> Dictionary:
-	return {"player": spec.player_spawns, "ball": spec.ball_spawns, "enemy": spec.enemy_spawns, "target": spec.target_spots}
+	var checks := {"player": spec.player_spawns, "ball": spec.ball_spawns, "enemy": spec.enemy_spawns, "target": spec.target_spots}
+	for key: Variant in spec.markers.keys():
+		var points: Array[Vector2] = []
+		var raw: Variant = spec.markers[key]
+		if raw is Array:
+			for point: Variant in raw:
+				if point is Vector2:
+					points.append(point)
+		checks["marker:%s" % str(key)] = points
+	return checks
 
 
 static func wrapping(spec: ArenaSpec) -> bool:

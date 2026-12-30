@@ -4,12 +4,24 @@ extends RefCounted
 ## can be edited in the inspector, copied, and swapped while the game runs.
 
 const DEFAULT_PROFILE_PATH := "res://core/tuning/data/kickback-default.tres"
+## A game overrides the default profile in project.godot: [giveandgo]
+## default_profile="res://modules/<game>/data/<game>-default.tres"
+const DEFAULT_PROFILE_SETTING := "giveandgo/default_profile"
 const USER_PRESET_DIR := "user://tuning-presets"
 const SHIPPED_PRESET_DIR := "res://core/tuning/data/presets"
 
 
+## Path of the profile the game ships as its default (project setting, else
+## the bundled Kickback profile).
+static func default_profile_path() -> String:
+	var configured := str(ProjectSettings.get_setting(DEFAULT_PROFILE_SETTING, ""))
+	if not configured.is_empty() and ResourceLoader.exists(configured):
+		return configured
+	return DEFAULT_PROFILE_PATH
+
+
 static func load_default() -> TuningProfile:
-	return load_profile(DEFAULT_PROFILE_PATH)
+	return load_profile(default_profile_path())
 
 
 ## Loads a profile from disk and returns a fresh, editable copy.

@@ -1,10 +1,8 @@
 class_name UiKit
 extends RefCounted
-## Shared pixel-UI helpers: fonts, the project theme, crafted nine-patch
-## surfaces (panel, seat card, signpost plate, ribbon, speech bubble, buttons,
-## keycap), pixel swatch frames and label helpers. Every screen uses these so
-## the whole game speaks one visual language. Detail pixels in the textures are
-## pure white and get tinted to any accent, player or mode colour at runtime.
+## Shared pixel-UI helpers: fonts, the project theme, nine-patch surfaces,
+## swatch frames and labels. White detail pixels tint to any accent or player
+## colour at runtime. UiKit.text_scale carries the Large text setting.
 
 const FONT_BOLD := "res://core/ui/fonts/PixeloidSansBold.ttf"
 const FONT_BODY := "res://core/ui/fonts/PixeloidSans.ttf"
@@ -60,10 +58,16 @@ static var _fonts: Dictionary = {}
 static var _textures: Dictionary = {}
 static var _tinted: Dictionary = {}
 static var _boxes: Dictionary = {}
+## Settings screen: large-text multiplier applied to every label and button.
+static var text_scale: float = 1.0
 
 
-## Loads one of the bundled pixel fonts once. Antialiasing and hinting are off
-## so pixel glyphs stay crisp at any size.
+## Font size after the large-text setting.
+static func scaled(size: int) -> int:
+	return clampi(roundi(size * text_scale), 8, 128)
+
+
+## Loads a bundled pixel font once, without antialiasing or hinting.
 static func font(kind: String) -> Font:
 	if _fonts.has(kind):
 		return _fonts[kind] as Font
@@ -301,9 +305,10 @@ static func scroll_style(ui: UiTune, part: String) -> StyleBoxFlat:
 
 static func label(text: String, font_size: int, color: Color, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var node := Label.new()
+	var used := scaled(font_size)
 	node.text = text
-	node.add_theme_font_override("font", font(font_kind_for_size(font_size)))
-	node.add_theme_font_size_override("font_size", font_size)
+	node.add_theme_font_override("font", font(font_kind_for_size(used)))
+	node.add_theme_font_size_override("font_size", used)
 	node.add_theme_color_override("font_color", color)
 	node.horizontal_alignment = alignment
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -363,7 +368,7 @@ static func style_bar(bar: ProgressBar, fill: Color) -> void:
 
 static func style_button(button: Button, ui: UiTune, gold: bool = false) -> void:
 	button.add_theme_font_override("font", font("bold"))
-	button.add_theme_font_size_override("font_size", ui.body_size)
+	button.add_theme_font_size_override("font_size", scaled(ui.body_size))
 	var main := INK if gold else ui.text
 	var hot := INK if gold else ui.accent
 	button.add_theme_color_override("font_color", main)
@@ -381,7 +386,7 @@ static func style_button(button: Button, ui: UiTune, gold: bool = false) -> void
 ## accent colour and a soft outline/shadow keep it readable straight on screen.
 static func style_menu_button(button: Button, ui: UiTune, font_size: int = -1) -> void:
 	button.add_theme_font_override("font", font("bold"))
-	button.add_theme_font_size_override("font_size", font_size if font_size > 0 else ui.body_size)
+	button.add_theme_font_size_override("font_size", scaled(font_size if font_size > 0 else ui.body_size))
 	button.add_theme_color_override("font_color", ui.text)
 	button.add_theme_color_override("font_hover_color", ui.accent)
 	button.add_theme_color_override("font_pressed_color", ui.accent)
@@ -402,7 +407,7 @@ static func style_check(check: CheckBox, ui: UiTune) -> void:
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		check.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	check.add_theme_font_override("font", font("body"))
-	check.add_theme_font_size_override("font_size", ui.small_size)
+	check.add_theme_font_size_override("font_size", scaled(ui.small_size))
 	check.add_theme_color_override("font_color", ui.text)
 	check.add_theme_color_override("font_hover_color", ui.accent)
 	check.add_theme_color_override("font_pressed_color", ui.accent)
@@ -429,7 +434,7 @@ static func style_swatch_picker(picker: ColorPickerButton, _ui: UiTune) -> void:
 
 static func style_option(option: OptionButton, ui: UiTune) -> void:
 	option.add_theme_font_override("font", font("body"))
-	option.add_theme_font_size_override("font_size", ui.small_size)
+	option.add_theme_font_size_override("font_size", scaled(ui.small_size))
 	option.add_theme_color_override("font_color", ui.text)
 	option.add_theme_color_override("font_hover_color", ui.accent)
 	option.add_theme_color_override("font_pressed_color", ui.accent)
@@ -441,7 +446,7 @@ static func style_option(option: OptionButton, ui: UiTune) -> void:
 
 static func style_line_edit(edit: LineEdit, ui: UiTune) -> void:
 	edit.add_theme_font_override("font", font("body"))
-	edit.add_theme_font_size_override("font_size", ui.small_size)
+	edit.add_theme_font_size_override("font_size", scaled(ui.small_size))
 	edit.add_theme_color_override("font_color", ui.text)
 	edit.add_theme_color_override("font_placeholder_color", ui.text_dim)
 	edit.add_theme_color_override("caret_color", ui.accent)

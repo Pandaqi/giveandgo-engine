@@ -19,6 +19,10 @@ extends Resource
 @export_range(0.25, 10.0, 0.05) var pass_window: float = 3.0
 @export_range(1, 5000, 1) var base_score: int = 25
 @export_range(0, 5000, 10) var life_bonus: int = 150
+@export_group("Boomerang Chain")
+## Points banked per multiplier step when a returning boomerang is caught
+## (boomerang chain rulesets only).
+@export_range(0, 500, 1) var catch_score: int = 20
 @export_group("Ranks")
 @export_range(0, 1000000, 50) var rank_s: int = 5000
 @export_range(0, 1000000, 50) var rank_a: int = 3000

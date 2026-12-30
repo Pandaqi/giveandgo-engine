@@ -1,43 +1,32 @@
 class_name MainMenu
 extends Node
-## Main menu of the game (the project's main scene). Pick a mode (Campaign,
-## Versus, Teamshot or Target Rush), jump into the Physics Lab sandbox, open the
-## Settings panel or quit. Play modes go to the shared login screen, which
-## hands the chosen seats to the mode scene. Mouse, keyboard and gamepad all
-## work; the menu is the only place before the one shared login screen.
+## Main menu of the game (the project's main scene). The play modes come from
+## the game's ModeCatalog (project setting `giveandgo/mode_catalog`, default
+## the Kickback! catalog); the Physics Lab sandbox (when the game has one), the
+## Settings panel and Quit follow. Play modes go to the shared login screen,
+## which hands the chosen seats to the mode scene. Mouse, keyboard and gamepad
+## all work; the menu is the only place before the one shared login screen.
 
 const LOGIN_SCENE := "res://modules/lobby/login.tscn"
 const LAB_SCENE := "res://modules/lab/lab.tscn"
 const UI_LAYER := 5
 const LAYOUT_SIZE := Vector2(1280.0, 720.0)
 const COLUMN_WIDTH := 420.0
-const MODE_BY_ID: Dictionary = {
-	&"campaign": &"campaign",
-	&"versus": &"versus",
-	&"arcade": &"arcade",
-	&"teamshot": &"teamshot",
-}
-const ENTRIES: Array[Dictionary] = [
-	{"id": &"campaign", "label": "CAMPAIGN", "note": "Co-op waves  ·  1–8 players"},
-	{"id": &"versus", "label": "VERSUS", "note": "Free-for-all duel  ·  2–8 players"},
-	{"id": &"arcade", "label": "TARGET RUSH", "note": "Arcade score attack  ·  1–8 players"},
-	{"id": &"teamshot", "label": "TEAMSHOT", "note": "Co-op score attack  ·  1–8 players"},
-	{"id": &"lab", "label": "PHYSICS LAB", "note": "Sandbox  ·  all balls and monsters"},
-	{"id": &"settings", "label": "SETTINGS", "note": "Sound, screen, controls and assists"},
-	{"id": &"quit", "label": "QUIT", "note": "Close the game"},
-]
 
 ## Optional overrides for tests: set before adding the node to the tree.
 var custom_profile: TuningProfile
 var custom_catalog: InputCatalog
+var custom_mode_catalog: ModeCatalog
 ## Tests turn this off so activating an entry does not swap the scene.
 var navigate_enabled: bool = true
 
 var profile: TuningProfile
 var catalog: InputCatalog
+var mode_catalog: ModeCatalog
 var settings: GameSettings
 var settings_panel: SettingsPanel
 
+var _entries: Array[Dictionary] = []
 var _pad := MenuPad.new()
 var _index: int = 0
 var _buttons: Array[Button] = []
@@ -48,14 +37,29 @@ func _ready() -> void:
 	_build()
 
 
+## Catalog modes first (in catalog order), then lab (when present), settings, quit.
+func _build_entries() -> void:
+	_entries.clear()
+	for def in mode_catalog.ordered_modes():
+		_entries.append({"id": def.id, "label": def.label(), "note": def.note, "kind": &"mode"})
+	if ResourceLoader.exists(LAB_SCENE):
+		_entries.append({"id": &"lab", "label": "PHYSICS LAB", "note": "Sandbox  ·  all balls and monsters", "kind": &"lab"})
+	_entries.append({"id": &"settings", "label": "SETTINGS", "note": "Sound, screen, controls and assists", "kind": &"settings"})
+	_entries.append({"id": &"quit", "label": "QUIT", "note": "Close the game", "kind": &"quit"})
+
+
 func _build() -> void:
 	profile = custom_profile if custom_profile != null else TuningStore.load_default()
 	if profile == null:
 		profile = TuningProfile.new()
 	profile.ensure_valid()
 	catalog = custom_catalog if custom_catalog != null else InputCatalog.load_default()
+	mode_catalog = custom_mode_catalog if custom_mode_catalog != null else ModeCatalog.load_default()
+	_build_entries()
 	settings = GameSettings.load_settings()
 	settings.apply_audio()
+	UiKit.text_scale = 1.25 if settings.large_text else 1.0
+	PlayerPortrait.pattern_mode = settings.team_pattern
 	if profile.ui != null:
 		profile.ui.show_controls_hint = settings.show_controls_hint
 	var layer := CanvasLayer.new()
@@ -79,8 +83,10 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(column)
-	column.add_child(UiKit.heading("KICKBACK!", profile.ui.title_size + 14, profile.ui.accent, HORIZONTAL_ALIGNMENT_CENTER, 14))
-	var subtitle := UiKit.label_as("LOCAL MULTIPLAYER  ·  BALL BOUNCING ACTION", "bold", profile.ui.body_size - 6, profile.ui.text, HORIZONTAL_ALIGNMENT_CENTER)
+	var title := mode_catalog.game_title if not mode_catalog.game_title.is_empty() else "KICKBACK!"
+	column.add_child(UiKit.heading(title, profile.ui.title_size + 14, profile.ui.accent, HORIZONTAL_ALIGNMENT_CENTER, 14))
+	var subtitle_text := mode_catalog.game_subtitle if not mode_catalog.game_subtitle.is_empty() else "LOCAL MULTIPLAYER  ·  BALL BOUNCING ACTION"
+	var subtitle := UiKit.label_as(subtitle_text, "bold", profile.ui.body_size - 6, profile.ui.text, HORIZONTAL_ALIGNMENT_CENTER)
 	UiKit.add_outline(subtitle, 5)
 	UiKit.add_shadow(subtitle, Vector2(2.0, 2.0))
 	column.add_child(subtitle)
@@ -88,7 +94,7 @@ func _build() -> void:
 	gap.custom_minimum_size = Vector2(0.0, 18.0)
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(gap)
-	for entry in ENTRIES:
+	for entry in _entries:
 		_add_entry(column, entry)
 	var gap2 := Control.new()
 	gap2.custom_minimum_size = Vector2(0.0, 12.0)
@@ -126,7 +132,8 @@ func _build_backdrop(root: Control) -> void:
 	PopStyle.add_burst(root, Vector2(1100.0, 590.0), 130.0, Color(PopStyle.POP_CYAN, 0.22), 0.55)
 	PopStyle.add_checker_strip(root, Vector2(0.0, 0.0), LAYOUT_SIZE.x, profile.ui.accent)
 	PopStyle.add_checker_strip(root, Vector2(0.0, LAYOUT_SIZE.y - 8.0), LAYOUT_SIZE.x, PopStyle.POP_YELLOW)
-	PopStyle.add_sticker(root, profile.ui, "LOCAL MAYHEM!", Vector2(38.0, 46.0), PopStyle.POP_YELLOW, -5.0)
+	var sticker := mode_catalog.sticker_text if not mode_catalog.sticker_text.is_empty() else "LOCAL MAYHEM!"
+	PopStyle.add_sticker(root, profile.ui, sticker, Vector2(38.0, 46.0), PopStyle.POP_YELLOW, -5.0)
 
 
 func _add_entry(parent: Control, entry: Dictionary) -> void:
@@ -153,39 +160,49 @@ func _select(index: int) -> void:
 
 
 func _update_note() -> void:
-	if _note == null or _buttons.is_empty():
+	if _note == null or _buttons.is_empty() or _index < 0 or _index >= _entries.size():
 		return
-	var entry: Dictionary = ENTRIES[_index]
-	_note.text = str(entry.get("note", ""))
+	_note.text = str(_entries[_index].get("note", ""))
+
+
+func _entry_index(id: StringName) -> int:
+	for index in _entries.size():
+		if _entries[index].get("id", &"") == id:
+			return index
+	return -1
 
 
 func selected_id() -> StringName:
-	if _index < 0 or _index >= ENTRIES.size():
+	if _index < 0 or _index >= _entries.size():
 		return &""
-	return ENTRIES[_index].get("id", &"") as StringName
+	return _entries[_index].get("id", &"") as StringName
 
 
 func entry_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
-	for entry in ENTRIES:
+	for entry in _entries:
 		ids.append(entry.get("id", &"") as StringName)
 	return ids
 
 
 ## Moves the selection to the entry with `id` (tests and shortcuts).
 func select(id: StringName) -> bool:
-	for index in ENTRIES.size():
-		if ENTRIES[index].get("id", &"") == id:
-			_select(index)
-			return true
-	return false
+	var index := _entry_index(id)
+	if index < 0:
+		return false
+	_select(index)
+	return true
 
 
-## Runs a menu entry: modes go to the shared login screen, the lab opens the
-## sandbox, settings opens the panel and quit closes the game.
+## Runs a menu entry: catalog modes go to the shared login screen, the lab
+## opens the sandbox, settings opens the panel and quit closes the game.
 func activate(id: StringName) -> void:
-	match id:
-		&"campaign", &"versus", &"arcade", &"teamshot":
+	var index := _entry_index(id)
+	if index < 0:
+		return
+	var kind: StringName = _entries[index].get("kind", &"") as StringName
+	match kind:
+		&"mode":
 			LobbySession.choose_mode(id)
 			_goto(LOGIN_SCENE)
 		&"lab":
@@ -226,3 +243,5 @@ func _on_settings_changed(new_settings: GameSettings) -> void:
 	if new_settings != null:
 		new_settings.apply_audio()
 		new_settings.apply_display()
+		UiKit.text_scale = 1.25 if new_settings.large_text else 1.0
+		PlayerPortrait.pattern_mode = new_settings.team_pattern

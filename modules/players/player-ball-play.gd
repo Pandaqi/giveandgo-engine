@@ -16,6 +16,9 @@ var aim_direction: Vector2 = Vector2.RIGHT
 var aiming: bool = false
 ## True when movement keys currently steer the aim instead of moving.
 var move_locked: bool = false
+## Settings screen: press throw once to aim, press again to throw (no hold).
+var toggle_aim_enabled: bool = false
+var _toggled_aim: bool = false
 ## Set by a dash that started empty-handed: the still-held DASH button in the
 ## two-button setup must be released before it can aim/throw (no insta-throw
 ## right after a dash-catch).
@@ -86,6 +89,7 @@ func begin_tick(delta: float = 0.0) -> void:
 			_throw_buffer_left = tune.throw_buffer_time
 		aiming = false
 		move_locked = false
+		_toggled_aim = false
 		player.place_hold_anchors(aim_direction, tune.hold_aim_shift)
 		return
 	# Hold the throw button to aim; releasing it throws. In the two-button
@@ -106,7 +110,18 @@ func begin_tick(delta: float = 0.0) -> void:
 			press = false
 			held_now = false
 			released = false
-	if not aiming and (press or held_now):
+	if toggle_aim_enabled:
+		if not aiming and press:
+			aiming = true
+			_toggled_aim = true
+		elif aiming and _toggled_aim and press:
+			aiming = false
+			_toggled_aim = false
+			throw_held()
+		elif aiming and not _toggled_aim and released:
+			aiming = false
+			throw_held()
+	elif not aiming and (press or held_now):
 		aiming = true
 	elif aiming and released:
 		aiming = false
@@ -139,6 +154,7 @@ func end_tick() -> void:
 func cancel_aim() -> void:
 	aiming = false
 	move_locked = false
+	_toggled_aim = false
 	_throw_needs_release = false
 	_tempo.reset()
 	_grab_buffer_left = 0.0

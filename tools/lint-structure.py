@@ -18,7 +18,8 @@ Checks:
    integration across modules.
 
 New games declare their own mode modules without touching this file. Create
-`tools/framework.json` at the project root:
+`tools/framework.json` at the project root (or `tools/authoring/framework.json`
+when the tools folder is at its entry cap):
 
     {
       "modules": {
@@ -78,7 +79,7 @@ BASE_NAV_PATHS = {
     "arcade": {"campaign", "lab", "lobby"},
     "lab": {"campaign", "lobby"},
 }
-FRAMEWORK_CONFIG = os.path.join("tools", "framework.json")
+FRAMEWORK_CONFIGS = (os.path.join("tools", "framework.json"), os.path.join("tools", "authoring", "framework.json"))
 
 CLASS_RE = re.compile(r"^\s*class_name\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
 MODULE_PATH_RE = re.compile(r"res://modules/([a-zA-Z0-9_-]+)/")
@@ -93,25 +94,26 @@ def load_config():
     allowed = {name: set(values) for name, values in BASE_ALLOWED.items()}
     allowed.update({name: set(values) for name, values in REFERENCE_ALLOWED.items()})
     nav = {name: set(values) for name, values in BASE_NAV_PATHS.items()}
-    path = os.path.join(ROOT, FRAMEWORK_CONFIG)
-    if not os.path.isfile(path):
-        return allowed, nav
-    try:
-        with open(path, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError) as error:
-        print("FAIL Framework config:\n  - tools/framework.json: %s" % error)
-        sys.exit(1)
-    for module, uses in (data.get("modules") or {}).items():
-        if not isinstance(uses, list) or not re.match(r"^[A-Za-z_][A-Za-z0-9_-]*$", module):
-            print("FAIL Framework config:\n  - tools/framework.json: bad modules entry for %r" % (module,))
+    for relative in FRAMEWORK_CONFIGS:
+        path = os.path.join(ROOT, relative)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError) as error:
+            print("FAIL Framework config:\n  - %s: %s" % (relative, error))
             sys.exit(1)
-        allowed.setdefault(module, set()).update(str(item) for item in uses)
-    for module, paths in (data.get("nav_paths") or {}).items():
-        if not isinstance(paths, list):
-            print("FAIL Framework config:\n  - tools/framework.json: bad nav_paths entry for %r" % (module,))
-            sys.exit(1)
-        nav.setdefault(module, set()).update(str(item) for item in paths)
+        for module, uses in (data.get("modules") or {}).items():
+            if not isinstance(uses, list) or not re.match(r"^[A-Za-z_][A-Za-z0-9_-]*$", module):
+                print("FAIL Framework config:\n  - %s: bad modules entry for %r" % (relative, module))
+                sys.exit(1)
+            allowed.setdefault(module, set()).update(str(item) for item in uses)
+        for module, paths in (data.get("nav_paths") or {}).items():
+            if not isinstance(paths, list):
+                print("FAIL Framework config:\n  - %s: bad nav_paths entry for %r" % (relative, module))
+                sys.exit(1)
+            nav.setdefault(module, set()).update(str(item) for item in paths)
     return allowed, nav
 
 

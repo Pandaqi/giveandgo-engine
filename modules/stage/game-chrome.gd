@@ -31,6 +31,7 @@ func setup(profile: TuningProfile, catalog: InputCatalog, secondary_label: Strin
 	settings = GameSettings.load_settings()
 	settings.apply_audio()
 	settings.apply_display()
+	apply_global_settings(settings)
 	if profile != null and profile.ui != null:
 		profile.ui.show_controls_hint = settings.show_controls_hint
 
@@ -96,6 +97,12 @@ func set_leave_slots(slots: Array) -> void:
 		pause.set_leave_slots(slots)
 
 
+## Settings that every screen shares: large text and colour-blind patterns.
+func apply_global_settings(new_settings: GameSettings) -> void:
+	UiKit.text_scale = 1.25 if new_settings != null and new_settings.large_text else 1.0
+	PlayerPortrait.pattern_mode = clampi(new_settings.team_pattern, 0, 2) if new_settings != null else 0
+
+
 ## Applies the live match rules to `stage` for `playing` = a level/round is
 ## running. While playing, the Join / leave mid-game switch locks every seat
 ## change: no hot-join, no leaving, no unplug removal, no pause-menu Leave
@@ -115,6 +122,11 @@ func apply_match_rules(stage: GameStage, playing: bool, aim_assist: float = -1.0
 		aim_assist = 0.0
 	stage.aim_assist_override = aim_assist
 	stage.set_shake_scale(settings.screen_shake if settings != null else 1.0)
+	stage.set_flash_scale(settings.flash_intensity if settings != null else 1.0)
+	stage.set_team_pattern(settings.team_pattern if settings != null else 0)
+	stage.set_toggle_aim(settings.toggle_aim if settings != null else false)
+	if hub != null:
+		hub.set_pad_swap(settings.pad_swap if settings != null else false)
 	if stage.feedback != null:
 		stage.feedback.popups_enabled = settings.show_feedback_text if settings != null else true
 
@@ -155,10 +167,15 @@ func _on_settings_changed(new_settings: GameSettings) -> void:
 	if _profile != null and _profile.ui != null:
 		hints_flipped = _profile.ui.show_controls_hint != new_settings.show_controls_hint
 		_profile.ui.show_controls_hint = new_settings.show_controls_hint
+	var text_flipped := UiKit.text_scale != (1.25 if new_settings.large_text else 1.0)
+	apply_global_settings(new_settings)
+	var rebuild := hints_flipped or text_flipped
 	new_settings.apply_audio()
 	new_settings.apply_display()
+	if text_flipped and _profile != null and _profile.ui != null:
+		settings_panel.apply_ui(_profile.ui, new_settings)
 	settings_changed.emit(new_settings)
-	if hints_flipped:
+	if rebuild and _profile != null:
 		profile_replaced.emit(_profile)
 
 

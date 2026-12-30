@@ -20,6 +20,8 @@ var _time_bar: ProgressBar
 var _score_label: Label
 var _lives_row: HBoxContainer
 var _chain_label: Label
+var _chain_title: String = "PASS CHAIN"
+var _weekly_label: Label
 var _team_box: VBoxContainer
 var _member_rows: Dictionary = {}
 var _member_signature: String = ""
@@ -62,6 +64,19 @@ func close() -> void:
 	visible = false
 
 
+## Chain caption for the active ruleset ("PASS CHAIN" or "BOOMERANG CHAIN").
+func set_chain_title(title: String) -> void:
+	_chain_title = title if not title.is_empty() else "PASS CHAIN"
+
+
+## Weekly mode line under the chain (empty hides it).
+func set_weekly(text: String) -> void:
+	if _weekly_label == null:
+		return
+	_weekly_label.text = text
+	_weekly_label.visible = not text.is_empty()
+
+
 ## `members` is one dictionary per teammate: slot, color, character, points, passes.
 func update_stats(score: int, time_left: float, max_time: float, lives_left: int, max_lives: int,
 		multiplier: int, passes: int, members: Array) -> void:
@@ -73,7 +88,7 @@ func update_stats(score: int, time_left: float, max_time: float, lives_left: int
 	_time_bar.max_value = maxf(max_time, 1.0)
 	_time_bar.value = clampf(time_left, 0.0, maxf(max_time, 1.0))
 	_score_label.text = "TEAM SCORE  %s" % UiKit.format_number(score)
-	_chain_label.text = "PASS CHAIN  x%d%s  ·  %d PASSES" % [multiplier, "  HOT!" if multiplier >= 3 else "", passes]
+	_chain_label.text = "%s  x%d%s  ·  %d PASSES" % [_chain_title, multiplier, "  HOT!" if multiplier >= 3 else "", passes]
 	_chain_label.add_theme_color_override("font_color", _ui.accent if multiplier >= 3 else _ui.text_dim)
 	_update_lives(lives_left, max_lives)
 	_update_members(members)
@@ -220,8 +235,11 @@ func _rebuild() -> void:
 	_lives_row.add_theme_constant_override("separation", 5)
 	_lives_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_lives_row)
-	_chain_label = _stat_label("PASS CHAIN  x1", _ui.text_dim)
+	_chain_label = _stat_label("%s  x1" % _chain_title, _ui.text_dim)
 	column.add_child(_chain_label)
+	_weekly_label = _stat_label("", _ui.accent)
+	_weekly_label.visible = false
+	column.add_child(_weekly_label)
 
 	_team_box = VBoxContainer.new()
 	_team_box.position = Vector2(LAYOUT_SIZE.x - TEAM_WIDTH - 16.0, 12.0)

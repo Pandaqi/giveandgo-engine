@@ -17,6 +17,10 @@ var rng := RandomNumberGenerator.new()
 var shake_scale: float = 1.0
 ## Settings screen: when false no on-field popup text is shown at all.
 var popups_enabled: bool = true
+## Settings screen: multiplies every screen flash opacity (0 = no flash, 1 = normal).
+var flash_scale: float = 1.0
+var _flash_rect: ColorRect
+var _flash_tween: Tween
 
 ## Crowd scale: in multiplayer every shake is damped so the actions of other
 ## players do not disorient the team (1 player = 1.0).
@@ -33,6 +37,16 @@ func setup(fx_node: Node, camera_rig: CameraRig, stop: HitStop, audio_director: 
 	tune = feedback
 	player_tune = player
 	rng.seed = 13579
+	var layer := CanvasLayer.new()
+	layer.name = "FlashLayer"
+	layer.layer = 20
+	fx_node.add_child(layer)
+	_flash_rect = ColorRect.new()
+	_flash_rect.name = "ScreenFlash"
+	_flash_rect.size = Vector2(1280.0, 720.0)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+	layer.add_child(_flash_rect)
 
 
 func apply_tune(feedback: FeedbackTune, player: PlayerTune) -> void:
@@ -85,6 +99,22 @@ func shake(amount: float, punch: bool = false) -> void:
 	camera.add_trauma(amount * shake_scale * crowd_shake_scale())
 	if punch:
 		camera.punch()
+
+
+## Brief full-screen colour flash, scaled by the Screen flash setting.
+func flash(color: Color, strength: float = 0.3, duration: float = 0.24) -> void:
+	if _flash_rect == null or flash_scale <= 0.001 or strength <= 0.0:
+		return
+	_flash_rect.color = Color(color.r, color.g, color.b, clampf(strength * flash_scale, 0.0, 1.0))
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_flash_tween = _flash_rect.create_tween()
+	_flash_tween.tween_property(_flash_rect, "color:a", 0.0, duration)
+
+
+## Current flash overlay opacity (0 when no flash is running).
+func flash_alpha() -> float:
+	return _flash_rect.color.a if _flash_rect != null else 0.0
 
 
 # --- Players ---------------------------------------------------------------
@@ -160,6 +190,7 @@ func player_hit(slot: int, position: Vector2, absorbed: bool) -> void:
 		audio.play(Sfx.HURT, tune.sfx_hurt_db, jitter())
 		burst(Fx.Kind.DOT, position, color, tune.hurt_burst_count, tune.hurt_burst_speed, tune.hurt_burst_life, tune.hurt_burst_gravity)
 		ring(position, color, tune.hurt_ring_radius, tune.hurt_ring_time)
+		flash(Color(1.0, 0.42, 0.42), 0.2)
 		shake(tune.shake_from_hurt, true)
 		hit_stop.trigger(tune.player_hitstop)
 
@@ -324,6 +355,7 @@ func wave_cleared(position: Vector2) -> void:
 		return
 	audio.play(Sfx.WAVE_CLEAR, tune.sfx_wave_clear_db, jitter())
 	confetti_burst(position, tune.wave_color)
+	flash(Color(1.0, 0.94, 0.78), 0.1, 0.2)
 	shake(tune.shake_from_wave, true)
 
 
@@ -363,6 +395,7 @@ func run_victory() -> void:
 	if tune == null:
 		return
 	audio.play(Sfx.VICTORY, tune.sfx_victory_db, 1.0)
+	flash(Color(1.0, 0.95, 0.7), 0.16, 0.35)
 	shake(tune.shake_from_wave, true)
 
 
@@ -370,6 +403,7 @@ func run_game_over() -> void:
 	if tune == null:
 		return
 	audio.play(Sfx.GAME_OVER, tune.sfx_game_over_db, 1.0)
+	flash(Color(0.55, 0.16, 0.22), 0.26, 0.35)
 	shake(tune.shake_from_hurt, true)
 
 

@@ -6,7 +6,9 @@ extends Resource
 ## - mid-game joining is OFF (seats lock while a level or round is playing),
 ## - aim assist is ON (the difficulty mode still sets how strong it is),
 ## - master volume 80%, screen shake 100%, windowed, control hints shown,
-## - short feedback text (PASS!, STOMP!, ...) and the FLOW meter are ON.
+## - short feedback text (PASS!, STOMP!, ...) and the FLOW meter are ON,
+## - screen flash 100%, plain team colours, normal text size, hold-to-aim
+##   and the standard gamepad face buttons.
 
 const PATH := "user://settings.cfg"
 const SECTION := "settings"
@@ -27,6 +29,16 @@ const SECTION := "settings"
 @export var show_feedback_text: bool = true
 ## Show the FLOW meter, its callouts and its rewards in the campaign.
 @export var flow_enabled: bool = true
+## Screen flash strength multiplier, 0..1 (1 = normal, 0 = no flash).
+@export_range(0.0, 1.0, 0.1) var flash_intensity: float = 1.0
+## Team colour pattern for colour-blind read: 0 none, 1 stripes, 2 chevrons.
+@export_range(0, 2, 1) var team_pattern: int = 0
+## Bigger UI text on menus, HUD and login screens.
+@export var large_text: bool = false
+## Aim toggle instead of hold: press once to aim, press again to throw.
+@export var toggle_aim: bool = false
+## Swap the gamepad jump and dash face buttons.
+@export var pad_swap: bool = false
 
 
 ## Loads user://settings.cfg, or fresh defaults when it does not exist yet.
@@ -48,6 +60,11 @@ static func load_from(path: String) -> GameSettings:
 	settings.show_controls_hint = bool(cfg.get_value(SECTION, "show_controls_hint", settings.show_controls_hint))
 	settings.show_feedback_text = bool(cfg.get_value(SECTION, "show_feedback_text", settings.show_feedback_text))
 	settings.flow_enabled = bool(cfg.get_value(SECTION, "flow_enabled", settings.flow_enabled))
+	settings.flash_intensity = clampf(float(cfg.get_value(SECTION, "flash_intensity", settings.flash_intensity)), 0.0, 1.0)
+	settings.team_pattern = clampi(int(cfg.get_value(SECTION, "team_pattern", settings.team_pattern)), 0, 2)
+	settings.large_text = bool(cfg.get_value(SECTION, "large_text", settings.large_text))
+	settings.toggle_aim = bool(cfg.get_value(SECTION, "toggle_aim", settings.toggle_aim))
+	settings.pad_swap = bool(cfg.get_value(SECTION, "pad_swap", settings.pad_swap))
 	return settings
 
 
@@ -65,6 +82,11 @@ func save_to(path: String) -> bool:
 	cfg.set_value(SECTION, "show_controls_hint", show_controls_hint)
 	cfg.set_value(SECTION, "show_feedback_text", show_feedback_text)
 	cfg.set_value(SECTION, "flow_enabled", flow_enabled)
+	cfg.set_value(SECTION, "flash_intensity", flash_intensity)
+	cfg.set_value(SECTION, "team_pattern", team_pattern)
+	cfg.set_value(SECTION, "large_text", large_text)
+	cfg.set_value(SECTION, "toggle_aim", toggle_aim)
+	cfg.set_value(SECTION, "pad_swap", pad_swap)
 	return cfg.save(path) == OK
 
 

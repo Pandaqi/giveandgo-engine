@@ -34,6 +34,8 @@ static func _setup_note(buttons: int) -> String:
 	return SETUP_NOTES[_setup_index(buttons)]
 
 
+## Corner sticker on the login screen; the game's mode catalog overrides it.
+var sticker_text: String = "GRAB · PASS · POP!"
 var picks := PlayerPicks.new()
 ## Text shown above the cards; the shared login screen sets these per mode.
 var heading_text: String = "KICKBACK!"
@@ -154,7 +156,7 @@ func refresh(hub: InputHub, slots: Array, can_ready: bool) -> void:
 	PopStyle.add_burst(self, Vector2(1176.0, 604.0), 120.0, Color(PopStyle.POP_CYAN, 0.2), 0.5)
 	PopStyle.add_checker_strip(self, Vector2(0.0, 0.0), LAYOUT_SIZE.x, _ui.accent)
 	PopStyle.add_checker_strip(self, Vector2(0.0, LAYOUT_SIZE.y - 8.0), LAYOUT_SIZE.x, PopStyle.POP_YELLOW)
-	PopStyle.add_sticker(self, _ui, "GRAB · PASS · POP!", Vector2(34.0, 38.0), PopStyle.POP_PINK, -5.0)
+	PopStyle.add_sticker(self, _ui, sticker_text, Vector2(34.0, 38.0), PopStyle.POP_PINK, -5.0)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.size = LAYOUT_SIZE
@@ -445,7 +447,7 @@ func _portrait_texture(character_row: int, tint: Color) -> Texture2D:
 	var key := "%d:%s" % [character_row, tint.to_html(false)]
 	if _textures.has(key):
 		return _textures[key] as Texture2D
-	var texture := PlayerPortrait.texture(character_row, tint)
+	var texture := PlayerPortrait.texture(character_row, tint, PlayerAnim.Frame.WAVE)
 	_textures[key] = texture
 	return texture
 

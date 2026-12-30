@@ -1,14 +1,12 @@
 class_name PlayerVisuals
 extends Node2D
-## Pixel sprite, shadow, squash-and-stretch spring, shield bubble, boost glow
-## and wrapped edge ghosts for one player. The sheet holds 12 crew avatars
-## (rows) x 15 animation frames (columns) in 44 px frames; the picked row and
-## the body_size scale are applied here. The inline shader tints only neutral
-## grey pixels with the player colour (the team-colour cloth), keeps ink and
-## each avatar's own colours, and adds a hard dark outline plus a
-## player-coloured halo so the avatar always reads against the arena.
+## Pixel sprite, shadow, squash, shield, boost glow and wrap ghosts. The sheet
+## is 12 crew avatars x 18 frames of 44 px. The shader tints neutral grey cloth,
+## adds the team pattern, a dark outline and a coloured halo.
 
 const COMPACT_SHEET_PATH := "res://modules/players/art/players-compact.png"
+## Costumes: <name>.png here (same grid) or a full res:// path from a game.
+const COSTUME_DIR := "res://modules/players/art/costumes/"
 const SHADOW_PATH := "res://core/art/shadow.png"
 const SPRING_STIFFNESS := 260.0
 const SPRING_DAMPING := 20.0
@@ -17,7 +15,6 @@ const COMPACT_FRAME_SIZE := 44.0
 const COMPACT_FEET_Y := 36.0
 ## Sprite centre sits 1 px above the body centre (feet rest on the floor line).
 const SPRITE_Y := -1.0
-## Distance from the player centre to the floor while standing on it.
 const SHADOW_NEAR_DROP := 20.0
 
 const OUTLINE_SHADER := """
@@ -27,6 +24,7 @@ uniform vec4 outline_color : source_color = vec4(0.025, 0.025, 0.05, 1.0);
 uniform vec4 halo_color : source_color = vec4(1.0, 1.0, 1.0, 0.9);
 uniform float outline_px = 2.0;
 uniform float halo_px = 5.0;
+uniform int pattern_mode = 0;
 
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
@@ -36,7 +34,16 @@ void fragment() {
 		float hi = max(rgb.r, max(rgb.g, rgb.b));
 		float lo = min(rgb.r, min(rgb.g, rgb.b));
 		if (hi - lo < 0.05 && hi > 0.24) {
-			rgb = rgb * tint.rgb;
+			float pat = 0.0;
+			if (pattern_mode > 0) {
+				ivec2 px = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
+				int bit = (px.y / 3) % 2;
+				if (pattern_mode == 2) {
+					bit = (px.x + abs((px.y % 16) - 8)) / 3 % 2;
+				}
+				pat = float(bit);
+			}
+			rgb = rgb * tint.rgb * mix(1.0, 0.55, pat);
 		}
 		COLOR = vec4(rgb, tex.a * tint.a);
 	} else {
@@ -69,6 +76,8 @@ var _sheet_scale: Vector2 = Vector2.ONE
 var _base_y: float = SPRITE_Y
 var _color: Color = Color.WHITE
 var _character: int = 0
+var _costume: StringName = &""
+var _expression: int = -1
 var _velocity: Vector2 = Vector2.ZERO
 var _on_floor: bool = true
 var _holding: bool = false
@@ -82,6 +91,7 @@ var _hurt_flash: float = 0.0
 var _throw_flash: float = 0.0
 var _catch_flash: float = 0.0
 var _cheer_left: float = 0.0
+var _pattern: int = 0
 var _invulnerable: bool = false
 var _shield: int = 0
 var _boosted: bool = false
@@ -110,6 +120,7 @@ func _init() -> void:
 	shader.code = OUTLINE_SHADER
 	_material = ShaderMaterial.new()
 	_material.shader = shader
+	_material.set_shader_parameter("pattern_mode", 0)
 	_sprite = Sprite2D.new()
 	_sprite.material = _material
 	_sprite.position = Vector2(0.0, SPRITE_Y)
@@ -136,17 +147,59 @@ func set_body_size(body_size: Vector2) -> void:
 	_sheet_scale = Vector2(size.x / GameSizes.PLAYER_SIZE.x, size.y / GameSizes.PLAYER_SIZE.y)
 	_base_y = size.y * 0.5 + SPRITE_Y - (COMPACT_FEET_Y - COMPACT_FRAME_SIZE * 0.5) * _sheet_scale.y
 	if _sprite.texture == null:
-		var texture := _load_texture(COMPACT_SHEET_PATH)
-		_sprite.texture = texture
-		for ghost in _ghosts:
-			ghost.texture = texture
-		_has_sprite = texture != null
-		set_character(_character)
+		set_costume(_costume)
 	_sprite.position = Vector2(0.0, _base_y)
 	_sprite.scale = _sprite_scale(_squash)
 
 
-## Scale applied to the crew sheet to match the tune's body_size.
+## Costume sheet override: a name in COSTUME_DIR, a full res:// path, or
+## empty for the standard crew sheet. Falls back to the standard sheet.
+func set_costume(costume: StringName) -> void:
+	if costume == _costume and _sprite.texture != null:
+		return
+	_costume = costume
+	var path := COMPACT_SHEET_PATH
+	if not costume.is_empty():
+		var text := str(costume)
+		path = text if text.begins_with("res://") else COSTUME_DIR + text + ".png"
+	var texture: Texture2D = _load_texture(path) if ResourceLoader.exists(path) else null
+	if texture == null and path != COMPACT_SHEET_PATH:
+		texture = _load_texture(COMPACT_SHEET_PATH)
+	_sprite.texture = texture
+	for ghost in _ghosts:
+		ghost.texture = texture
+	_has_sprite = texture != null
+	set_character(_character)
+
+
+func current_costume() -> StringName:
+	return _costume
+
+
+## Pins a fixed expression frame (PlayerAnim.Frame.WIN / LOSE / WAVE), or -1
+## to go back to the normal animation.
+func set_expression(frame: int) -> void:
+	if frame < 0:
+		_expression = -1
+	else:
+		_expression = clampi(frame, 0, PlayerAnim.FRAME_COUNT - 1)
+
+
+func expression() -> int:
+	return _expression
+
+
+## Colour-blind team pattern: 0 none, 1 stripes, 2 chevrons.
+func set_pattern(mode: int) -> void:
+	_pattern = clampi(mode, 0, 2)
+	if _material != null:
+		_material.set_shader_parameter("pattern_mode", _pattern)
+
+
+func pattern() -> int:
+	return _pattern
+
+
 func body_scale() -> Vector2:
 	return _sheet_scale
 
@@ -414,6 +467,8 @@ func _draw() -> void:
 
 
 func _pick_frame(delta: float) -> int:
+	if _expression >= 0:
+		return _expression
 	if _hurt_flash > 0.0:
 		return PlayerAnim.Frame.HURT
 	if _dash_flash > 0.0:

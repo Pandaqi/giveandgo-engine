@@ -1,11 +1,14 @@
 # Series kit: re-using the framework for the next game
 
-Kickback! is the first game of the **Give & Go** franchise (food delivery,
-boomerang, other couch co-op twists on the same world). The franchise
+Kickback! is the first game of the **Give & Go** franchise; **Foodball** is
+the second game (sibling project `../foodball`, built on the same synced
+framework), and Comeback! is the next prototype. The franchise
 constitution, names, shared rules, crew and roadmap live in
 [franchise-plan.md](franchise-plan.md); this page records the audit of
 how reusable the framework actually is, what was improved to make a new game
-cheap, and the exact steps for building the next one.
+cheap, and the exact steps for building the next one. The step-by-step
+checklist now lives in the framework-only `docs/new-game.md` and the runnable
+`template/` project.
 
 ## Audit: what a new game can reuse as-is
 
@@ -13,11 +16,13 @@ cheap, and the exact steps for building the next one.
 | --- | --- | --- |
 | Tile arena, wrapping gaps, carving + mirroring, arena gate rules | `modules/arenas/` (`ArenaSpec`, `ArenaRules`, `MapBuilder`), `tools/authoring/arena-gates.gd` | as-is; add a campaign arena entry in `arena-campaign.gd` (or build one in `author-arenas.gd`) |
 | Actors, ball physics, body kicks, swept contacts, catch, 360° aim/throw, stomp, respawn | `modules/players/`, `modules/balls/`, `modules/stage/` | as-is |
-| Player avatars: **The Go Crew** (12 avatars, 15-frame 44 px sheet, team-colour shader, tinted portraits) | `modules/players/`, `tools/art/crew/` | as-is; a new avatar is a roster entry in `roster_a.py`/`roster_b.py`, a name in `sheets.py` + `PlayerAnim.CHARACTER_NAMES`, and the crew tests |
-| Shared mode: **Teamshot** (one team score, shared lives, pass chain, ranks, HUD, tune section) | `modules/lobby/teamshot/` | as-is; author one `TeamshotRuleset` resource per game (`data/kickback.tres` is the example) and add the menu/login rows |
-| Marketing kit: stills, clips, showcase + vertical/square montage, captioned README, Steam capsules/key art, store text | `tools/dev/marketing.py`, `tools/dev/marketing-plan.json`, `tools/dev/capture.{sh,gd}`, `bot-pilot.gd`, `bot-nav.gd`, `tools/dev/steam-art.gd` | as-is; rewrite the `shots` list and the `store` block in `marketing-plan.json` for the new game |
+| Player avatars: **The Go Crew** (12 avatars, 18-frame 44 px sheet with WIN/LOSE/WAVE poses, team-colour shader, colour-blind patterns, tinted portraits) | `modules/players/`, `tools/art/crew/` | as-is; a new avatar is a roster entry in `roster_a.py`/`roster_b.py`, a name in `sheets.py` + `PlayerAnim.CHARACTER_NAMES`, and the crew tests; a costume is an optional sheet override (`set_costume`, `set_crew_costume`) |
+| Shared mode: **Teamshot** (one team score, shared lives, pass chain, ranks, HUD, tune section) + seeded **Teamshot of the Week** and local leaderboard | `modules/lobby/teamshot/`, `modules/lobby/session/` (`ModeCatalog`, `ModeDef`, `TeamshotWeekly`, `TeamshotLeaderboard`) | as-is; author one `TeamshotRuleset` resource per game (`data/kickback.tres`, `data/comeback.tres`, and Foodball's `teamshot.tres` are the examples) and author the game's `ModeCatalog` rows (game mode, Teamshot, weekly row); no menu or login code changes |
+| Replay and clip export: `PlayerIntent` tapes, playback, GIF/WebM | `core/fx/replay.gd`, `core/fx/replay-export.gd`, `tools/dev/capture.gd` (`replay=`, `gif=`, `webm=`) | as-is |
+| Accessibility: screen shake, flash strength, colour-blind team patterns, large text, toggle aim, swapped pad buttons | `core/settings/game-settings.gd`, `SettingsPanel`, `GameChrome.apply_match_rules` | as-is; a mode calls `apply_match_rules` and reads `UiKit.text_scale` |
+| Marketing kit: stills, clips, showcase + vertical/square montage, captioned README, Steam capsules/key art, store text, `--hires` stills, A/B capsule variants, `--pack` press kit | `tools/dev/marketing.py`, `tools/dev/marketing-plan.json`, `tools/dev/capture.{sh,gd}`, `bot-pilot.gd`, `bot-nav.gd`, `tools/dev/steam-art.gd` | as-is; rewrite the `shots` list and the `store` block in `marketing-plan.json` for the new game (`capture.gd` also takes any GameStage scene by `res://` path, a `ruleset=` and a `kitchen=` key) |
 | Enemies + behaviours (slime, bat, shellback, spitter, grub, mole, crow, wisp, pod) | `modules/enemies/` | as-is; data-driven specs + behaviour scripts: add a behaviour script, register it in `EnemyBehaviors` and fill an `EnemySpec` (mobility category, special-move fields, optional `try_dodge` / `on_defeated` hooks) |
-| 10 arena themes (tiles + backdrops) and the tiled world-map toolkit | `modules/arenas/themes/`, `tools/art/{arenas,themes_classic,themes_extra,themes_more,worldmap}`, `tools/art/worldmap/` | as-is: five of the themes (Sunken Galleon, Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert Caravan) are spare reference looks no other game uses yet; the world-map generator and layout JSON show how to build a layered tilemap world |
+| 14 arena themes (tiles + backdrops: 10 classic, 3 bistro kitchens for Foodball, Sun Temple for Comeback!) and the tiled world-map toolkit | `modules/arenas/themes/{classic,kitchen,sun}/`, `tools/art/arenas.py`, the `tools/art/themes/` painter package, `tools/art/worldmap/` | as-is: the 10 classic themes are reference looks Kickback! uses; the world-map generator and layout JSON show how to build a layered tilemap world |
 | Gates/boons (speed, ward, extra ball) | `modules/goals/` | as-is; add a `GoalSpec` + small rule hook for new boons |
 | Shared stage, feedback, camera, hit-stop, audio, input hub, debug | `modules/stage/game-stage.gd`, `core/{input,fx,audio,tuning}/` | as-is |
 | Mode shell: pause menu, join cards, results panel, debug/tuning chrome | `core/ui/{pause-menu,join-cards,results-panel}.gd`, `modules/stage/game-chrome.gd` | as-is |
@@ -34,28 +39,41 @@ cheap, and the exact steps for building the next one.
 
 The franchise is **Give & Go** (the first game is *Kickback!*; the name is the
 pass-and-move play: give the ball, then go). Its reusable part lives in its own
-GitHub repo, **`Pandaqi/giveandgo-engine`**,
-checked out inside the game as `giveandgo-engine/` (a nested git repo ignored
-by the game's git and lint, with `.gdignore` so Godot does not import it).
-`framework-files.json` lists the shared paths (`core/`, the shared modules
-and all 10 arena themes, authoring tools, the full art toolkit including the
-Go Crew generator, theme painters and the tiled world-map generator,
-`generate-assets.py`, the capture/bot/marketing pipeline, skills and shared
-docs including `franchise-plan.md` and `marketing.md`);
-`tools/sync-framework.py` wraps the framework's `sync_framework.py`:
+GitHub repo, **`Pandaqi/giveandgo-engine`**, at the workspace root next to the
+game folders:
 
-```bash
-python tools/sync-framework.py status   # list differences; exit 1 when out of sync
-python tools/sync-framework.py push     # game shared files -> framework (mirror)
-python giveandgo-engine/sync_framework.py pull ..\\new-game --project
+```
+workspace/
+  giveandgo-engine/   the framework repo (single source of truth for shared files)
+  kickback/           reference game (synced copy of the shared files + its own modules)
+  foodball/           second game (same model)
 ```
 
-A new game clones the framework into its folder and pulls it in:
+No game holds a nested clone of the framework: each game has the shared files
+at its own root, and `framework-files.json` lists what is shared (`core/`,
+the shared modules including all 14 arena themes, authoring tools, the full
+art toolkit including the Go Crew generator, theme painters and the tiled
+world-map generator, `generate-assets.py`, the capture/bot/marketing pipeline,
+skills and shared docs including `franchise-plan.md` and `architecture.md`).
+`tools/sync-framework.py` wraps the framework's `sync_framework.py` and finds
+the framework through `GIVEANDGO_ENGINE` or the sibling `../giveandgo-engine`:
 
 ```bash
-git clone https://github.com/Pandaqi/giveandgo-engine.git my-game/giveandgo-engine
-cd my-game
-python giveandgo-engine/sync_framework.py pull . --project
+# In a game folder (Kickback! and Foodball both ship tools/sync-framework.py):
+python tools/sync-framework.py status       # list differences; exit 1 when out of sync
+python tools/sync-framework.py push         # game shared files -> framework (mirror)
+python tools/sync-framework.py pull --force # framework -> this game
+
+# Or from the workspace root:
+python giveandgo-engine/sync_framework.py pull foodball --force
+```
+
+A new game clones the framework next to its own folder and pulls it in:
+
+```bash
+git clone https://github.com/Pandaqi/giveandgo-engine.git giveandgo-engine
+mkdir my-game && cd my-game
+python ../giveandgo-engine/sync_framework.py pull . --project
 ```
 
 `pull` copies the shared files plus `tools/lint-structure.py`,
@@ -65,11 +83,14 @@ python giveandgo-engine/sync_framework.py pull . --project
 none. `.import` files are not synced (Godot regenerates them per project).
 
 **Every agent working on a game starts by updating the framework:**
-`git -C giveandgo-engine pull --ff-only`, then `python tools/sync-framework.py
-status` (and `python giveandgo-engine/sync_framework.py pull . --force` if the
-framework is ahead). After changing a shared file in the game, run `push`,
-confirm `status` is in sync, then commit and push `giveandgo-engine/` before
-handing work over.
+`git -C ../giveandgo-engine pull --ff-only`, then `python
+tools/sync-framework.py status` (and `python tools/sync-framework.py pull
+--force` if the framework is ahead). After changing a shared file in the game,
+run `push`, confirm `status` is in sync, then commit and push
+`../giveandgo-engine` before handing work over. `tools/dev/marketing-plan.json`
+is a single shared slot: it mirrors the plan of the game that pushed last, so
+keep Kickback!'s plan in sync and copy shared code and docs from Kickback!
+when another game owns the plan.
 
 ## What was improved in this pass
 
@@ -127,28 +148,30 @@ handing work over.
   scene registry. Links are data, but other modes still name each other's
   `res://modules/<mode>/<scene>.tscn` path strings inside `NAV_PATHS`.
 
-## Recipe: the next game (worked example: "Rush Order", food delivery)
+## Recipe: the next game (worked example: Foodball in `../foodball`)
 
-Goal: a new couch co-op mode on the same stage where players carry dishes to
-tables. Estimated change set:
+The full checklist is `docs/new-game.md` with the runnable `template/`
+project (mode skeleton, Teamshot ruleset stub, marketing plan, contract
+tests). Foodball in `../foodball` is the worked example of this recipe on the
+shared framework. Short form:
 
-1. **Module skeleton.** Copy `modules/arcade/` to `modules/delivery/`. Keep
-   the root scene pattern: a director script + `GameChrome` + `GameStage` +
-   a HUD root. Rename classes (`DeliveryDirector`, `DeliveryHud`, ...).
-   Add a `&"delivery"` entry to `MainMenu.ENTRIES` and `LoginScreen.MODES`
-   so the shared menu and login screen launch it.
-2. **Register the module.** Add `"delivery": {"stage", "arenas", "players", "balls", "enemies", "goals", "lobby"}`
-   to `ALLOWED`, add `"delivery"` to the `NAV_PATHS` sets of the modes
-   that link to it (`campaign`, `arcade`, `lab`), and add its scene path to
-   the lobby's `NAV_PATHS` (`main-menu.gd` / `login-screen.gd`).
-3. **Data first.** Add any new resources (e.g. `DishSpec`) as `@export`
-   scripts in `modules/delivery/specs/`, and author them in
-   `tools/authoring/author-delivery.gd` (register it in
-   `author-resources.gd`).
-4. **Tunables.** If the mode has numbers, make `DeliveryTune extends Resource`,
-   append it to the shipped profile's `extra_sections` in
-   `tools/authoring/author-tuning.gd`; the tuning panel and presets pick it up
-   with no further code.
+1. **Module skeleton.** Copy `template/modules/mygame/` (or `modules/arcade/`)
+   to `modules/<mode>/`. Keep the root scene pattern: a director script +
+   `GameChrome` + `GameStage` + a HUD root. Rename the classes. Declare the
+   mode rows in the game's `ModeCatalog` (`tools/dev/framework.json` +
+   `modules/<mode>/data/modes.tres`) so the shared menu and login screen
+   launch it.
+2. **Register the module.** Declare the module and its allowed modules plus
+   `nav_paths` in `tools/framework.json` (the lint reads it; the template ships
+   `"mygame": ["stage", "arenas", "players", "balls", "enemies", "lobby"]`).
+3. **Data first.** Add any new resources (e.g. dish specs) as `@export`
+   scripts in `modules/<mode>/`, and author them in
+   `modules/<mode>/authoring/author-entry.gd` (`tools/author-resources.gd`
+   finds it automatically).
+4. **Tunables.** If the mode has numbers, make `<Mode>Tune extends Resource`
+   (as `FoodballTune` does), append it to the shipped profile's
+   `extra_sections` in your authoring script; the tuning panel and presets
+   pick it up with no further code.
 5. **Arena.** Add the layout to `arena-campaign.gd` (campaign: 1–3 wrap gaps
    per axis, pad headroom, spike placement, strict monster probe and grown
    1–2 gates from `arena-gates.gd`) or build it in `author-arenas.gd`
@@ -157,7 +180,7 @@ tables. Estimated change set:
    resource, so the same arena works in the lab too.
 6. **Link it.** The mode is picked on the main menu through the shared login
    (`LobbySession`). To also list it in the world map's top-right link row,
-   add a `ModeLink` (`title = "RUSH ORDER"`, `scene_path = "res://modules/delivery/delivery.tscn"`)
+   add a `ModeLink` (`title = "..."`, `scene_path = "res://modules/<mode>/<mode>.tscn"`)
    to `CampaignSpec.links` in `author-campaign.gd`; the director navigates
    through the guarded loader.
 7. **Boons/balls.** Reuse the goal gates as they are, or add a `GoalSpec` +
@@ -170,9 +193,9 @@ tables. Estimated change set:
 9. **Skill rewards.** If the mode wants a flow meter, reuse `FlowMeter` and
    copy `FlowRules`/`FlowRun` with the mode's own skill events and rewards
    (extra time, shield, revive, bonus delivery).
-10. **Tests.** Add `modules/delivery/tests/test_delivery.gd` with `TestKit`;
-    `tools/run-tests.gd` discovers it automatically. Run
-    `bash tools/check.sh full`.
+10. **Tests.** Add `modules/<mode>/tests/test_<mode>.gd` with `TestKit`;
+    `tools/run-tests.gd` discovers it automatically. Keep the template's
+    `test_contract.gd` passing. Run `bash tools/check.sh full`.
 
 Steps 1–2 and 6 are bookkeeping; 3–5 are data/authoring; only 1, 3 and 8
 contain real new code. A boomerang round is cheaper still: the ball behaviour

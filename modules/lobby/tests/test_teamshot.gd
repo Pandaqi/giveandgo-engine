@@ -107,6 +107,8 @@ func _spawn_active_enemy() -> Enemy:
 
 
 func test_default_profile_and_authored_kickback_ruleset() -> void:
+	if not is_reference_game():
+		return
 	var profile := TuningStore.load_default()
 	profile.ensure_valid()
 	var found: TeamshotTune = null
@@ -212,6 +214,40 @@ func test_waits_for_a_player_and_starts_with_shared_ball() -> void:
 	assert_eq(_director.rules.order.size(), 1)
 	assert_eq(_director.rules.multiplier(_tune.max_multiplier), 1)
 	assert_almost(_director.time_left, 3.0, 0.001)
+
+
+func test_forced_arena_index_picks_the_same_arena_every_round() -> void:
+	_setup(4.0)
+	var first_arena := _test_arena()
+	var second_arena := _test_arena()
+	second_arena.columns = 12
+	second_arena.solid_rows = PackedStringArray([
+		"############", "#..........#", "#..........#", "#..........#", "#..........#", "############",
+	])
+	second_arena.ball_spawns = [Vector2(240.0, 140.0)]
+	second_arena.enemy_spawns = [Vector2(300.0, 140.0)]
+	var ruleset := TeamshotRuleset.new()
+	ruleset.title = "TEST TEAMSHOT"
+	var director := TeamshotDirector.new()
+	director.custom_profile = _profile
+	director.custom_catalog = InputCatalog.load_default()
+	director.custom_ruleset = ruleset
+	var arenas: Array[ArenaSpec] = [first_arena, second_arena]
+	var balls: Array[BallSpec] = [_ball_spec]
+	var enemies: Array[EnemySpec] = [_slime]
+	director.custom_arenas = arenas
+	director.custom_ball_specs = balls
+	director.custom_enemy_specs = enemies
+	director.forced_arena_index = 1
+	track(director)
+	_director = director
+	director.stage.input_hub.debug_join(&"kb-left")
+	assert_true(director.start_round())
+	assert_eq(director.stage.arena_spec, second_arena, "the forced arena opens the first round")
+	assert_eq(director.arena_index, 1)
+	assert_true(director.start_round())
+	assert_eq(director.stage.arena_spec, second_arena, "a forced arena repeats instead of rotating on")
+	assert_eq(director.arena_index, 1)
 
 
 func test_shared_login_session_seats_start_teamshot_at_once() -> void:

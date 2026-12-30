@@ -17,7 +17,9 @@ func _shipped() -> Array[String]:
 	var paths: Array[String] = []
 	for name in _campaign_folders():
 		paths.append("res://modules/campaign/levels/%s/arena.tres" % name)
-	paths.append_array(OTHER_SHIPPED)
+	for path in OTHER_SHIPPED:
+		if ResourceLoader.exists(path):
+			paths.append(path)
 	return paths
 
 

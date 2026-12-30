@@ -101,25 +101,34 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
 
 ## Starting the next game in the series
 
-- **Framework first:** before any work on a game, update its framework
-checkout (`git -C giveandgo-engine pull --ff-only`) and check
-`python tools/sync-framework.py status`; pull shared files into the game with
-`python giveandgo-engine/sync_framework.py pull . --force` when the framework
-is ahead. Never start or hand off work with the framework out of sync.
+- **Workspace layout:** `giveandgo-engine/` is the one framework repo at the
+  workspace root. `kickback/` and `foodball/` are sibling game projects, each
+  holding a synced copy of the shared files at its own root. A game has no
+  nested framework clone.
+- **Framework first:** before any work on a game, update the framework repo
+  (`git -C ../giveandgo-engine pull --ff-only`) and check
+  `python tools/sync-framework.py status`; pull shared files into the game
+  with `python ../giveandgo-engine/sync_framework.py pull <game> --force` from
+  the workspace root (or `python tools/sync-framework.py pull --force` from
+  the game folder) when the framework is ahead. Never start or hand off work
+  with the framework out of sync.
 - Read [series-kit.md](series-kit.md): it lists what is reusable as-is, what
 the kit still lacks, the shared `giveandgo-engine` framework repo
 (`Pandaqi/giveandgo-engine`) and the step-by-step recipe for a new game.
-Shipped mode plans live in [docs/mode-foodball.md](mode-foodball.md)
-(Overcooked + Towerfall food service) and
-[docs/mode-boomerang.md](mode-boomerang.md) (throw pathing, one-throw combos,
-catching the return).
-- Shared files (anything matched by `giveandgo-engine/framework-files.json`)
-are mirrored into the framework repo: after editing them run
+The new-game checklist is `docs/new-game.md` (framework only). Foodball, the
+second game built on the framework, lives in the sibling project `foodball/`
+with its own rules doc `foodball/docs/foodball.md`; this game keeps
+[docs/mode-foodball.md](mode-foodball.md) as the original design plan. The
+Comeback! prototype plan is [docs/mode-boomerang.md](mode-boomerang.md)
+(throw pathing, one-throw combos, catching the return).
+- Shared files (anything matched by `../giveandgo-engine/framework-files.json`)
+are mirrored into the framework repo: after editing them in Kickback! run
 `python tools/sync-framework.py push`, confirm `python tools/sync-framework.py
-status` reports in sync, then `git -C giveandgo-engine add -A && git -C
-giveandgo-engine commit && git -C giveandgo-engine push` before handing work
-over. Never remove `giveandgo-engine/.gdignore`: it keeps Godot from importing
-the nested framework copy.
+status` reports in sync, then `git -C ../giveandgo-engine add -A && git -C
+../giveandgo-engine commit && git -C ../giveandgo-engine push` before handing
+work over. One shared slot is per game: `tools/dev/marketing-plan.json`
+mirrors the plan of the game that pushed last, so keep Kickback!'s plan in
+sync and do not push from another game.
 - New side modes are linked from the world map as data: add a `ModeLink` to
 `CampaignSpec.links` in `tools/authoring/author-campaign.gd`, register the
 module in `ALLOWED` / `NAV_PATHS` in `tools/lint-structure.py`, and guard the
@@ -159,13 +168,17 @@ order (bonus life, revive, shield, score).
 
 ## Adding a theme or arena look
 
-Themes are drawn in `tools/art/arenas.py` (palettes + shared atlas painter),
-`tools/art/themes_classic.py` (Mossy Ruins, Sky Citadel),
-`tools/art/themes_extra.py` (Crystal Caverns, Ember Keep, Frozen Spire) and
-`tools/art/themes_more.py` (Sunken Galleon, Clockwork Foundry, Thornwood
-Canopy, Neon Rooftops, Desert Caravan): a 4 × 5 autotile atlas plus a painted
-640 × 360 backdrop, described in `tools/authoring/author-specs.gd` (`ThemeDef`:
-accent color, theme resource). `TileTheme` lives in `core/art/tile-theme.gd`. Mossy
+Themes are drawn in `tools/art/arenas.py` (palettes + shared atlas painter)
+and the painter package `tools/art/themes/`: `classic.py` (Mossy Ruins, Sky
+Citadel), `extra.py` (Crystal Caverns, Ember Keep, Frozen Spire), `more.py`
+(Sunken Galleon, Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert
+Caravan), `bistro.py` + `bistro_bg.py` (Mosslight Bistro, Hearthspice Kitchen,
+Moonpetal Patisserie) and `sun.py` (Sun Temple): each a 4 × 5 autotile atlas
+plus a painted 640 × 360 backdrop, described in
+`tools/authoring/author-specs.gd` (`ThemeDef`: accent color, category folder
+and theme resource). Theme art lives under
+`modules/arenas/themes/<group>/<name>/` (`classic`, `kitchen` or `sun`).
+`TileTheme` lives in `core/art/tile-theme.gd`. Mossy
 Ruins is the reference standard: layered pixel backdrop with lit windows,
 banners, light shafts, glowing mushrooms and fireflies; weathered tiles with
 moss caps, cast shadows and flowers; carved stone glyph decor (Mossy Ruins
@@ -197,17 +210,24 @@ the same JSON.
 ## Capturing stills, clips and bot tours
 
 - `bash tools/dev/capture.sh still <name> scene=campaign|arcade|lab|versus|teamshot key=value...`
-  saves 1280×720 PNG stills straight from the real game window.
+  saves 1280×720 PNG stills straight from the real game window. Any other
+  `GameStage` scene works with a direct path (`scene=res://modules/foodball/foodball.tscn`).
 - `bash tools/dev/capture.sh clip <name> ...` records Movie Maker frames and
   encodes a short H.264 MP4 clip with ffmpeg.
 - Keys: `start=0|1`, `bot=0|1`, `assist=0|1`, `cheat=0|1`, `map=1|2`,
   `arena=0|1` (arcade and teamshot: force the arena index; 0 = Sunny Yard, 1 = Bumper Loft),
+  `ruleset=<res://...tres>` (teamshot: play this TeamshotRuleset instead of the
+  game's default; e.g. Foodball's Pass Play ruleset),
+  `kitchen=N` (a mode with a `start_kitchen_index` property, e.g. Foodball,
+  opens that kitchen index first),
   `settings=1` (open the settings panel), `aimpose=1`, `aim=<seconds>`,
   `level=0..9`, `mode=0..2`, `unlock=1`,
   `players=1|2`, `seconds`, `boot`, `stills=t1,t2`, `seed=N`, `tour=0|1`,
-  `stop_on_win=0|1`, `debug=0|1`, `out=<folder>`. `map=1` opens the world map
-  (2 unlocks every landmark); `aimpose=1` poses player 1 while holding a throw
-  (with `aim=<seconds>` as the sim time between ticks).
+  `stop_on_win=0|1`, `debug=0|1`, `tuning=1|bottom`, `hires=1|0` (1920 × 1080
+  stills), `replay=record|<name|path>` (record or replay a `.replay` tape),
+  `gif=1|0`, `webm=1|0` (export the captured run), `out=<folder>`. `map=1`
+  opens the world map (2 unlocks every landmark); `aimpose=1` poses player 1
+  while holding a throw (with `aim=<seconds>` as the sim time between ticks).
 - `tools/dev/bot-pilot.gd` is the demo bot. It feeds `PlayerIntent` through
   `InputHub.debug_set_intent_override`, so it uses the same path as a device.
   It fetches the ball, carries it toward the nearest goal and kicks or throws

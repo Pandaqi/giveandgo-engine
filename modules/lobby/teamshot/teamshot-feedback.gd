@@ -63,7 +63,8 @@ static func open_results(results: ResultsPanel, rules: TeamshotRules, picks: Pla
 			"%s pts" % UiKit.format_number(rules.contribution_of(slot)),
 			"%d passes" % rules.passes_of(slot),
 		])
-		columns.append(ResultColumn.new("P%d" % (slot + 1), color, PlayerPortrait.texture(character, color), player_lines))
+		var frame := PlayerAnim.Frame.WIN if round_won else PlayerAnim.Frame.LOSE
+		columns.append(ResultColumn.new("P%d" % (slot + 1), color, PlayerPortrait.texture(character, color, frame), player_lines))
 	var subtitle := ruleset.subtitle if ruleset != null else "Teamshot"
 	var actions: Array[Dictionary] = [
 		{"id": &"again", "label": "PLAY AGAIN"},

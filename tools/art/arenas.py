@@ -9,9 +9,7 @@ import os
 import random
 import zlib
 
-import themes_classic
-import themes_extra
-import themes_more
+from themes import bistro, bistro_bg, classic, extra, more, sun
 from raster import Image, rgba, with_alpha, mix, shade, darken, lighten
 
 TILE = 32
@@ -105,16 +103,60 @@ THEMES = {
         "sky_top": rgba(18, 92, 120), "sky_bottom": rgba(255, 178, 112), "layers": [],
         "sparkle": rgba(255, 240, 190), "style": "sandstone", "decor": "glyph",
     },
+    "mosslight-bistro": {
+        "base": rgba(196, 172, 126), "shade": rgba(136, 112, 82), "light": rgba(240, 226, 186), "mortar": rgba(88, 68, 52),
+        "cap": rgba(104, 164, 88), "cap_hi": rgba(184, 232, 128), "cap_bump": rgba(66, 120, 72),
+        "side": rgba(164, 140, 100), "bottom": rgba(74, 58, 46), "outline": rgba(40, 30, 26),
+        "bouncy": rgba(255, 206, 92), "accent": rgba(255, 228, 144),
+        "sky_top": rgba(56, 96, 92), "sky_bottom": rgba(150, 150, 96), "layers": [],
+        "sparkle": rgba(255, 244, 190), "style": "bistro-moss", "decor": "moss",
+    },
+    "hearthspice-kitchen": {
+        "base": rgba(182, 104, 70), "shade": rgba(120, 62, 48), "light": rgba(240, 170, 104), "mortar": rgba(66, 34, 30),
+        "cap": rgba(126, 168, 88), "cap_hi": rgba(196, 228, 132), "cap_bump": rgba(78, 116, 62),
+        "side": rgba(150, 80, 58), "bottom": rgba(60, 32, 28), "outline": rgba(34, 18, 16),
+        "bouncy": rgba(255, 152, 68), "accent": rgba(255, 190, 100),
+        "sky_top": rgba(34, 22, 28), "sky_bottom": rgba(214, 124, 58), "layers": [],
+        "sparkle": rgba(255, 214, 140), "style": "bistro-hearth", "decor": "herb",
+    },
+    "moonpetal-patisserie": {
+        "base": rgba(196, 176, 222), "shade": rgba(134, 112, 178), "light": rgba(244, 230, 250), "mortar": rgba(80, 60, 126),
+        "cap": rgba(246, 186, 224), "cap_hi": rgba(255, 234, 248), "cap_bump": rgba(202, 128, 196),
+        "side": rgba(164, 144, 200), "bottom": rgba(62, 44, 104), "outline": rgba(32, 22, 64),
+        "bouncy": rgba(255, 168, 232), "accent": rgba(255, 206, 244),
+        "sky_top": rgba(18, 16, 52), "sky_bottom": rgba(226, 164, 184), "layers": [],
+        "sparkle": rgba(255, 232, 250), "style": "bistro-petal", "decor": "petal",
+    },
+    "sun-temple": {
+        "base": rgba(224, 176, 104), "shade": rgba(158, 106, 66), "light": rgba(255, 230, 158), "mortar": rgba(92, 56, 40),
+        "cap": rgba(255, 214, 118), "cap_hi": rgba(255, 246, 196), "cap_bump": rgba(206, 142, 68),
+        "side": rgba(194, 142, 84), "bottom": rgba(86, 52, 42), "outline": rgba(48, 28, 24),
+        "bouncy": rgba(255, 196, 72), "accent": rgba(255, 226, 132),
+        "sky_top": rgba(122, 66, 90), "sky_bottom": rgba(255, 224, 150), "layers": [],
+        "sparkle": rgba(255, 244, 196), "style": "sun-stone", "decor": "sun",
+    },
 }
+
+## Theme category folder under modules/arenas/themes (classic is the default).
+THEME_GROUPS = {"mosslight-bistro": "kitchen", "hearthspice-kitchen": "kitchen",
+                "moonpetal-patisserie": "kitchen", "sun-temple": "sun"}
+
+
+def theme_group(name):
+    return THEME_GROUPS.get(name, "classic")
 
 
 def _solid_tile(theme, mask, seed):
     style = theme.get("style", "mossy")
     if style == "mossy":
-        return themes_classic.mossy_solid_tile(theme, mask, seed)
-    if style in themes_more.TILE_STYLES:
-        return themes_more.new_solid_tile(theme, mask, seed, style)
-    return themes_extra.themed_solid_tile(theme, mask, seed, style)
+        return classic.mossy_solid_tile(theme, mask, seed)
+    if style in more.TILE_STYLES:
+        return more.new_solid_tile(theme, mask, seed, style)
+    if style in bistro.TILE_STYLES:
+        return bistro.new_solid_tile(theme, mask, seed, style)
+    if style in sun.TILE_STYLES:
+        return sun.new_solid_tile(theme, mask, seed, style)
+    return extra.themed_solid_tile(theme, mask, seed, style)
 
 
 def _old_solid_tile(theme, mask, seed):
@@ -262,7 +304,12 @@ def _legacy_decor_tile(theme, variant, seed):
 
 
 def _decor_tile(theme, variant, seed):
-    if theme.get("decor", "coin") != "glyph":
+    decor = theme.get("decor", "coin")
+    if decor in bistro.DECORS:
+        return bistro.decor_tile(theme, variant, seed)
+    if decor in sun.DECORS:
+        return sun.decor_tile(theme, variant, seed)
+    if decor != "glyph":
         return _legacy_decor_tile(theme, variant, seed)
     img = _solid_tile(theme, 15, seed + 300)
     accent = theme["accent"]
@@ -318,14 +365,16 @@ def _draw_layer(img, color, base_y, h_min, h_max, col_w, rng, outline_col=None):
 def build_background(theme_name):
     theme = THEMES[theme_name]
     if theme_name == "mossy-ruins":
-        return themes_classic.mossy_background(theme)
-    extra = {"crystal-caverns": themes_extra.crystal_background, "ember-keep": themes_extra.ember_background,
-             "frozen-spire": themes_extra.frozen_background, "sky-citadel": themes_classic.sky_background,
-             "sunken-galleon": themes_more.sunken_background, "clockwork-foundry": themes_more.clockwork_background,
-             "thornwood-canopy": themes_more.canopy_background, "neon-rooftops": themes_more.neon_background,
-             "desert-caravan": themes_more.desert_background}
-    if theme_name in extra:
-        return extra[theme_name](theme)
+        return classic.mossy_background(theme)
+    backdrops = {"crystal-caverns": extra.crystal_background, "ember-keep": extra.ember_background,
+                 "frozen-spire": extra.frozen_background, "sky-citadel": classic.sky_background,
+                 "sunken-galleon": more.sunken_background, "clockwork-foundry": more.clockwork_background,
+                 "thornwood-canopy": more.canopy_background, "neon-rooftops": more.neon_background,
+                 "desert-caravan": more.desert_background, "mosslight-bistro": bistro_bg.mosslight_background,
+                 "hearthspice-kitchen": bistro_bg.hearth_background, "moonpetal-patisserie": bistro_bg.moon_background,
+                 "sun-temple": sun.sun_background}
+    if theme_name in backdrops:
+        return backdrops[theme_name](theme)
     rng = random.Random(theme_name)
     img = Image(BG_W, BG_H)
     top, bottom = theme["sky_top"], theme["sky_bottom"]
@@ -418,7 +467,7 @@ def write_all(root, names=None):
     """Writes atlas + background for every theme (or just `names`); returns the names."""
     names = list(THEMES.keys()) if names is None else [n for n in names if n in THEMES]
     for name in names:
-        folder = os.path.join(root, "modules", "arenas", "themes", name)
+        folder = os.path.join(root, "modules", "arenas", "themes", theme_group(name), name)
         build_atlas(name).save(os.path.join(folder, "atlas.png"))
         build_background(name).save(os.path.join(folder, "background.png"))
     return names

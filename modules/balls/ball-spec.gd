@@ -8,6 +8,12 @@ extends Resource
 @export var description: String = "Balanced all-rounder."
 @export var color: Color = Color(1.0, 0.97, 0.9, 1.0)
 @export var trail_color: Color = Color(1.0, 1.0, 1.0, 0.85)
+## Optional custom sprite (full-colour, drawn instead of the tinted ball
+## sheet, e.g. a dish or ingredient). Empty uses the shared ball sheet.
+@export var sprite: Texture2D
+## Extra size multiplier for the custom sprite (1 = one 32 px frame per 32 px
+## of ball diameter).
+@export_range(0.5, 2.0, 0.05) var sprite_scale: float = 1.0
 @export_range(1, 5, 1) var damage: int = 1
 @export_range(0.5, 2.0, 0.01) var radius_scale: float = 1.0
 @export_range(0.5, 2.0, 0.01) var speed_scale: float = 1.0

@@ -3,11 +3,16 @@
 #
 #   tools/dev/capture.sh still <name> scene=campaign level=0 mode=0 stills=0.8,2.0 out=docs/media/campaign
 #   tools/dev/capture.sh clip  <name> scene=arcade start=1 seconds=5 out=docs/media/clips
+#   tools/dev/capture.sh still demo scene=arcade seconds=6 replay=record gif=1 webm=1
+#   tools/dev/capture.sh still demo-replay scene=arcade seconds=6 replay=demo out=docs/media/replays
 #
 # Any key from tools/dev/capture.gd can be passed as key=value. Stills are PNG
 # files (1280x720) saved straight from the game window; clips are H.264 MP4
-# files encoded from Movie Maker frames with ffmpeg. Both need a display
-# session and ffmpeg on PATH.
+# files encoded from Movie Maker frames with ffmpeg. `replay=record` saves the
+# run's PlayerIntent tape (<name>.replay); `replay=<name|path>` plays a tape
+# back; `gif=1` / `webm=1` export the captured run to <name>.gif / <name>.webm
+# with ffmpeg. Tapes and clips go to <out>/replays unless replay_dir=<folder>
+# is given. All of these need a display session and ffmpeg on PATH.
 set -euo pipefail
 
 KIND="${1:-still}"

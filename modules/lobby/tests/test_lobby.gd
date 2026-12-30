@@ -114,34 +114,41 @@ func test_main_menu_entries_and_mode_choice() -> void:
 	menu.custom_catalog = _catalog
 	menu.navigate_enabled = false
 	track(menu)
+	var catalog := ModeCatalog.load_default(true)
+	var modes := catalog.mode_ids()
 	var ids := menu.entry_ids()
-	assert_eq(ids.size(), 7, "the main menu offers every mode, the lab, settings and quit")
-	assert_eq(ids[0], &"campaign")
-	assert_eq(ids[1], &"versus")
-	assert_eq(ids[2], &"arcade")
-	assert_eq(ids[3], &"teamshot")
-	assert_eq(ids[4], &"lab")
-	assert_eq(ids[5], &"settings")
-	assert_eq(ids[6], &"quit")
-	assert_eq(menu.selected_id(), &"campaign", "campaign is selected first")
-	assert_true(menu.select(&"versus"))
-	assert_eq(menu.selected_id(), &"versus")
-	menu.activate(&"versus")
-	assert_eq(LobbySession.chosen_mode(), &"versus", "picking versus tells the login screen which mode comes next")
-	assert_eq(int(LoginScreen.config_for(&"versus").get("min_players", 0)), 2)
-	menu.activate(&"arcade")
-	assert_eq(LobbySession.chosen_mode(), &"arcade")
-	menu.activate(&"teamshot")
-	assert_eq(LobbySession.chosen_mode(), &"teamshot", "TEAMSHOT goes to the shared login screen")
-	assert_eq(int(LoginScreen.config_for(&"teamshot").get("min_players", 0)), 1)
+	var has_lab := ids.has(&"lab")
+	assert_true(not modes.is_empty(), "the project catalog lists at least one mode")
+	assert_eq(ids.size(), modes.size() + (3 if has_lab else 2), "the main menu offers every catalog mode, the lab (when present), settings and quit")
+	for index in modes.size():
+		assert_eq(ids[index], modes[index], "catalog modes come first in catalog order")
+	assert_true(ids.has(&"settings") and ids.has(&"quit"), "the main menu always offers settings and quit")
+	assert_eq(menu.mode_catalog.game_title, catalog.game_title, "the menu title comes from the mode catalog")
+	if not modes.is_empty():
+		assert_eq(menu.selected_id(), modes[0], "the first catalog mode is selected first")
+	for mode_id in modes:
+		var def := ModeCatalog.find(mode_id)
+		if def == null:
+			continue
+		assert_true(menu.select(mode_id), "the menu can select %s" % str(mode_id))
+		assert_eq(menu.selected_id(), mode_id)
+		menu.activate(mode_id)
+		assert_eq(LobbySession.chosen_mode(), mode_id, "picking %s tells the login screen which mode comes next" % str(mode_id))
+		assert_eq(LobbySession.is_weekly(), def.weekly, "weekly flag of %s" % str(mode_id))
+		assert_eq(LobbySession.ruleset_path(), def.ruleset_path, "ruleset of %s" % str(mode_id))
+		assert_eq(LoginScreen.config_for(mode_id).get("scene"), def.scene, "login scene of %s" % str(mode_id))
+		if not def.weekly:
+			assert_eq(LoginScreen.config_for(mode_id).get("subtitle"), def.subtitle)
+			assert_eq(int(LoginScreen.config_for(mode_id).get("min_players", 0)), def.min_players)
 	menu.activate(&"settings")
 	assert_true(menu.settings_panel.is_open(), "SETTINGS opens the settings panel from the main menu")
 	menu.settings_panel.close()
 	assert_false(menu.settings_panel.is_open())
-	assert_eq(LoginScreen.config_for(&"campaign").get("scene"), "res://modules/campaign/campaign.tscn")
-	assert_eq(LoginScreen.config_for(&"versus").get("scene"), "res://modules/lobby/versus/versus.tscn")
-	assert_eq(LoginScreen.config_for(&"arcade").get("scene"), "res://modules/arcade/target-rush.tscn")
-	assert_eq(LoginScreen.config_for(&"teamshot").get("scene"), "res://modules/lobby/teamshot/teamshot.tscn")
+	if has_lab:
+		menu.activate(&"lab")
+	LobbySession.clear()
+	assert_false(LobbySession.is_weekly(), "clearing the session resets the weekly flag")
+	assert_eq(LobbySession.ruleset_path(), "", "clearing the session resets the selected ruleset")
 
 
 func test_versus_rules_lives_scoring_and_last_standing() -> void:
