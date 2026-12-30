@@ -34,10 +34,10 @@ void fragment() {
 			if (hi - lo < 0.05 && hi > 0.24) {
 				float pat = 0.0;
 				if (pattern_mode > 0) {
-					ivec2 px = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
-					int bit = (px.y / 3) % 2;
+					ivec2 texel = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
+					int bit = (texel.y / 3) % 2;
 					if (pattern_mode == 2) {
-						bit = (px.x + abs((px.y % 16) - 8)) / 3 % 2;
+						bit = (texel.x + abs((texel.y % 16) - 8)) / 3 % 2;
 					}
 					pat = float(bit);
 				}
@@ -48,36 +48,36 @@ void fragment() {
 		}
 		rgb = mix(rgb, flash_color.rgb, flash);
 		COLOR = vec4(rgb, tex.a * mod.a);
-		return;
-	}
-	vec2 px = TEXTURE_PIXEL_SIZE;
-	int total = outline_px + halo_px;
-	int ring = 0;
-	for (int r = 1; r <= 8; r++) {
-		if (r > total) {
-			break;
-		}
-		float fr = float(r);
-		float a = 0.0;
-		// TEXTURE is only in scope in fragment(), so sample it inline here.
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, 0.0) * px, vec2(0.0), vec2(1.0))).a);
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, 0.0) * px, vec2(0.0), vec2(1.0))).a);
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(0.0, fr) * px, vec2(0.0), vec2(1.0))).a);
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(0.0, -fr) * px, vec2(0.0), vec2(1.0))).a);
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, fr) * px, vec2(0.0), vec2(1.0))).a);
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, fr) * px, vec2(0.0), vec2(1.0))).a);
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, -fr) * px, vec2(0.0), vec2(1.0))).a);
-		a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, -fr) * px, vec2(0.0), vec2(1.0))).a);
-		if (a > ALPHA_CUTOFF) {
-			ring = r;
-			break;
-		}
-	}
-	if (ring > 0 && ring <= outline_px) {
-		COLOR = vec4(outline_color.rgb, outline_color.a * mod.a);
-	} else if (ring > outline_px) {
-		COLOR = vec4(halo_color.rgb, halo_color.a * mod.a);
 	} else {
-		COLOR = vec4(0.0);
+		vec2 px = TEXTURE_PIXEL_SIZE;
+		int total = outline_px + halo_px;
+		int ring = 0;
+		for (int r = 1; r <= 8; r++) {
+			if (r > total) {
+				break;
+			}
+			float fr = float(r);
+			float a = 0.0;
+			// TEXTURE is only in scope in fragment(), so sample it inline here.
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, 0.0) * px, vec2(0.0), vec2(1.0))).a);
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, 0.0) * px, vec2(0.0), vec2(1.0))).a);
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(0.0, fr) * px, vec2(0.0), vec2(1.0))).a);
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(0.0, -fr) * px, vec2(0.0), vec2(1.0))).a);
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, fr) * px, vec2(0.0), vec2(1.0))).a);
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, fr) * px, vec2(0.0), vec2(1.0))).a);
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(fr, -fr) * px, vec2(0.0), vec2(1.0))).a);
+			a = max(a, texture(TEXTURE, clamp(UV + vec2(-fr, -fr) * px, vec2(0.0), vec2(1.0))).a);
+			if (a > ALPHA_CUTOFF) {
+				ring = r;
+				break;
+			}
+		}
+		if (ring > 0 && ring <= outline_px) {
+			COLOR = vec4(outline_color.rgb, outline_color.a * mod.a);
+		} else if (ring > outline_px) {
+			COLOR = vec4(halo_color.rgb, halo_color.a * mod.a);
+		} else {
+			COLOR = vec4(0.0);
+		}
 	}
 }
