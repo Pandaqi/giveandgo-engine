@@ -6,7 +6,8 @@ extends SceneTree
 
 func _initialize() -> void:
 	var files: Array[String] = []
-	for base: String in ["res://core", "res://modules", "res://tools"]:
+	for base: String in ["res://giveandgo-engine/core", "res://giveandgo-engine/modules",
+			"res://giveandgo-engine/tools", "res://modules", "res://tools"]:
 		_collect(base, files)
 	files.sort()
 	var failed := 0
