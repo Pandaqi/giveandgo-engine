@@ -17,12 +17,9 @@ session and ffmpeg on PATH.
     python giveandgo-engine/tools/dev/marketing.py --list           # show the plan
     python giveandgo-engine/tools/dev/marketing.py --no-clips       # stills + capsules + store, no montage
 
-Folder layout (max 10 entries per folder): stills/<group>/, stills/hires/
-<group>/, clips/, capsules/ (9 PNGs + client-icon.ico), capsule-variants/
-(a/b/c key art + main capsule), store/, presskit/<slug>-press-kit.zip,
-showcase*.mp4, README.md. Run from the game project root; the plan lives at
-tools/dev/marketing-plan.json and the captures are scaled to 1920 x 1080 for
-hires stills (capture.gd key `hires=1`).
+Folder layout (max 10 entries per folder): stills/<group>/, stills/hires/<group>/,
+clips/, capsules/, capsule-variants/, store/, presskit/, showcase clips, README.md.
+Run from the game project root; the plan is tools/dev/marketing-plan.json.
 """
 from __future__ import annotations
 
