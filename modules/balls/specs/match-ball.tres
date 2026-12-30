@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BallSpec" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/modules/balls/ball-spec.gd" id="1_hlkal"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/balls/ball-spec.gd" id="1_7yns3"]
 
 [resource]
-script = ExtResource("1_hlkal")
+script = ExtResource("1_7yns3")
 description = "Balanced all-rounder. One strong hit splats most monsters; slow hits shove them."

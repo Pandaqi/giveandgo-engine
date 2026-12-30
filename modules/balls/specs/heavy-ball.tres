@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="BallSpec" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/modules/balls/ball-spec.gd" id="1_iqmtl"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/balls/ball-spec.gd" id="1_b7e4y"]
 
 [resource]
-script = ExtResource("1_iqmtl")
+script = ExtResource("1_b7e4y")
 id = &"heavy-ball"
 display_name = "Heavy Ball"
 description = "Slow, big and heavy. Deals 2 damage — it breaks armour twice as fast, and shoves monsters the hardest."

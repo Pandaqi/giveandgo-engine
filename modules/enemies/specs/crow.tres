@@ -1,16 +1,16 @@
 [gd_resource type="Resource" script_class="EnemySpec" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/modules/enemies/enemy-spec.gd" id="1_vyqoj"]
-[ext_resource type="Texture2D" path="res://giveandgo-engine/modules/enemies/art/crow.png" id="2_7lkeh"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/enemies/enemy-spec.gd" id="1_jddex"]
+[ext_resource type="Texture2D" path="res://giveandgo-engine/modules/enemies/art/crow.png" id="2_twkqh"]
 
 [resource]
-script = ExtResource("1_vyqoj")
+script = ExtResource("1_jddex")
 id = &"crow"
 display_name = "Storm Crow"
 description = "A storm-dark flyer that drifts toward players and makes two quick dash lunges in a row at a nearby one. One fast ball pops it."
 behavior = &"crow"
 mobility = 3
-sprite = ExtResource("2_7lkeh")
+sprite = ExtResource("2_twkqh")
 sprite_offset = Vector2(0, 0)
 animate_fps = 11.0
 color = Color(0.52, 0.6, 0.86, 1)

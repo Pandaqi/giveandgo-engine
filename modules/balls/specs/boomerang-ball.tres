@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="BallSpec" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/modules/balls/ball-spec.gd" id="1_mj4dr"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/balls/ball-spec.gd" id="1_cx12i"]
 
 [resource]
-script = ExtResource("1_mj4dr")
+script = ExtResource("1_cx12i")
 id = &"boomerang-ball"
 display_name = "Boomerang Ball"
 description = "Flies out, then homes back to the thrower. Catch the return to keep it and keep the chain alive."

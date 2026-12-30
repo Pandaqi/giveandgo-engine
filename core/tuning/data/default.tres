@@ -1,47 +1,47 @@
 [gd_resource type="Resource" script_class="TuningProfile" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ball-tune.gd" id="1_vlf70"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/enemy-tune.gd" id="2_pjlvx"]
-[ext_resource type="Script" path="res://giveandgo-engine/modules/lobby/teamshot/teamshot-tune.gd" id="3_3baj8"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/feedback-tune.gd" id="4_jnpba"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/player-tune.gd" id="5_uso7v"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/round-tune.gd" id="6_xgvrm"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/tuning-profile.gd" id="7_uaetk"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/target-tune.gd" id="8_puwn1"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ui-tune.gd" id="9_eb0xt"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ball-tune.gd" id="1_np8os"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/enemy-tune.gd" id="2_nrexh"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/lobby/teamshot/teamshot-tune.gd" id="3_oecf5"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/feedback-tune.gd" id="4_p5i4f"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/player-tune.gd" id="5_8ge7d"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/round-tune.gd" id="6_3hid4"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/tuning-profile.gd" id="7_ok60s"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/target-tune.gd" id="8_drf7j"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ui-tune.gd" id="9_q6tb7"]
 
-[sub_resource type="Resource" id="Resource_g4wj8"]
-script = ExtResource("1_vlf70")
+[sub_resource type="Resource" id="Resource_np8os"]
+script = ExtResource("1_np8os")
 
-[sub_resource type="Resource" id="Resource_qq1rw"]
-script = ExtResource("2_pjlvx")
+[sub_resource type="Resource" id="Resource_nrexh"]
+script = ExtResource("2_nrexh")
 
-[sub_resource type="Resource" id="Resource_1apco"]
+[sub_resource type="Resource" id="Resource_oecf5"]
 resource_name = "Teamshot"
-script = ExtResource("3_3baj8")
+script = ExtResource("3_oecf5")
 
-[sub_resource type="Resource" id="Resource_m2joo"]
-script = ExtResource("4_jnpba")
+[sub_resource type="Resource" id="Resource_p5i4f"]
+script = ExtResource("4_p5i4f")
 
-[sub_resource type="Resource" id="Resource_hpuxl"]
-script = ExtResource("5_uso7v")
+[sub_resource type="Resource" id="Resource_8ge7d"]
+script = ExtResource("5_8ge7d")
 
-[sub_resource type="Resource" id="Resource_6db0q"]
-script = ExtResource("6_xgvrm")
+[sub_resource type="Resource" id="Resource_3hid4"]
+script = ExtResource("6_3hid4")
 
-[sub_resource type="Resource" id="Resource_sy4ve"]
-script = ExtResource("8_puwn1")
+[sub_resource type="Resource" id="Resource_ok60s"]
+script = ExtResource("8_drf7j")
 
-[sub_resource type="Resource" id="Resource_rf87k"]
-script = ExtResource("9_eb0xt")
+[sub_resource type="Resource" id="Resource_drf7j"]
+script = ExtResource("9_q6tb7")
 
 [resource]
-script = ExtResource("7_uaetk")
-player = SubResource("Resource_hpuxl")
-ball = SubResource("Resource_g4wj8")
-target = SubResource("Resource_sy4ve")
-round_tune = SubResource("Resource_6db0q")
-feedback = SubResource("Resource_m2joo")
-enemy = SubResource("Resource_qq1rw")
-ui = SubResource("Resource_rf87k")
-extra_sections = Array[Resource]([SubResource("Resource_1apco")])
+script = ExtResource("7_ok60s")
+player = SubResource("Resource_8ge7d")
+ball = SubResource("Resource_np8os")
+target = SubResource("Resource_ok60s")
+round_tune = SubResource("Resource_3hid4")
+feedback = SubResource("Resource_p5i4f")
+enemy = SubResource("Resource_nrexh")
+ui = SubResource("Resource_drf7j")
+extra_sections = Array[Resource]([SubResource("Resource_oecf5")])

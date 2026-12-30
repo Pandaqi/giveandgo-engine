@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="GoalSpec" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/modules/goals/goal-spec.gd" id="1_7jgsy"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/goals/goal-spec.gd" id="1_ttk1w"]
 
 [resource]
-script = ExtResource("1_7jgsy")
+script = ExtResource("1_ttk1w")
 id = &"speed-gate"
 label = "SPEED UP"
 description = "Everyone gets a speed and jump boost for a while."

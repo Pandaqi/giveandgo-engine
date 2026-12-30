@@ -1,55 +1,54 @@
 [gd_resource type="Resource" script_class="TuningProfile" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ball-tune.gd" id="1_ve25g"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/enemy-tune.gd" id="2_0h2bo"]
-[ext_resource type="Script" path="res://giveandgo-engine/modules/lobby/teamshot/teamshot-tune.gd" id="3_0chl8"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/feedback-tune.gd" id="4_i51yi"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/player-tune.gd" id="5_te07s"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/round-tune.gd" id="6_v5u2u"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/tuning-profile.gd" id="7_lvogn"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/target-tune.gd" id="8_1gsvc"]
-[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ui-tune.gd" id="9_od0hy"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ball-tune.gd" id="1_80b3q"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/enemy-tune.gd" id="2_c2v78"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/lobby/teamshot/teamshot-tune.gd" id="3_htff3"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/feedback-tune.gd" id="4_qme0v"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/player-tune.gd" id="5_t54bk"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/round-tune.gd" id="6_16h8n"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/tuning-profile.gd" id="7_dw365"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/target-tune.gd" id="8_wuys2"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ui-tune.gd" id="9_n4kic"]
 
-[sub_resource type="Resource" id="Resource_e0nlc"]
-script = ExtResource("1_ve25g")
+[sub_resource type="Resource" id="Resource_80b3q"]
+script = ExtResource("1_80b3q")
 gravity_scale = 1.1
 restitution = 0.8
 
-[sub_resource type="Resource" id="Resource_3ji8d"]
-script = ExtResource("2_0h2bo")
+[sub_resource type="Resource" id="Resource_c2v78"]
+script = ExtResource("2_c2v78")
 
-[sub_resource type="Resource" id="Resource_26gq4"]
+[sub_resource type="Resource" id="Resource_htff3"]
 resource_name = "Teamshot"
-script = ExtResource("3_0chl8")
+script = ExtResource("3_htff3")
 
-[sub_resource type="Resource" id="Resource_hvsyf"]
-script = ExtResource("4_i51yi")
+[sub_resource type="Resource" id="Resource_qme0v"]
+script = ExtResource("4_qme0v")
 
-[sub_resource type="Resource" id="Resource_7q510"]
-script = ExtResource("5_te07s")
+[sub_resource type="Resource" id="Resource_t54bk"]
+script = ExtResource("5_t54bk")
 max_speed = 320.0
 ground_accel = 3200.0
 gravity = 1400.0
 jump_velocity = -560.0
 dash_speed = 640.0
 
-[sub_resource type="Resource" id="Resource_dbdps"]
-script = ExtResource("6_v5u2u")
-active_targets = 4
+[sub_resource type="Resource" id="Resource_16h8n"]
+script = ExtResource("6_16h8n")
 
-[sub_resource type="Resource" id="Resource_2ab64"]
-script = ExtResource("8_1gsvc")
+[sub_resource type="Resource" id="Resource_dw365"]
+script = ExtResource("8_wuys2")
 
-[sub_resource type="Resource" id="Resource_cnwv2"]
-script = ExtResource("9_od0hy")
+[sub_resource type="Resource" id="Resource_wuys2"]
+script = ExtResource("9_n4kic")
 
 [resource]
-script = ExtResource("7_lvogn")
-player = SubResource("Resource_7q510")
-ball = SubResource("Resource_e0nlc")
-target = SubResource("Resource_2ab64")
-round_tune = SubResource("Resource_dbdps")
-feedback = SubResource("Resource_hvsyf")
-enemy = SubResource("Resource_3ji8d")
-ui = SubResource("Resource_cnwv2")
-extra_sections = Array[Resource]([SubResource("Resource_26gq4")])
+script = ExtResource("7_dw365")
+player = SubResource("Resource_t54bk")
+ball = SubResource("Resource_80b3q")
+target = SubResource("Resource_dw365")
+round_tune = SubResource("Resource_16h8n")
+feedback = SubResource("Resource_qme0v")
+enemy = SubResource("Resource_c2v78")
+ui = SubResource("Resource_wuys2")
+extra_sections = Array[Resource]([SubResource("Resource_htff3")])

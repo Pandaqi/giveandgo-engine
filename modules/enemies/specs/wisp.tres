@@ -1,16 +1,16 @@
 [gd_resource type="Resource" script_class="EnemySpec" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/modules/enemies/enemy-spec.gd" id="1_njn8d"]
-[ext_resource type="Texture2D" path="res://giveandgo-engine/modules/enemies/art/wisp.png" id="2_io4mx"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/enemies/enemy-spec.gd" id="1_r3q6w"]
+[ext_resource type="Texture2D" path="res://giveandgo-engine/modules/enemies/art/wisp.png" id="2_xjscb"]
 
 [resource]
-script = ExtResource("1_njn8d")
+script = ExtResource("1_r3q6w")
 id = &"wisp"
 display_name = "Hush Wisp"
 description = "Floats toward players. It dodges the first fast ball sideways once, then dims while it recovers and can be hit normally."
 behavior = &"wisp"
 mobility = 3
-sprite = ExtResource("2_io4mx")
+sprite = ExtResource("2_xjscb")
 sprite_offset = Vector2(0, 0)
 animate_fps = 8.0
 color = Color(0.78, 0.74, 1, 1)

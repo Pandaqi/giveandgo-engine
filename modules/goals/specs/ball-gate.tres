@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="GoalSpec" format=3]
 
-[ext_resource type="Script" path="res://giveandgo-engine/modules/goals/goal-spec.gd" id="1_7obsq"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/goals/goal-spec.gd" id="1_uo6y4"]
 
 [resource]
-script = ExtResource("1_7obsq")
+script = ExtResource("1_uo6y4")
 id = &"ball-gate"
 boon = 2
 shape = 1
