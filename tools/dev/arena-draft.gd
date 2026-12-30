@@ -82,14 +82,18 @@ func _initialize() -> void:
 	quit(1 if issues.size() > 0 else 0)
 
 
+## Theme folders searched for a theme name, game first, engine last.
+const THEME_ROOTS: Array[String] = ["res://data/themes", "res://modules/foodball/themes",
+	"res://modules/arenas/themes", "res://giveandgo-engine/modules/arenas/themes"]
+
+
 ## Finds `<theme>/theme.tres` in the game's or the engine's theme folders.
 func _theme_path(theme_name: String) -> String:
 	if theme_name.begins_with("res://"):
 		return theme_name
 	if theme_name.is_empty():
 		return ""
-	for base in ["res://data/themes", "res://modules/foodball/themes", "res://modules/arenas/themes",
-			"res://giveandgo-engine/modules/arenas/themes"]:
+	for base: String in THEME_ROOTS:
 		var found := _find_theme(base, theme_name)
 		if not found.is_empty():
 			return found
