@@ -4,8 +4,8 @@ extends RefCounted
 ## 2-button setups bind movement, JUMP and DASH (DASH also grabs and throws),
 ## 3-button setups add THROW/GRAB, 4-button setups add separate GRAB and THROW.
 
-const AuthorIO := preload("res://tools/authoring/author-io.gd")
-const CATALOG_PATH := "res://core/input/data/input-catalog.tres"
+const AuthorIO := preload("res://giveandgo-engine/tools/authoring/author-io.gd")
+const CATALOG_PATH := "res://giveandgo-engine/core/input/data/input-catalog.tres"
 
 
 func run() -> bool:

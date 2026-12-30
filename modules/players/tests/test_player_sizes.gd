@@ -131,7 +131,7 @@ func _python_list(text: String, key: String) -> Array[String]:
 
 
 func test_crew_generator_matches_player_anim_contract() -> void:
-	var path := "res://tools/art/crew/sheets.py"
+	var path := "res://giveandgo-engine/tools/art/crew/sheets.py"
 	assert_true(FileAccess.file_exists(path), "crew generator source is available")
 	if not FileAccess.file_exists(path):
 		return

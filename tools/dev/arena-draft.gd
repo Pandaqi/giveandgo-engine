@@ -10,11 +10,11 @@ extends SceneTree
 ## probe=base|all the strict monster probe on the base arena and the 1-2 step
 ## grown arenas. Exit code 1 on any failure.
 ## Usage:
-##   godot --headless --path . --script res://tools/dev/arena-draft.gd -- draft.txt
-##   godot --headless --path . --script res://tools/dev/arena-draft.gd -- draft.txt probe=all
+##   godot --headless --path . --script res://giveandgo-engine/tools/dev/arena-draft.gd -- draft.txt
+##   godot --headless --path . --script res://giveandgo-engine/tools/dev/arena-draft.gd -- draft.txt probe=all
 
-const ArenaGates := preload("res://tools/authoring/arena-gates.gd")
-const ENEMY_DIR := "res://modules/enemies/specs"
+const ArenaGates := preload("res://giveandgo-engine/tools/authoring/arena-gates.gd")
+const ENEMY_DIR := "res://giveandgo-engine/modules/enemies/specs"
 
 
 func _initialize() -> void:
@@ -82,6 +82,35 @@ func _initialize() -> void:
 	quit(1 if issues.size() > 0 else 0)
 
 
+## Finds `<theme>/theme.tres` in the game's or the engine's theme folders.
+func _theme_path(theme_name: String) -> String:
+	if theme_name.begins_with("res://"):
+		return theme_name
+	if theme_name.is_empty():
+		return ""
+	for root in ["res://data/themes", "res://modules/foodball/themes", "res://modules/arenas/themes",
+			"res://giveandgo-engine/modules/arenas/themes"]:
+		var found := _find_theme(root, theme_name)
+		if not found.is_empty():
+			return found
+	return ""
+
+
+func _find_theme(dir_path: String, theme_name: String) -> String:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return ""
+	if dir.dir_exists(theme_name):
+		var candidate := dir_path.path_join(theme_name).path_join("theme.tres")
+		if ResourceLoader.exists(candidate):
+			return candidate
+	for name in dir.get_directories():
+		var found := _find_theme(dir_path.path_join(name), theme_name)
+		if not found.is_empty():
+			return found
+	return ""
+
+
 func _read(path: String) -> String:
 	var full := path
 	if not path.begins_with("res://") and not path.begins_with("user://") and not path.is_absolute_path():
@@ -96,10 +125,9 @@ func _build(meta: Dictionary, rows: Array[String]) -> ArenaSpec:
 	var half := str(meta.get("half", "1")) == "1"
 	var spec := ArenaSpec.new()
 	spec.display_name = str(meta.get("name", "Draft"))
-	var theme_name := str(meta.get("theme", "mossy-ruins"))
-	var groups := {"mosslight-bistro": "kitchen", "hearthspice-kitchen": "kitchen", "moonpetal-patisserie": "kitchen", "sun-temple": "sun"}
-	var theme_path := "res://modules/arenas/themes/%s/%s/theme.tres" % [str(groups.get(theme_name, "classic")), theme_name]
-	if ResourceLoader.exists(theme_path):
+	var theme_name := str(meta.get("theme", ""))
+	var theme_path := _theme_path(theme_name)
+	if not theme_path.is_empty() and ResourceLoader.exists(theme_path):
 		spec.theme = load(theme_path) as TileTheme
 	spec.columns = rows[0].length() * (2 if half else 1)
 	spec.rows = rows.size()

@@ -41,27 +41,32 @@ func test_weekly_iso_label_seed_determinism_and_rollover() -> void:
 	assert_true(now_label.contains("-W"))
 
 
+func _test_ruleset(id: StringName, chain: StringName) -> TeamshotRuleset:
+	var ruleset := TeamshotRuleset.new()
+	ruleset.id = id
+	ruleset.chain_rule = chain
+	ruleset.arena_paths = ["res://giveandgo-engine/modules/lobby/versus/duel-court/arena.tres"]
+	return ruleset
+
+
 func test_ruleset_hash_tracks_content_and_tune() -> void:
-	var kickback := load("res://modules/lobby/teamshot/data/kickback.tres") as TeamshotRuleset
-	var comeback := load("res://modules/lobby/teamshot/data/comeback.tres") as TeamshotRuleset
-	assert_true(kickback != null and comeback != null)
-	if kickback == null or comeback == null:
-		return
+	var first := _test_ruleset(&"first", &"pass")
+	var second := _test_ruleset(&"second", &"pass")
 	var tune := TeamshotTune.new()
-	var hash_a := TeamshotWeekly.ruleset_hash(kickback, tune)
+	var hash_a := TeamshotWeekly.ruleset_hash(first, tune)
 	assert_eq(hash_a.length(), 8, "the hash is a short hex string")
-	assert_eq(hash_a, TeamshotWeekly.ruleset_hash(kickback, tune), "the hash is stable")
-	assert_true(hash_a != TeamshotWeekly.ruleset_hash(comeback, tune), "different rulesets get different hashes")
-	var edited := kickback.duplicate(true) as TeamshotRuleset
-	edited.ball_spec_paths.append("res://modules/balls/specs/boomerang-ball.tres")
+	assert_eq(hash_a, TeamshotWeekly.ruleset_hash(first, tune), "the hash is stable")
+	assert_true(hash_a != TeamshotWeekly.ruleset_hash(second, tune), "different rulesets get different hashes")
+	var edited := first.duplicate(true) as TeamshotRuleset
+	edited.ball_spec_paths.append("res://giveandgo-engine/modules/balls/specs/heavy-ball.tres")
 	assert_true(TeamshotWeekly.ruleset_hash(edited, tune) != hash_a, "another ball spec changes the hash")
-	var reordered := kickback.duplicate(true) as TeamshotRuleset
+	var reordered := first.duplicate(true) as TeamshotRuleset
 	reordered.chain_rule = &"boomerang"
 	assert_true(TeamshotWeekly.ruleset_hash(reordered, tune) != hash_a, "another chain rule changes the hash")
 	var faster := TeamshotTune.new()
 	faster.round_time = tune.round_time - 30.0
-	assert_true(TeamshotWeekly.ruleset_hash(kickback, faster) != hash_a, "tune values are part of the hash")
-	assert_true(TeamshotWeekly.ruleset_hash(kickback) != TeamshotWeekly.ruleset_hash(kickback, tune), "tune values join the hash when given")
+	assert_true(TeamshotWeekly.ruleset_hash(first, faster) != hash_a, "tune values are part of the hash")
+	assert_true(TeamshotWeekly.ruleset_hash(first) != TeamshotWeekly.ruleset_hash(first, tune), "tune values join the hash when given")
 
 
 func test_leaderboard_submit_order_cap_persistence_and_clear() -> void:
@@ -110,17 +115,17 @@ func test_leaderboard_submit_order_cap_persistence_and_clear() -> void:
 func test_weekly_card_matches_leaderboard() -> void:
 	_cleanup()
 	TeamshotLeaderboard.path_override = TEMP_PATH
-	var kickback := load("res://modules/lobby/teamshot/data/kickback.tres") as TeamshotRuleset
+	var ruleset := _test_ruleset(&"weekly-card", &"pass")
 	var tune := TeamshotTune.new()
 	var stamp := _unix(2026, 3, 11)
-	var card := TeamshotWeekly.weekly_card(kickback, tune, stamp)
+	var card := TeamshotWeekly.weekly_card(ruleset, tune, stamp)
 	assert_eq(str(card.get("label", "")), TeamshotWeekly.week_label(stamp))
 	assert_eq(int(card.get("seed", 0)), TeamshotWeekly.weekly_seed(stamp))
-	assert_eq(str(card.get("ruleset_hash", "")), TeamshotWeekly.ruleset_hash(kickback, tune))
+	assert_eq(str(card.get("ruleset_hash", "")), TeamshotWeekly.ruleset_hash(ruleset, tune))
 	assert_eq(int(card.get("best", -1)), 0, "no saved run yet")
 	var entry := TeamshotLeaderboard.make_entry(1234, 5, 4, "A", 2)
 	TeamshotLeaderboard.submit(str(card.get("label", "")), str(card.get("ruleset_hash", "")), entry)
-	var after := TeamshotWeekly.weekly_card(kickback, tune, stamp)
+	var after := TeamshotWeekly.weekly_card(ruleset, tune, stamp)
 	assert_eq(int(after.get("best", 0)), 1234, "the card shows the local best of that week + ruleset")
 	_cleanup()
 
@@ -168,8 +173,8 @@ func test_weekly_teamshot_round_seeds_rng_records_score_and_shows_week() -> void
 	tune.rank_s = 1000
 	tune.rank_a = 500
 	tune.rank_b = 100
-	var slime := load("res://modules/enemies/specs/slime.tres") as EnemySpec
-	var ball_spec := load("res://modules/balls/specs/match-ball.tres") as BallSpec
+	var slime := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
+	var ball_spec := load("res://giveandgo-engine/modules/balls/specs/match-ball.tres") as BallSpec
 	var ruleset := TeamshotRuleset.new()
 	ruleset.id = &"weekly-test"
 	ruleset.subtitle = "Weekly test"

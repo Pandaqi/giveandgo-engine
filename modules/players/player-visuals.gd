@@ -4,10 +4,10 @@ extends Node2D
 ## is 12 crew avatars x 18 frames of 44 px. The shader tints neutral grey cloth,
 ## adds the team pattern, a dark outline and a coloured halo.
 
-const COMPACT_SHEET_PATH := "res://modules/players/art/players-compact.png"
+const COMPACT_SHEET_PATH := "res://giveandgo-engine/modules/players/art/players-compact.png"
 ## Costumes: <name>.png here (same grid) or a full res:// path from a game.
-const COSTUME_DIR := "res://modules/players/art/costumes/"
-const SHADOW_PATH := "res://core/art/shadow.png"
+const COSTUME_DIR := "res://giveandgo-engine/modules/players/art/costumes/"
+const SHADOW_PATH := "res://giveandgo-engine/core/art/shadow.png"
 const SPRING_STIFFNESS := 260.0
 const SPRING_DAMPING := 20.0
 const GHOST_MARGIN := 24.0

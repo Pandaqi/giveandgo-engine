@@ -1,25 +1,18 @@
 #!/usr/bin/env python3
-"""Objective structure gate for giveandgo-engine projects. Run from a project root:
+"""Objective structure gate for a giveandgo-engine game project. Run from the
+game project root (the engine is the `giveandgo-engine/` checkout inside it):
 
-    python tools/lint-structure.py
+    python giveandgo-engine/tools/lint-structure.py
 
-Works in the framework checkout itself (no project.godot needed) and in any
-game project that contains the framework, including the reference game.
+Run from inside the engine checkout itself, it lints the engine alone.
 
 Checks:
 1. No code file (.gd, .py) is longer than 500 lines.
 2. No folder holds more than 10 entries (files or sub-folders). Dotfiles,
    *.import and *.uid sidecars do not count.
 3. Module boundaries: a module may only use classes and res:// paths from the
-   modules listed in ALLOWED (core/ must not touch any module). Modes may also
-   reference each other's scene paths for guarded navigation (NAV_PATHS), but
-   never each other's classes. Test files (anything under a tests/ folder) are
-   not shipped code: they may use classes and paths from any module to test
-   integration across modules.
-
-New games declare their own mode modules without touching this file. Create
-`tools/framework.json` at the project root (or `tools/authoring/framework.json`
-when the tools folder is at its entry cap):
+   modules allowed to it (the engine graph lives here, the game declares its
+   own modules in tools/framework.json or tools/authoring/framework.json):
 
     {
       "modules": {
@@ -31,27 +24,34 @@ when the tools folder is at its entry cap):
       }
     }
 
-`modules` adds entries to ALLOWED (the module itself is always allowed);
-`nav_paths` adds modules a module may reference through scene path strings
-only. The keys of both objects are created if missing.
+   `modules` adds entries to ALLOWED (the module itself is always allowed);
+   `nav_paths` adds modules a module may reference through scene path strings
+   only. Engine modules may never reference game modules (or the game's
+   `res://modules/...` paths); tests under `tests/` are exempt.
 
-A nested `giveandgo-engine/` folder (the framework checkout inside a game)
-is skipped everywhere. Exits with 0 when every rule holds, 1 otherwise.
+Exits 0 when every rule holds, 1 otherwise.
 """
 import json
 import os
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ENGINE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CWD = os.path.abspath(os.getcwd())
+IN_GAME = CWD != ENGINE_ROOT and os.path.isfile(os.path.join(CWD, "project.godot"))
+PROJECT_ROOT = CWD if IN_GAME else None
+DISPLAY_ROOT = PROJECT_ROOT if IN_GAME else ENGINE_ROOT
+
 MAX_LINES = 500
 MAX_ENTRIES = 10
 SKIP_DIRS = {"engines", ".godot", ".git", ".freebuff", "__pycache__", "_tmp_preview", "giveandgo-engine"}
 CODE_EXTENSIONS = {".gd", ".py"}
-COUNTED_ROOTS = ["core", "modules", "tools", "docs", "skills"]
+ENGINE_COUNTED_ROOTS = ["core", "modules", "tools", "docs", "skills", "template"]
+GAME_COUNTED_ROOTS = ["modules", "tools", "docs", "skills", "data"]
 
-# module -> modules it may use (plus itself). Data flows one way: core <- actors <- stage <- modes.
-BASE_ALLOWED = {
+# Engine modules: module -> modules it may use (plus itself). Data flows one way:
+# core <- arenas/actors <- stage <- lobby <- game modes.
+ENGINE_ALLOWED = {
     "core": set(),
     "arenas": set(),
     "balls": {"arenas"},
@@ -61,60 +61,20 @@ BASE_ALLOWED = {
     "stage": {"arenas", "players", "balls", "enemies", "goals"},
     "lobby": {"stage", "arenas", "players", "balls", "enemies"},
 }
-# The reference game's modes are kept here so this same file also lints it.
-REFERENCE_ALLOWED = {
-    "campaign": {"stage", "arenas", "players", "balls", "enemies", "goals", "lobby"},
-    "arcade": {"stage", "arenas", "players", "balls", "enemies", "lobby"},
-    "lab": {"stage", "arenas", "players", "balls", "enemies", "goals"},
-}
-# `arenas` sits below the actors: it owns the tile grid and tile physics that
-# balls, players and enemies move on. `lobby` holds the main menu, the one
-# shared login screen, versus and the shared Teamshot mode (which uses enemies); it sits above `stage` and below the
-# other modes, which use its shared login classes. Mode modules may reference
-# each other only through scene paths for guarded navigation (NAV_PATHS), never
-# through classes, so any mode plus core/ can be packed on its own.
-BASE_NAV_PATHS = {
-    "lobby": {"campaign", "arcade", "lab"},
-    "campaign": {"arcade", "lab", "lobby"},
-    "arcade": {"campaign", "lab", "lobby"},
-    "lab": {"campaign", "lobby"},
-}
+ENGINE_NAV_PATHS = {}
 FRAMEWORK_CONFIGS = (os.path.join("tools", "framework.json"), os.path.join("tools", "authoring", "framework.json"))
 
 CLASS_RE = re.compile(r"^\s*class_name\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
-MODULE_PATH_RE = re.compile(r"res://modules/([a-zA-Z0-9_-]+)/")
+ENGINE_MODULE_RE = re.compile(r"res://giveandgo-engine/modules/([a-zA-Z0-9_-]+)/")
+GAME_MODULE_RE = re.compile(r"res://modules/([a-zA-Z0-9_-]+)/")
 
 
 def is_ignored(name):
     return name.startswith(".") or name.endswith(".import") or name.endswith(".uid") or name in SKIP_DIRS
 
 
-def load_config():
-    """Effective ALLOWED and NAV_PATHS for this project (base + tools/framework.json)."""
-    allowed = {name: set(values) for name, values in BASE_ALLOWED.items()}
-    allowed.update({name: set(values) for name, values in REFERENCE_ALLOWED.items()})
-    nav = {name: set(values) for name, values in BASE_NAV_PATHS.items()}
-    for relative in FRAMEWORK_CONFIGS:
-        path = os.path.join(ROOT, relative)
-        if not os.path.isfile(path):
-            continue
-        try:
-            with open(path, "r", encoding="utf-8") as handle:
-                data = json.load(handle)
-        except (OSError, ValueError) as error:
-            print("FAIL Framework config:\n  - %s: %s" % (relative, error))
-            sys.exit(1)
-        for module, uses in (data.get("modules") or {}).items():
-            if not isinstance(uses, list) or not re.match(r"^[A-Za-z_][A-Za-z0-9_-]*$", module):
-                print("FAIL Framework config:\n  - %s: bad modules entry for %r" % (relative, module))
-                sys.exit(1)
-            allowed.setdefault(module, set()).update(str(item) for item in uses)
-        for module, paths in (data.get("nav_paths") or {}).items():
-            if not isinstance(paths, list):
-                print("FAIL Framework config:\n  - %s: bad nav_paths entry for %r" % (relative, module))
-                sys.exit(1)
-            nav.setdefault(module, set()).update(str(item) for item in paths)
-    return allowed, nav
+def rel(path):
+    return os.path.relpath(path, DISPLAY_ROOT).replace(os.sep, "/")
 
 
 def walk_files(base, extensions=None):
@@ -125,42 +85,78 @@ def walk_files(base, extensions=None):
                 yield os.path.join(current, name)
 
 
-def rel(path):
-    return os.path.relpath(path, ROOT).replace(os.sep, "/")
+def load_game_config():
+    """Game module declarations: (modules, nav_paths, errors)."""
+    allowed = {}
+    nav = {}
+    errors = []
+    if PROJECT_ROOT is None:
+        return allowed, nav, errors
+    for relative in FRAMEWORK_CONFIGS:
+        path = os.path.join(PROJECT_ROOT, relative)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError) as error:
+            errors.append("%s: %s" % (relative, error))
+            continue
+        for module, uses in (data.get("modules") or {}).items():
+            if not isinstance(uses, list) or not re.match(r"^[A-Za-z_][A-Za-z0-9_-]*$", module):
+                errors.append("%s: bad modules entry for %r" % (relative, module))
+                continue
+            allowed.setdefault(module, set()).update(str(item) for item in uses)
+        for module, paths in (data.get("nav_paths") or {}).items():
+            if not isinstance(paths, list):
+                errors.append("%s: bad nav_paths entry for %r" % (relative, module))
+                continue
+            nav.setdefault(module, set()).update(str(item) for item in paths)
+    return allowed, nav, errors
 
 
 def check_line_limits():
     violations = []
-    for folder in COUNTED_ROOTS:
-        base = os.path.join(ROOT, folder)
-        if not os.path.isdir(base):
-            continue
-        for path in walk_files(base, CODE_EXTENSIONS):
-            with open(path, "r", encoding="utf-8", errors="replace") as handle:
-                lines = sum(1 for _ in handle)
-            if lines > MAX_LINES:
-                violations.append("%s: %d lines (limit %d)" % (rel(path), lines, MAX_LINES))
+    bases = [(ENGINE_ROOT, ENGINE_COUNTED_ROOTS)]
+    if PROJECT_ROOT is not None:
+        bases.append((PROJECT_ROOT, GAME_COUNTED_ROOTS))
+    for base_root, roots in bases:
+        for folder in roots:
+            base = os.path.join(base_root, folder)
+            if not os.path.isdir(base):
+                continue
+            for path in walk_files(base, CODE_EXTENSIONS):
+                if "/tests/" in rel(path):
+                    continue
+                with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                    lines = sum(1 for _ in handle)
+                if lines > MAX_LINES:
+                    violations.append("%s: %d lines (limit %d)" % (rel(path), lines, MAX_LINES))
     return violations
 
 
 def check_folder_entries():
     violations = []
-    folders = [ROOT] + [os.path.join(ROOT, name) for name in COUNTED_ROOTS]
-    for folder in folders:
-        if not os.path.isdir(folder):
-            continue
-        for current, dirs, _files in os.walk(folder):
-            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
-            for name in sorted(dirs):
-                folders.append(os.path.join(current, name))
+    bases = [(ENGINE_ROOT, ENGINE_COUNTED_ROOTS)]
+    if PROJECT_ROOT is not None:
+        bases.append((PROJECT_ROOT, GAME_COUNTED_ROOTS))
     seen = set()
-    for folder in folders:
-        if folder in seen or not os.path.isdir(folder):
-            continue
-        seen.add(folder)
-        entries = [n for n in os.listdir(folder) if not is_ignored(n)]
-        if len(entries) > MAX_ENTRIES:
-            violations.append("%s: %d entries (limit %d): %s" % (rel(folder) or ".", len(entries), MAX_ENTRIES, ", ".join(sorted(entries))))
+    for base_root, roots in bases:
+        folders = [base_root] + [os.path.join(base_root, name) for name in roots]
+        for folder in folders:
+            if not os.path.isdir(folder):
+                continue
+            for current, dirs, _files in os.walk(folder):
+                dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+                for name in sorted(dirs):
+                    folders.append(os.path.join(current, name))
+        for folder in folders:
+            if folder in seen or not os.path.isdir(folder):
+                continue
+            seen.add(folder)
+            entries = [n for n in os.listdir(folder) if not is_ignored(n)]
+            if len(entries) > MAX_ENTRIES:
+                violations.append("%s: %d entries (limit %d): %s" % (rel(folder) or ".", len(entries), MAX_ENTRIES, ", ".join(sorted(entries))))
     return violations
 
 
@@ -172,40 +168,69 @@ def strip_strings(code):
     return re.sub(r'"(?:\\.|[^"\\])*"', '""', code)
 
 
-def check_boundaries(allowed_map, nav_map):
-    violations = []
-    class_home = {}
+def collect_modules():
+    """Returns (module_files, class_home): list of (side, module, path)."""
     module_files = []
-    modules_dir = os.path.join(ROOT, "modules")
-    for module in sorted(os.listdir(modules_dir)) if os.path.isdir(modules_dir) else []:
-        module_path = os.path.join(modules_dir, module)
-        if not os.path.isdir(module_path) or module.startswith("."):
+    class_home = {}
+    for side, base in (("engine", os.path.join(ENGINE_ROOT, "modules")),
+                       ("game", os.path.join(PROJECT_ROOT, "modules") if PROJECT_ROOT else "")):
+        if not base or not os.path.isdir(base):
             continue
-        for path in walk_files(module_path, {".gd"}):
-            module_files.append((module, path))
-            with open(path, "r", encoding="utf-8", errors="replace") as handle:
-                match = CLASS_RE.search(handle.read())
-            if match:
-                class_home[match.group(1)] = module
-    core_dir = os.path.join(ROOT, "core")
-    if os.path.isdir(core_dir):
-        for path in walk_files(core_dir, {".gd"}):
-            module_files.append(("core", path))
-    for module, path in module_files:
-        if module not in allowed_map:
-            violations.append("modules/%s: module is not declared in ALLOWED or tools/framework.json (modules)" % module)
+        for module in sorted(os.listdir(base)):
+            module_path = os.path.join(base, module)
+            if not os.path.isdir(module_path) or module.startswith("."):
+                continue
+            for path in walk_files(module_path, {".gd"}):
+                module_files.append((side, module, path))
+                with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                    match = CLASS_RE.search(handle.read())
+                if match:
+                    class_home[match.group(1)] = module
+    for path in walk_files(os.path.join(ENGINE_ROOT, "core"), {".gd"}):
+        module_files.append(("engine", "core", path))
+    if PROJECT_ROOT is not None:
+        game_core = os.path.join(PROJECT_ROOT, "core")
+        if os.path.isdir(game_core):
+            for path in walk_files(game_core, {".gd"}):
+                module_files.append(("game", "core", path))
+    return module_files, class_home
+
+
+def check_boundaries(game_allowed, game_nav, class_home):
+    violations = []
+    module_files, _homes = collect_modules()
+    declared_modules = set(ENGINE_ALLOWED) | set(game_allowed) | {"core"}
+    for side, module, path in module_files:
+        if module not in declared_modules:
+            violations.append("%s: module '%s' is not declared in tools/framework.json (modules)" % (rel(path), module))
             continue
         if "/tests/" in rel(path):
             continue
-        allowed = allowed_map[module] | {module}
-        allowed_paths = allowed | nav_map.get(module, set())
+        if module == "core":
+            allowed = {"core"}
+            nav = set()
+        else:
+            base_allowed = ENGINE_ALLOWED if side == "engine" else game_allowed
+            base_nav = ENGINE_NAV_PATHS if side == "engine" else game_nav
+            allowed = set(base_allowed.get(module, set())) | {module}
+            nav = set(base_nav.get(module, set()))
+        allowed_paths = allowed | nav
         with open(path, "r", encoding="utf-8", errors="replace") as handle:
             raw = handle.read()
         code = strip_comments(raw)
-        used_paths = set(MODULE_PATH_RE.findall(code))
-        for other in sorted(used_paths):
-            if other not in allowed_paths:
-                violations.append("%s: path res://modules/%s/ is not allowed for module '%s'" % (rel(path), other, module))
+        if side == "engine":
+            for other in sorted(set(ENGINE_MODULE_RE.findall(code))):
+                if other not in allowed_paths:
+                    violations.append("%s: path res://giveandgo-engine/modules/%s/ is not allowed for module '%s'" % (rel(path), other, module))
+            if GAME_MODULE_RE.search(code):
+                violations.append("%s: engine code may not reference game modules (res://modules/...)" % rel(path))
+        else:
+            for other in sorted(set(ENGINE_MODULE_RE.findall(code))):
+                if other not in allowed_paths:
+                    violations.append("%s: path res://giveandgo-engine/modules/%s/ is not allowed for module '%s'" % (rel(path), other, module))
+            for other in sorted(set(GAME_MODULE_RE.findall(code))):
+                if other not in allowed_paths:
+                    violations.append("%s: path res://modules/%s/ is not allowed for module '%s'" % (rel(path), other, module))
         identifiers = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", strip_strings(code)))
         for name in sorted(identifiers):
             home = class_home.get(name)
@@ -216,10 +241,15 @@ def check_boundaries(allowed_map, nav_map):
 
 
 def main():
-    allowed_map, nav_map = load_config()
+    game_allowed, game_nav, config_errors = load_game_config()
+    if config_errors:
+        print("FAIL Framework config:")
+        for error in config_errors:
+            print("  - " + error)
+        sys.exit(1)
     line_violations = check_line_limits()
     folder_violations = check_folder_entries()
-    boundary_violations, class_home = check_boundaries(allowed_map, nav_map)
+    boundary_violations, class_home = check_boundaries(game_allowed, game_nav, {})
     groups = [
         ("Line limit", line_violations),
         ("Folder entries", folder_violations),
@@ -234,7 +264,8 @@ def main():
                 print("  - " + violation)
         else:
             print("ok   %s" % title)
-    print("info %d named classes across %d modules" % (len(class_home), len(allowed_map) - 1))
+    scope = "engine + game" if PROJECT_ROOT is not None else "engine"
+    print("info %d named classes across %d modules (%s)" % (len(class_home), len(ENGINE_ALLOWED) + len(game_allowed), scope))
     if failed:
         print("lint: FAILED")
         return 1

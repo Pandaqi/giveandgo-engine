@@ -1,22 +1,18 @@
 extends RefCounted
-## Authors the default tuning profile and its presets under core/tuning/data.
+## Authors the engine's reference tuning profile (core/tuning/data/default.tres)
+## and its generic presets under core/tuning/data/presets. Games that want their
+## own shipped profile author it in their own tools/authoring/ entry and point
+## project.godot `[giveandgo] default_profile` at it.
 
-const AuthorIO := preload("res://tools/authoring/author-io.gd")
-const DEFAULT_PATH := "res://core/tuning/data/kickback-default.tres"
-const PRESET_DIR := "res://core/tuning/data/presets"
+const AuthorIO := preload("res://giveandgo-engine/tools/authoring/author-io.gd")
+const DEFAULT_PATH := "res://giveandgo-engine/core/tuning/data/default.tres"
+const PRESET_DIR := "res://giveandgo-engine/core/tuning/data/presets"
 
 
 func run() -> bool:
-	var 	base := TuningProfile.new()
+	var base := TuningProfile.new()
 	base.ensure_valid()
 	base.extra_sections = [TeamshotTune.new()]
-	base.round_tune.random_seed = 0
-	base.round_tune.round_time = 100.0
-	base.round_tune.target_quota = 12
-	base.round_tune.active_targets = 3
-	base.enemy.max_active = 3
-	base.enemy.respawn_time = 4.0
-	base.enemy.initial_spawn_delay = 1.5
 	if not _save(base, DEFAULT_PATH):
 		return false
 
@@ -29,7 +25,6 @@ func run() -> bool:
 	snappy.player.dash_speed = 640.0
 	snappy.ball.gravity_scale = 1.1
 	snappy.ball.restitution = 0.8
-	snappy.round_tune.active_targets = 4
 	if not _save(snappy, "%s/snappy.tres" % PRESET_DIR):
 		return false
 
@@ -41,12 +36,11 @@ func run() -> bool:
 	cozy.player.dash_speed = 480.0
 	cozy.player.wall_slide_speed = 80.0
 	cozy.ball.gravity_scale = 0.86
-	cozy.round_tune.round_time = 130.0
-	cozy.enemy.max_active = 2
 	cozy.feedback.shake_from_hurt = 0.25
 	if not _save(cozy, "%s/cozy.tres" % PRESET_DIR):
 		return false
 
+	# Classic: no air jumps, wall cling or air dash.
 	var classic := base.duplicate(true) as TuningProfile
 	classic.player.air_jumps = 0
 	classic.player.wall_cling_enabled = false
@@ -55,9 +49,9 @@ func run() -> bool:
 	classic.player.colors = [Color(1.0, 0.435, 0.38, 1.0), Color(0.133, 0.78, 0.72, 1.0)]
 	if not _save(classic, "%s/classic.tres" % PRESET_DIR):
 		return false
-	print("tuning: default + snappy, cozy, classic presets")
+	print("tuning: reference default + snappy, cozy, classic presets")
 	return true
 
 
-func _save(resource: Resource, path: String) -> bool:
-	return AuthorIO.save(resource, path)
+func _save(profile: TuningProfile, path: String) -> bool:
+	return AuthorIO.save(profile, path)

@@ -3,7 +3,10 @@ extends RefCounted
 ## Builds the data and node tree of a TeamshotDirector. Kept apart so the
 ## director stays a readable round loop.
 
-const DEFAULT_RULESET_PATH := "res://modules/lobby/teamshot/data/kickback.tres"
+## Project setting a game can point at its default Teamshot ruleset:
+##   [giveandgo]
+##   teamshot_ruleset="res://data/teamshot.tres"
+const RULESET_SETTING := "giveandgo/teamshot_ruleset"
 const UI_LAYER := 5
 
 
@@ -22,7 +25,7 @@ static func load_data(director: TeamshotDirector) -> void:
 	if ruleset == null:
 		var ruleset_path := LobbySession.ruleset_path()
 		if ruleset_path.is_empty() or not ResourceLoader.exists(ruleset_path):
-			ruleset_path = DEFAULT_RULESET_PATH
+			ruleset_path = str(ProjectSettings.get_setting(RULESET_SETTING, ""))
 		if ResourceLoader.exists(ruleset_path):
 			ruleset = load(ruleset_path) as TeamshotRuleset
 	director.ruleset = ruleset if ruleset != null else TeamshotRuleset.new()

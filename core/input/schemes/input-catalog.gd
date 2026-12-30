@@ -4,7 +4,7 @@ extends Resource
 ## comes in three button setups: 2 (JUMP + DASH/THROW), 3 (+ THROW/GRAB) and
 ## 4 (+ separate GRAB and THROW).
 
-const DEFAULT_CATALOG_PATH := "res://core/input/data/input-catalog.tres"
+const DEFAULT_CATALOG_PATH := "res://giveandgo-engine/core/input/data/input-catalog.tres"
 
 @export var schemes: Array[InputScheme] = []
 @export var gamepad_template: InputScheme

@@ -12,7 +12,7 @@ extends Node
 ## route waypoint (a jump we know is valid from the arena math). It never
 ## moves balls or removes monsters.
 
-const BotNav := preload("res://tools/dev/bot-nav.gd")
+const BotNav := preload("res://giveandgo-engine/tools/dev/bot-nav.gd")
 const THROW_RANGE := 270.0
 const THROW_MAX_DY := 130.0
 const CATCH_SLACK := 3.0

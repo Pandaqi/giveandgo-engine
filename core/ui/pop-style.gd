@@ -14,8 +14,8 @@ const POP_CYAN := Color(0.32, 0.9, 0.95, 1.0)
 const CREAM := Color(1.0, 0.95, 0.84, 1.0)
 const BACKDROP := Color(0.04, 0.055, 0.13, 1.0)
 const HALFTONE := Color(0.11, 0.14, 0.27, 0.55)
-const BURST_PATH := "res://core/ui/art/burst.png"
-const CHECKER_PATH := "res://core/ui/art/checker_band.png"
+const BURST_PATH := "res://giveandgo-engine/core/ui/art/burst.png"
+const CHECKER_PATH := "res://giveandgo-engine/core/ui/art/checker_band.png"
 const BURST_SPIN := 0.35
 
 static var _textures: Dictionary = {}

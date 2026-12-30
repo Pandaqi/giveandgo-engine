@@ -38,11 +38,11 @@ func _make_stage() -> GameStage:
 
 
 func _ball_spec(name: String) -> BallSpec:
-	return load("res://modules/balls/specs/%s.tres" % name) as BallSpec
+	return load("res://giveandgo-engine/modules/balls/specs/%s.tres" % name) as BallSpec
 
 
 func _enemy_spec(name: String) -> EnemySpec:
-	return load("res://modules/enemies/specs/%s.tres" % name) as EnemySpec
+	return load("res://giveandgo-engine/modules/enemies/specs/%s.tres" % name) as EnemySpec
 
 
 func test_slime_contact_sweep_is_stomp_or_hurt_never_neither() -> void:

@@ -1,4 +1,4 @@
-"""Pixel-art sprites: players, ball, enemies, arcade target and core FX art.
+"""Pixel-art sprites: players, ball, monsters, shadows, pickup icons and core FX art.
 
 Tinted sprites are drawn in neutral white/gray values; the game multiplies
 them with colours from data resources (PlayerTune, BallSpec, EnemySpec).
@@ -333,30 +333,6 @@ def make_pod():
     return sheet([_pod(i) for i in range(4)], 40, 40)
 
 
-def make_target():
-    frames = []
-    crimson = rgba(214, 52, 74)
-    cream = rgba(252, 246, 232)
-    gold = rgba(255, 204, 64)
-    rim = rgba(64, 26, 40)
-    for phase in range(4):
-        img = Image(64, 64)
-        c = 32.0
-        if phase > 0:
-            pulse_r = (24.5, 27.5, 30.5)[phase - 1]
-            img.ring(c, c, pulse_r, pulse_r + 2.2, with_alpha(rgba(255, 236, 170), 150 - phase * 34))
-        img.circle(c, c, 24.0, rim)
-        img.circle(c, c, 22.0, crimson)
-        img.circle(c, c, 17.5, cream)
-        img.circle(c, c, 13.0, crimson)
-        img.circle(c, c, 8.5, cream)
-        img.circle(c, c, 4.6, gold)
-        img.ellipse(c - 8.0, c - 10.0, 6.0, 3.0, with_alpha(cream, 150))
-        img.fill_rect(31, 30, 2, 4, rgba(150, 30, 48))
-        frames.append(img)
-    return sheet(frames, 64, 64)
-
-
 def make_particle_dot():
     img = Image(8, 8)
     for y in range(8):
@@ -476,7 +452,6 @@ def write_all(root):
     save(make_crow(), "modules/enemies/art/crow.png")
     save(make_wisp(), "modules/enemies/art/wisp.png")
     save(make_pod(), "modules/enemies/art/pod.png")
-    save(make_target(), "modules/arcade/art/target.png")
     save(make_particle_dot(), "core/art/particle-dot.png")
     save(make_particle_star(), "core/art/particle-star.png")
     save(make_particle_confetti(), "core/art/particle-confetti.png")

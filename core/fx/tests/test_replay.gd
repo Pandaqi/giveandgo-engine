@@ -241,7 +241,7 @@ func test_seed_helper_and_tape_records_seed() -> void:
 func test_resolve_path_folder_creation_and_size() -> void:
 	assert_eq(Replay.resolve_path("arcade"), "user://replays/arcade.replay")
 	assert_eq(Replay.resolve_path("arcade.replay", "user://x"), "user://x/arcade.replay")
-	assert_eq(Replay.resolve_path("res://docs/media/replays/a.replay", "user://x"), "res://docs/media/replays/a.replay")
+	assert_eq(Replay.resolve_path("res://giveandgo-engine/docs/media/replays/a.replay", "user://x"), "res://giveandgo-engine/docs/media/replays/a.replay")
 	assert_eq(Replay.resolve_path("C:/tmp/a.replay", "user://x"), "C:/tmp/a.replay")
 	_remove_temp()
 	var tape := Replay.Tape.new()

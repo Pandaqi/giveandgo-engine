@@ -1,14 +1,14 @@
 [gd_resource type="Resource" script_class="TuningProfile" format=3]
 
-[ext_resource type="Script" path="res://core/tuning/sections/ball-tune.gd" id="1_a7iny"]
-[ext_resource type="Script" path="res://core/tuning/sections/enemy-tune.gd" id="2_dyvs8"]
-[ext_resource type="Script" path="res://modules/lobby/teamshot/teamshot-tune.gd" id="3_36djw"]
-[ext_resource type="Script" path="res://core/tuning/sections/feedback-tune.gd" id="4_dfvl6"]
-[ext_resource type="Script" path="res://core/tuning/sections/player-tune.gd" id="5_fxtnm"]
-[ext_resource type="Script" path="res://core/tuning/sections/round-tune.gd" id="6_4hv8w"]
-[ext_resource type="Script" path="res://core/tuning/tuning-profile.gd" id="7_2u3d1"]
-[ext_resource type="Script" path="res://core/tuning/sections/target-tune.gd" id="8_u18rl"]
-[ext_resource type="Script" path="res://core/tuning/sections/ui-tune.gd" id="9_mpslw"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ball-tune.gd" id="1_a7iny"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/enemy-tune.gd" id="2_dyvs8"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/lobby/teamshot/teamshot-tune.gd" id="3_36djw"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/feedback-tune.gd" id="4_dfvl6"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/player-tune.gd" id="5_fxtnm"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/round-tune.gd" id="6_4hv8w"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/tuning-profile.gd" id="7_2u3d1"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/target-tune.gd" id="8_u18rl"]
+[ext_resource type="Script" path="res://giveandgo-engine/core/tuning/sections/ui-tune.gd" id="9_mpslw"]
 
 [sub_resource type="Resource" id="Resource_s0458"]
 script = ExtResource("1_a7iny")

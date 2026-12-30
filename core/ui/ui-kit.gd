@@ -4,10 +4,10 @@ extends RefCounted
 ## swatch frames and labels. White detail pixels tint to any accent or player
 ## colour at runtime. UiKit.text_scale carries the Large text setting.
 
-const FONT_BOLD := "res://core/ui/fonts/PixeloidSansBold.ttf"
-const FONT_BODY := "res://core/ui/fonts/PixeloidSans.ttf"
-const FONT_MONO := "res://core/ui/fonts/PixeloidMono.ttf"
-const ART_DIR := "res://core/ui/art/"
+const FONT_BOLD := "res://giveandgo-engine/core/ui/fonts/PixeloidSansBold.ttf"
+const FONT_BODY := "res://giveandgo-engine/core/ui/fonts/PixeloidSans.ttf"
+const FONT_MONO := "res://giveandgo-engine/core/ui/fonts/PixeloidMono.ttf"
+const ART_DIR := "res://giveandgo-engine/core/ui/art/"
 const PANEL_PATH := ART_DIR + "panel.png"
 const CARD_PATH := ART_DIR + "card.png"
 const PLATE_PATH := ART_DIR + "plate.png"

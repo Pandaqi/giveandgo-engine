@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="GoalSpec" format=3]
 
-[ext_resource type="Script" path="res://modules/goals/goal-spec.gd" id="1_7jgsy"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/goals/goal-spec.gd" id="1_7jgsy"]
 
 [resource]
 script = ExtResource("1_7jgsy")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GDScript warning gate for Kickback!. Run from the project root:
+"""GDScript warning gate. Run from the game project root:
 
     python tools/check-warnings.py
 
@@ -17,7 +17,8 @@ import sys
 import tempfile
 import time
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ENGINE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.abspath(os.getcwd())
 GODOT = os.path.join(ROOT, "engines", "godot-v4.8.exe")
 PROJECT = os.path.join(ROOT, "project.godot")
 
@@ -71,7 +72,8 @@ def patched_project(original, names):
     return "\n".join(out) + "\n"
 
 
-LOCK = os.path.join(ROOT, "tools", "dev", ".warn-lock")
+LOCK = os.path.join(ENGINE_ROOT, "tools", "dev", ".warn-lock")
+COMPILE_SCRIPT = "res://giveandgo-engine/tools/dev/compile-all.gd"
 
 
 def acquire_lock():
@@ -114,7 +116,7 @@ def main():
             with open(PROJECT, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(patched_project(original, names))
             result = subprocess.run(
-                [GODOT, "--headless", "--path", ROOT, "--script", "res://tools/dev/compile-all.gd"],
+                [GODOT, "--headless", "--path", ROOT, "--script", "res://giveandgo-engine/tools/dev/compile-all.gd"],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
             )
         finally:

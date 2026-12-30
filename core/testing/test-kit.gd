@@ -85,13 +85,6 @@ func wait_frame(count: int = 1) -> void:
 
 
 
-## True in the reference game (Kickback!): the project uses the shared default
-## mode catalog (no giveandgo/mode_catalog override). Shared tests use this to
-## skip reference-content checks in games that ship their own catalog, rulesets
-## and arenas.
-func is_reference_game() -> bool:
-	return str(ProjectSettings.get_setting("giveandgo/mode_catalog", "")).is_empty()
-
 ## Frees tracked nodes and restores global engine state. Called by the runner.
 func cleanup() -> void:
 	Engine.time_scale = 1.0

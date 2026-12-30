@@ -11,7 +11,7 @@ func _initialize() -> void:
 	files.sort()
 	var failed := 0
 	for path in files:
-		if path.ends_with("tools/dev/compile-all.gd"):
+		if path.ends_with("compile-all.gd"):
 			continue
 		var script := load(path) as GDScript
 		if script == null:

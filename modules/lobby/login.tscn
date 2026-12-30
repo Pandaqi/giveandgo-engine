@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://modules/lobby/login-screen.gd" id="1_login"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/lobby/login-screen.gd" id="1_login"]
 
 [node name="Login" type="Node"]
 script = ExtResource("1_login")

@@ -13,7 +13,7 @@ const LAYOUT_SIZE := Vector2(1280.0, 720.0)
 const CARD_SIZE := Vector2(272.0, 350.0)
 const COMPACT_CARD_SIZE := Vector2(556.0, 84.0)
 const PORTRAIT_SIZE := Vector2(124.0, 124.0)
-const ICON_CHECK := "res://modules/campaign/art/icon_check.png"
+const ICON_CHECK := "res://giveandgo-engine/modules/campaign/art/icon_check.png"
 ## Control-setup labels and notes by button count (index 0 = 2 buttons .. 2 = 4).
 const SETUP_LABELS: Array[String] = ["2 BUTTONS", "3 BUTTONS", "4 BUTTONS"]
 const SETUP_NOTES: Array[String] = [

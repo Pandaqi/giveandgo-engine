@@ -32,8 +32,8 @@ func _test_arena() -> ArenaSpec:
 
 func _setup(round_time: float = 3.0) -> void:
 	LobbySession.clear()
-	_slime = load("res://modules/enemies/specs/slime.tres") as EnemySpec
-	_ball_spec = load("res://modules/balls/specs/match-ball.tres") as BallSpec
+	_slime = load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
+	_ball_spec = load("res://giveandgo-engine/modules/balls/specs/match-ball.tres") as BallSpec
 	_arena = _test_arena()
 	_profile = TuningStore.load_default()
 	_profile.ensure_valid()
@@ -106,9 +106,7 @@ func _spawn_active_enemy() -> Enemy:
 	return null
 
 
-func test_default_profile_and_authored_kickback_ruleset() -> void:
-	if not is_reference_game():
-		return
+func test_default_profile_and_configured_ruleset() -> void:
 	var profile := TuningStore.load_default()
 	profile.ensure_valid()
 	var found: TeamshotTune = null
@@ -120,21 +118,22 @@ func test_default_profile_and_authored_kickback_ruleset() -> void:
 	if found != null:
 		assert_eq(found.resource_name, "Teamshot", "the tuning panel shows the section as Teamshot")
 		assert_true(found.shared_lives >= 1 and found.round_time >= 20.0 and found.max_multiplier >= 2)
-	var ruleset := load("res://modules/lobby/teamshot/data/kickback.tres") as TeamshotRuleset
-	assert_true(ruleset != null, "the Kickback! Teamshot ruleset is authored")
+	# A game can point project.godot [giveandgo] teamshot_ruleset at its ruleset.
+	var ruleset_path := str(ProjectSettings.get_setting(TeamshotSetup.RULESET_SETTING, ""))
+	if ruleset_path.is_empty():
+		return
+	var ruleset := load(ruleset_path) as TeamshotRuleset
+	assert_true(ruleset != null, "the game's Teamshot ruleset is authored: %s" % ruleset_path)
 	if ruleset == null:
 		return
-	assert_eq(ruleset.id, &"kickback")
-	assert_true(ruleset.title.contains("KICKBACK"), "ruleset names the game: %s" % ruleset.title)
-	assert_eq(ruleset.subtitle, "Teamshot  —  Kickback! co-op score attack")
-	assert_eq(ruleset.arena_paths.size(), 2, "Kickback! offers both arcade arenas")
-	for path in ruleset.arena_paths:
+	assert_true(ruleset.arena_paths.size() >= 1, "the ruleset names its arenas")
+	for path: String in ruleset.arena_paths:
 		assert_true(ResourceLoader.exists(path), "arena exists: %s" % path)
 	assert_true(ruleset.ball_spec_paths.size() >= 1, "the ruleset names its balls")
-	for path in ruleset.ball_spec_paths:
+	for path: String in ruleset.ball_spec_paths:
 		assert_true(ResourceLoader.exists(path), "ball exists: %s" % path)
-	assert_true(ruleset.enemy_spec_paths.size() >= 2, "the ruleset names its monsters")
-	for path in ruleset.enemy_spec_paths:
+	assert_true(ruleset.enemy_spec_paths.size() >= 1, "the ruleset names its monsters")
+	for path: String in ruleset.enemy_spec_paths:
 		assert_true(ResourceLoader.exists(path), "monster exists: %s" % path)
 
 

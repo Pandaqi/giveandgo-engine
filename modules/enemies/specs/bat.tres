@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="EnemySpec" format=3]
 
-[ext_resource type="Script" path="res://modules/enemies/enemy-spec.gd" id="1_napy0"]
-[ext_resource type="Texture2D" path="res://modules/enemies/art/bat.png" id="2_qaigc"]
+[ext_resource type="Script" path="res://giveandgo-engine/modules/enemies/enemy-spec.gd" id="1_napy0"]
+[ext_resource type="Texture2D" path="res://giveandgo-engine/modules/enemies/art/bat.png" id="2_qaigc"]
 
 [resource]
 script = ExtResource("1_napy0")

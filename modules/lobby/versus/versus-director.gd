@@ -7,10 +7,10 @@ extends Node
 
 enum State { WAITING, PLAYING, ROUND_OVER }
 
-const MAIN_MENU_SCENE := "res://modules/lobby/main-menu.tscn"
-const LAB_SCENE_PATH := "res://modules/lab/lab.tscn"
-const DUEL_ARENA_PATH := "res://modules/lobby/versus/duel-court/arena.tres"
-const BALL_SPEC_PATH := "res://modules/balls/specs/match-ball.tres"
+const MAIN_MENU_SCENE := "res://giveandgo-engine/modules/lobby/main-menu.tscn"
+const LAB_SCENE_PATH := "res://giveandgo-engine/modules/lab/lab.tscn"
+const DUEL_ARENA_PATH := "res://giveandgo-engine/modules/lobby/versus/duel-court/arena.tres"
+const BALL_SPEC_PATH := "res://giveandgo-engine/modules/balls/specs/match-ball.tres"
 const UI_LAYER := 5
 const SECONDARY_LABEL := "Physics Lab"
 const DEFAULT_CENTER := Vector2(512.0, 288.0)

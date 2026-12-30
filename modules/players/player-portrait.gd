@@ -6,8 +6,8 @@ extends RefCounted
 ## pattern; ink and own colours stay), with a soft drop shadow. Textures are
 ## cached per avatar row, colour, frame and pattern.
 
-const COMPACT_SHEET_PATH := "res://modules/players/art/players-compact.png"
-const COSTUME_DIR := "res://modules/players/art/costumes/"
+const COMPACT_SHEET_PATH := "res://giveandgo-engine/modules/players/art/players-compact.png"
+const COSTUME_DIR := "res://giveandgo-engine/modules/players/art/costumes/"
 const COMPACT_FRAME_PX := 44.0
 
 static var _atlas_cache: Dictionary = {}

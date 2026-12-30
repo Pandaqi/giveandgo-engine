@@ -5,10 +5,10 @@ extends RefCounted
 enum Kind { DOT, STAR, CONFETTI, RING }
 
 const TEXTURES: Dictionary = {
-	Kind.DOT: "res://core/art/particle-dot.png",
-	Kind.STAR: "res://core/art/particle-star.png",
-	Kind.CONFETTI: "res://core/art/particle-confetti.png",
-	Kind.RING: "res://core/art/particle-ring.png",
+	Kind.DOT: "res://giveandgo-engine/core/art/particle-dot.png",
+	Kind.STAR: "res://giveandgo-engine/core/art/particle-star.png",
+	Kind.CONFETTI: "res://giveandgo-engine/core/art/particle-confetti.png",
+	Kind.RING: "res://giveandgo-engine/core/art/particle-ring.png",
 }
 const RING_TEXTURE_RADIUS := 26.0
 const PARTICLE_Z := 6

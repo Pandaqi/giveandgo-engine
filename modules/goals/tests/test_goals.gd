@@ -9,9 +9,9 @@ func _spec(path: String) -> GoalSpec:
 
 
 func test_goal_specs_cover_all_boons() -> void:
-	var speed := _spec("res://modules/goals/specs/speed-gate.tres")
-	var ward := _spec("res://modules/goals/specs/ward-gate.tres")
-	var ball := _spec("res://modules/goals/specs/ball-gate.tres")
+	var speed := _spec("res://giveandgo-engine/modules/goals/specs/speed-gate.tres")
+	var ward := _spec("res://giveandgo-engine/modules/goals/specs/ward-gate.tres")
+	var ball := _spec("res://giveandgo-engine/modules/goals/specs/ball-gate.tres")
 	assert_true(speed != null and ward != null and ball != null, "three goal specs load")
 	if speed == null or ward == null or ball == null:
 		return

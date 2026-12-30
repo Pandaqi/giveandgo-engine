@@ -6,31 +6,31 @@ extends Node
 ## and button setup to the chosen mode through LobbySession. ESC / Backspace
 ## returns to the main menu. There is no other login or lobby screen anywhere.
 
-const MAIN_MENU_SCENE := "res://modules/lobby/main-menu.tscn"
+const MAIN_MENU_SCENE := "res://giveandgo-engine/modules/lobby/main-menu.tscn"
 const UI_LAYER := 5
 const MODES: Dictionary = {
 	&"campaign": {
 		"subtitle": "CAMPAIGN  ·  CO-OP BALL BOUNCING  ·  1–8 PLAYERS",
 		"ready": "Everyone is ready — off to the campaign!",
-		"scene": "res://modules/campaign/campaign.tscn",
+		"scene": "res://giveandgo-engine/modules/campaign/campaign.tscn",
 		"min_players": 1,
 	},
 	&"versus": {
 		"subtitle": "VERSUS  ·  FREE-FOR-ALL DUEL  ·  2–8 PLAYERS",
 		"ready": "Everyone is ready — FIGHT!",
-		"scene": "res://modules/lobby/versus/versus.tscn",
+		"scene": "res://giveandgo-engine/modules/lobby/versus/versus.tscn",
 		"min_players": 2,
 	},
 	&"arcade": {
 		"subtitle": "TARGET RUSH  ·  ARCADE SCORE ATTACK  ·  1–8 PLAYERS",
 		"ready": "Everyone is ready — start the round!",
-		"scene": "res://modules/arcade/target-rush.tscn",
+		"scene": "res://giveandgo-engine/modules/arcade/target-rush.tscn",
 		"min_players": 1,
 	},
 	&"teamshot": {
 		"subtitle": "TEAMSHOT  ·  CO-OP SCORE ATTACK  ·  1–8 PLAYERS",
 		"ready": "Everyone is ready — Teamshot starts!",
-		"scene": "res://modules/lobby/teamshot/teamshot.tscn",
+		"scene": "res://giveandgo-engine/modules/lobby/teamshot/teamshot.tscn",
 		"min_players": 1,
 	},
 }

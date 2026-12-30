@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
-# Dev capture helper for stills and short clips of any mode.
+# Shared dev capture helper for stills and short clips of any mode.
 #
-#   tools/dev/capture.sh still <name> scene=campaign level=0 mode=0 stills=0.8,2.0 out=docs/media/campaign
-#   tools/dev/capture.sh clip  <name> scene=arcade start=1 seconds=5 out=docs/media/clips
-#   tools/dev/capture.sh still demo scene=arcade seconds=6 replay=record gif=1 webm=1
-#   tools/dev/capture.sh still demo-replay scene=arcade seconds=6 replay=demo out=docs/media/replays
+# Run from the game project root:
+#   giveandgo-engine/tools/dev/capture.sh still <name> scene=teamshot out=docs/media/clips
+#   giveandgo-engine/tools/dev/capture.sh clip  <name> scene=menu seconds=5 out=docs/media/clips
+#   giveandgo-engine/tools/dev/capture.sh still demo scene=res://modules/foodball/foodball.tscn kitchen=1 out=docs/media
 #
-# Any key from tools/dev/capture.gd can be passed as key=value. Stills are PNG
-# files (1280x720) saved straight from the game window; clips are H.264 MP4
-# files encoded from Movie Maker frames with ffmpeg. `replay=record` saves the
-# run's PlayerIntent tape (<name>.replay); `replay=<name|path>` plays a tape
-# back; `gif=1` / `webm=1` export the captured run to <name>.gif / <name>.webm
-# with ffmpeg. Tapes and clips go to <out>/replays unless replay_dir=<folder>
-# is given. All of these need a display session and ffmpeg on PATH.
+# Any key from giveandgo-engine/tools/dev/capture.gd can be passed as key=value.
+# Still keys: name= scene= seconds= boot= stills=1.0,2.5 out=<folder> bot=1 assist=1
+# players=N hires=1 sweep=1 tuning=1 settings=1 seed=N replay=record|<tape>
+# gif=1 webm=1 (plus the game keys a game scene understands: ruleset= kitchen=
+# arena= level= mode= ...). Clips: clip=1 seconds=N out=<folder>.
+# Stills are PNG files (1280x720) saved straight from the game window; clips
+# are H.264 MP4 files encoded from Movie Maker frames with ffmpeg. Tapes and
+# clips go to <out>/replays unless replay_dir=<folder> is given. All of these
+# need a display session and ffmpeg on PATH.
 set -euo pipefail
 
 KIND="${1:-still}"
 NAME="${2:-capture}"
 shift 2 || true
 
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="$(pwd)"
 GODOT="$ROOT/engines/godot-v4.8.exe"
 OUT_REL="docs/media"
 EXTRA=()
@@ -35,7 +38,7 @@ OUT_WIN="$(cygpath -m "$OUT_DIR")"
 
 if [ "$KIND" = "still" ]; then
     LOG="$(mktemp)"
-    if ! "$GODOT" --path "$ROOT" --script res://tools/dev/capture.gd -- \
+    if ! "$GODOT" --path "$ROOT" --script res://giveandgo-engine/tools/dev/capture.gd -- \
         name="$NAME" out="$OUT_WIN" ${EXTRA[@]+"${EXTRA[@]}"} > "$LOG" 2>&1; then
         cat "$LOG"
         rm -f "$LOG"
@@ -52,7 +55,7 @@ elif [ "$KIND" = "clip" ]; then
     TMP="$(mktemp -d)"
     trap 'rm -rf "$TMP"' EXIT
     if ! "$GODOT" --path "$ROOT" --write-movie "$(cygpath -m "$TMP/frame.png")" --fixed-fps 60 \
-        --script res://tools/dev/capture.gd -- clip=1 name="$NAME" ${EXTRA[@]+"${EXTRA[@]}"} > "$TMP/log.txt" 2>&1; then
+        --script res://giveandgo-engine/tools/dev/capture.gd -- clip=1 name="$NAME" ${EXTRA[@]+"${EXTRA[@]}"} > "$TMP/log.txt" 2>&1; then
         cat "$TMP/log.txt"
         exit 1
     fi
@@ -67,6 +70,6 @@ elif [ "$KIND" = "clip" ]; then
         "$OUT_WIN/$NAME.mp4"
     echo "clip: $OUT_REL/$NAME.mp4"
 else
-    echo "usage: tools/dev/capture.sh <still|clip> <name> key=value..." >&2
+    echo "usage: giveandgo-engine/tools/dev/capture.sh <still|clip> <name> key=value..." >&2
     exit 2
 fi

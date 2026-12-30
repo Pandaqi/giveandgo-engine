@@ -3,8 +3,7 @@ extends TestKit
 ## placement and deterministic firefly seeding.
 
 const TS := 32
-const MOSSY_THEME := "res://modules/arenas/themes/classic/mossy-ruins/theme.tres"
-const CRYSTAL_THEME := "res://modules/arenas/themes/classic/crystal-caverns/theme.tres"
+const REFERENCE_THEME := "res://giveandgo-engine/modules/arenas/themes/reference/duel-court/theme.tres"
 
 
 func _spec(theme: TileTheme, all_solid: bool = true) -> ArenaSpec:
@@ -48,7 +47,7 @@ func test_build_null_spec_clears_the_view() -> void:
 	assert_true(view._texture == null, "null spec has no baked texture")
 	assert_eq(view._size, Vector2.ZERO)
 	assert_eq(view._motes.size(), 0, "null spec has no fireflies")
-	view.build(_spec(load(MOSSY_THEME) as TileTheme))
+	view.build(_spec(load(REFERENCE_THEME) as TileTheme))
 	assert_true(view.is_built())
 	view.build(null)
 	assert_false(view.is_built(), "building null again clears a previous arena")
@@ -58,7 +57,7 @@ func test_build_null_spec_clears_the_view() -> void:
 
 func test_bake_null_and_valid_specs() -> void:
 	var view := _view()
-	var theme := load(MOSSY_THEME) as TileTheme
+	var theme := load(REFERENCE_THEME) as TileTheme
 	var spec := _spec(theme, false)
 	var grid := ArenaGrid.from_spec(spec)
 	assert_true(view._bake(null, theme, TS) == null, "baking a null grid returns null")
@@ -86,7 +85,7 @@ func test_bake_null_and_valid_specs() -> void:
 
 func test_decor_rune_placement_and_baked_pixels() -> void:
 	var view := _view()
-	var theme := load(MOSSY_THEME) as TileTheme
+	var theme := load(REFERENCE_THEME) as TileTheme
 	var name_seed := hash(theme.display_name)
 	var placed := 0
 	for row in 18:
@@ -146,8 +145,9 @@ func _lantern_value(lanterns: Array[Vector3], index: int) -> Vector3:
 
 func test_lanterns_hang_under_ceilings_and_drive_the_light_passes() -> void:
 	var view := _view()
-	var mossy := load(MOSSY_THEME) as TileTheme
-	var crystal := load(CRYSTAL_THEME) as TileTheme
+	var mossy := load(REFERENCE_THEME) as TileTheme
+	var crystal := (load(REFERENCE_THEME) as TileTheme).duplicate(true) as TileTheme
+	crystal.display_name = "Other Court"
 	var spec := _spec(mossy, false)
 	var grid := ArenaGrid.from_spec(spec)
 	view.build(spec)
@@ -191,8 +191,9 @@ func test_lanterns_hang_under_ceilings_and_drive_the_light_passes() -> void:
 
 func test_firefly_seeding_follows_the_theme() -> void:
 	var view := _view()
-	var mossy := load(MOSSY_THEME) as TileTheme
-	var crystal := load(CRYSTAL_THEME) as TileTheme
+	var mossy := load(REFERENCE_THEME) as TileTheme
+	var crystal := (load(REFERENCE_THEME) as TileTheme).duplicate(true) as TileTheme
+	crystal.display_name = "Other Court"
 	var spec := _spec(mossy, false)
 	view.build(spec)
 	assert_eq(view._motes.size(), ArenaView.MOTE_COUNT, "a built arena seeds the full firefly flock")

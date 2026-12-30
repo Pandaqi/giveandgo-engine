@@ -22,11 +22,11 @@ func _room_grid() -> ArenaGrid:
 
 
 func _spec(enemy_id: String) -> EnemySpec:
-	return load("res://modules/enemies/specs/%s.tres" % enemy_id) as EnemySpec
+	return load("res://giveandgo-engine/modules/enemies/specs/%s.tres" % enemy_id) as EnemySpec
 
 
 func _ball_spec(name: String) -> BallSpec:
-	return load("res://modules/balls/specs/%s.tres" % name) as BallSpec
+	return load("res://giveandgo-engine/modules/balls/specs/%s.tres" % name) as BallSpec
 
 
 func _make_ball(spec: BallSpec, grid: ArenaGrid, position: Vector2) -> Ball:

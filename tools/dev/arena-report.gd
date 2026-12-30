@@ -8,12 +8,12 @@ extends SceneTree
 ## never-stuck probe on the base arenas and on the grown 1-2 steps of arenas
 ## that grow with player count. Exit code 1 when any arena fails.
 ## Usage:
-##   godot --headless --path . --script res://tools/dev/arena-report.gd
-##   godot --headless --path . --script res://tools/dev/arena-report.gd -- probe=1
-##   godot --headless --path . --script res://tools/dev/arena-report.gd -- path/to/arena.tres
+##   godot --headless --path . --script res://giveandgo-engine/tools/dev/arena-report.gd
+##   godot --headless --path . --script res://giveandgo-engine/tools/dev/arena-report.gd -- probe=1
+##   godot --headless --path . --script res://giveandgo-engine/tools/dev/arena-report.gd -- path/to/arena.tres
 
-const ArenaGates := preload("res://tools/authoring/arena-gates.gd")
-const MODULES_DIR := "res://modules"
+const ArenaGates := preload("res://giveandgo-engine/tools/authoring/arena-gates.gd")
+const MODULE_ROOTS: Array[String] = ["res://modules", "res://giveandgo-engine/modules"]
 
 
 func _initialize() -> void:
@@ -60,10 +60,11 @@ func _initialize() -> void:
 	quit(1 if failures > 0 else 0)
 
 
-## Every arena under res://modules: walk the folders, keep any arena.tres.
+## Every arena under the game's modules and the engine's modules.
 func _shipped_paths() -> Array[String]:
 	var paths: Array[String] = []
-	_scan(MODULES_DIR, paths)
+	for root in MODULE_ROOTS:
+		_scan(root, paths)
 	paths.sort()
 	return paths
 

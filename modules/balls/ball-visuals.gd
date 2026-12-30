@@ -4,8 +4,8 @@ extends Node2D
 ## The trail is cut at wrap seams: the history is split into pieces, each drawn
 ## by its own Line2D, so a ball that wraps never leaves a line across the arena.
 
-const SHEET_PATH := "res://modules/balls/art/ball.png"
-const SIZE_SHEET_PATH := "res://modules/balls/art/ball-sizes.png"
+const SHEET_PATH := "res://giveandgo-engine/modules/balls/art/ball.png"
+const SIZE_SHEET_PATH := "res://giveandgo-engine/modules/balls/art/ball-sizes.png"
 const SIZE_FRAMES := 5
 const SPRING_STIFFNESS := 300.0
 const SPRING_DAMPING := 18.0

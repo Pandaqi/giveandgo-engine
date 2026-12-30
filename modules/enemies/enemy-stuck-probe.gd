@@ -20,7 +20,7 @@ const DT := 1.0 / 60.0
 const DEFAULT_SECONDS := 12.0
 ## Enemy specs that can appear in a wrapping arena (campaign and lab): the
 ## slime (FALLER) and the bat (TARGETER); the rooted spitter is skipped.
-const ARENA_ENEMIES: Array[String] = ["res://modules/enemies/specs/slime.tres", "res://modules/enemies/specs/bat.tres"]
+const ARENA_ENEMIES: Array[String] = ["res://giveandgo-engine/modules/enemies/specs/slime.tres", "res://giveandgo-engine/modules/enemies/specs/bat.tres"]
 ## Fallers (slimes) must find a vertical wrap, which can take a few detours.
 const FALLER_SECONDS := 20.0
 ## Targeters (bats) must reach two fake targets. In a grown arena the targets

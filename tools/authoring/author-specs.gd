@@ -1,55 +1,20 @@
 extends RefCounted
-## Authors data resources that stay data: ball types, monster types, bonus gate
-## types and arena tile themes (rulesets and the mode catalog live in
-## author-modes.gd).
+## Authors the engine's reference cast: ball types, monster types and bonus
+## gate types (the data every game shares; a game may reuse or replace it).
+## Arena tile themes are authored by each game with author-themes.gd.
 
-const AuthorIO := preload("res://tools/authoring/author-io.gd")
-const BALL_DIR := "res://modules/balls/specs"
-const ENEMY_DIR := "res://modules/enemies/specs"
-const GOAL_DIR := "res://modules/goals/specs"
+const AuthorIO := preload("res://giveandgo-engine/tools/authoring/author-io.gd")
+const BALL_DIR := "res://giveandgo-engine/modules/balls/specs"
+const ENEMY_DIR := "res://giveandgo-engine/modules/enemies/specs"
+const GOAL_DIR := "res://giveandgo-engine/modules/goals/specs"
 ## Gates are one tile in size: radius 16 fits a 32 px cell and sits grid-aligned.
 const GATE_RADIUS := 16.0
-const THEME_DIR := "res://modules/arenas/themes"
-## One arena tile theme to author: folder name, display label, accent colour
-## and category folder under THEME_DIR (classic regions, kitchen, sun).
-class ThemeDef:
-	extends RefCounted
-	var name: String
-	var label: String
-	var accent: Color
-	var group: String
-
-	func _init(theme_name: String, theme_label: String, theme_accent: Color, theme_group: String = "classic") -> void:
-		name = theme_name
-		label = theme_label
-		accent = theme_accent
-		group = theme_group
-
-
-static func _theme_defs() -> Array[ThemeDef]:
-	return [
-		ThemeDef.new("mossy-ruins", "Mossy Ruins", Color(1.0, 0.84, 0.36, 1.0)),
-		ThemeDef.new("crystal-caverns", "Crystal Caverns", Color(0.55, 0.92, 1.0, 1.0)),
-		ThemeDef.new("ember-keep", "Ember Keep", Color(1.0, 0.68, 0.35, 1.0)),
-		ThemeDef.new("frozen-spire", "Frozen Spire", Color(0.72, 0.9, 1.0, 1.0)),
-		ThemeDef.new("sky-citadel", "Sky Citadel", Color(1.0, 0.86, 0.55, 1.0)),
-		ThemeDef.new("sunken-galleon", "Sunken Galleon", Color(0.49, 0.93, 0.85, 1.0)),
-		ThemeDef.new("clockwork-foundry", "Clockwork Foundry", Color(1.0, 0.77, 0.35, 1.0)),
-		ThemeDef.new("thornwood-canopy", "Thornwood Canopy", Color(1.0, 0.58, 0.28, 1.0)),
-		ThemeDef.new("neon-rooftops", "Neon Rooftops", Color(1.0, 0.36, 0.72, 1.0)),
-		ThemeDef.new("desert-caravan", "Desert Caravan", Color(0.35, 0.88, 0.82, 1.0)),
-		ThemeDef.new("mosslight-bistro", "Mosslight Bistro", Color(1.0, 0.88, 0.5, 1.0), "kitchen"),
-		ThemeDef.new("hearthspice-kitchen", "Hearthspice Kitchen", Color(1.0, 0.7, 0.4, 1.0), "kitchen"),
-		ThemeDef.new("moonpetal-patisserie", "Moonpetal Patisserie", Color(1.0, 0.72, 0.9, 1.0), "kitchen"),
-		ThemeDef.new("sun-temple", "Sun Temple", Color(1.0, 0.86, 0.4, 1.0), "sun"),
-	]
 
 
 func run() -> bool:
 	var ok := _balls()
 	ok = _enemies() and ok
 	ok = _goals() and ok
-	ok = _themes() and ok
 	return ok
 
 
@@ -96,7 +61,7 @@ func _enemies() -> bool:
 	slime.display_name = "Slime"
 	slime.description = "Hops back and forth in one direction and turns at walls. It hops after a nearby player it can see. A fast ball splats it; a weak or slow ball shoves it instead — push it into spikes or into its neighbours."
 	slime.behavior = &"slime"
-	slime.sprite = _texture("res://modules/enemies/art/slime.png")
+	slime.sprite = _texture("res://giveandgo-engine/modules/enemies/art/slime.png")
 	slime.sprite_offset = Vector2(0.0, -1.0)
 	slime.frame_count = 4
 	slime.animate_fps = 7.0
@@ -132,7 +97,7 @@ func _enemies() -> bool:
 	bat.display_name = "Bat"
 	bat.description = "Flutters straight through walls toward players. One fast ball pops it; a weak hit shoves it across the room."
 	bat.behavior = &"bat"
-	bat.sprite = _texture("res://modules/enemies/art/bat.png")
+	bat.sprite = _texture("res://giveandgo-engine/modules/enemies/art/bat.png")
 	bat.sprite_offset = Vector2(0.0, 0.0)
 	bat.frame_count = 4
 	bat.animate_fps = 10.0
@@ -162,7 +127,7 @@ func _enemies() -> bool:
 	shellback.display_name = "Shellback"
 	shellback.description = "A slow armoured crawler. Patrols its platform, turns at walls and ledges, and turns toward a nearby player it can see. Fast balls chip its shell; a Heavy Ball deals double damage. Its armour shrugs off most shoves."
 	shellback.behavior = &"shellback"
-	shellback.sprite = _texture("res://modules/enemies/art/shellback.png")
+	shellback.sprite = _texture("res://giveandgo-engine/modules/enemies/art/shellback.png")
 	shellback.sprite_offset = Vector2(0.0, -2.0)
 	shellback.frame_count = 4
 	shellback.animate_fps = 5.0
@@ -192,7 +157,7 @@ func _enemies() -> bool:
 	spitter.display_name = "Spitter"
 	spitter.description = "Rooted in place, it lobs slow orbs at the nearest player. One fast ball hit is enough; weak hits knock it about without uprooting it."
 	spitter.behavior = &"spitter"
-	spitter.sprite = _texture("res://modules/enemies/art/spitter.png")
+	spitter.sprite = _texture("res://giveandgo-engine/modules/enemies/art/spitter.png")
 	spitter.sprite_offset = Vector2(0.0, -3.0)
 	spitter.frame_count = 4
 	spitter.animate_fps = 6.0
@@ -225,7 +190,7 @@ func _enemies() -> bool:
 	grub.display_name = "Bramble Grub"
 	grub.description = "A fast low crawler that turns at walls and spits slow bramble thorns at nearby players. One fast ball splats it."
 	grub.behavior = &"grub"
-	grub.sprite = _texture("res://modules/enemies/art/grub.png")
+	grub.sprite = _texture("res://giveandgo-engine/modules/enemies/art/grub.png")
 	grub.sprite_offset = Vector2(0.0, -1.0)
 	grub.frame_count = 4
 	grub.animate_fps = 9.0
@@ -261,7 +226,7 @@ func _enemies() -> bool:
 	mole.display_name = "Digger Mole"
 	mole.description = "Walks its platform, then curls up and rolls at a nearby player on its level. Two fast hits crack it; jump over the roll or stomp it."
 	mole.behavior = &"mole"
-	mole.sprite = _texture("res://modules/enemies/art/mole.png")
+	mole.sprite = _texture("res://giveandgo-engine/modules/enemies/art/mole.png")
 	mole.sprite_offset = Vector2(0.0, -1.0)
 	mole.frame_count = 4
 	mole.animate_fps = 6.0
@@ -296,7 +261,7 @@ func _enemies() -> bool:
 	crow.display_name = "Storm Crow"
 	crow.description = "A storm-dark flyer that drifts toward players and makes two quick dash lunges in a row at a nearby one. One fast ball pops it."
 	crow.behavior = &"crow"
-	crow.sprite = _texture("res://modules/enemies/art/crow.png")
+	crow.sprite = _texture("res://giveandgo-engine/modules/enemies/art/crow.png")
 	crow.sprite_offset = Vector2(0.0, 0.0)
 	crow.frame_count = 4
 	crow.animate_fps = 11.0
@@ -332,7 +297,7 @@ func _enemies() -> bool:
 	wisp.display_name = "Hush Wisp"
 	wisp.description = "Floats toward players. It dodges the first fast ball sideways once, then dims while it recovers and can be hit normally."
 	wisp.behavior = &"wisp"
-	wisp.sprite = _texture("res://modules/enemies/art/wisp.png")
+	wisp.sprite = _texture("res://giveandgo-engine/modules/enemies/art/wisp.png")
 	wisp.sprite_offset = Vector2(0.0, 0.0)
 	wisp.frame_count = 4
 	wisp.animate_fps = 8.0
@@ -364,7 +329,7 @@ func _enemies() -> bool:
 	pod.display_name = "Puff Pod"
 	pod.description = "Drifts toward players like a balloon, swells near one and bursts into a ring of thorns that hurts anyone close. Pop it from a distance or stomp it."
 	pod.behavior = &"pod"
-	pod.sprite = _texture("res://modules/enemies/art/pod.png")
+	pod.sprite = _texture("res://giveandgo-engine/modules/enemies/art/pod.png")
 	pod.sprite_offset = Vector2(0.0, 0.0)
 	pod.frame_count = 4
 	pod.animate_fps = 7.0
@@ -440,22 +405,6 @@ func _goals() -> bool:
 	extra.bonus_score = 60
 	extra.extra_balls = 1
 	ok = _save(extra, "%s/ball-gate.tres" % GOAL_DIR) and ok
-	return ok
-
-
-func _themes() -> bool:
-	var ok := true
-	for def in _theme_defs():
-		var folder := "%s/%s/%s" % [THEME_DIR, def.group, def.name]
-		var theme := TileTheme.new()
-		theme.display_name = def.label
-		theme.atlas = _texture("%s/atlas.png" % folder)
-		theme.background = _texture("%s/background.png" % folder)
-		theme.accent = def.accent
-		if theme.atlas == null or theme.background == null:
-			push_error("themes: missing art for %s (run tools/generate-assets.py and import first)" % def.name)
-			return false
-		ok = _save(theme, "%s/theme.tres" % folder) and ok
 	return ok
 
 

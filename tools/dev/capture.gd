@@ -4,25 +4,22 @@ extends SceneTree
 ## run with --write-movie). Use tools/dev/capture.sh for the easy command line.
 ##
 ## Keys (after `--` on the Godot command line):
-##   scene=campaign|arcade|teamshot|lab|versus|login|menu, or a direct
-##             res://modules/<mode>/<scene>.tscn path for any GameStage scene
+##   scene=teamshot|versus|login|menu (shared scenes), a key from the game's
+##             res://tools/dev/capture-scenes.json, or a direct res:// path to
+##             any GameStage scene
 ##   start=1|0   bot=1|0   assist=1|0 (invulnerable only; default 0)
-##   arena=N  (arcade / teamshot: pick arena index N of the loaded list, e.g.
-##             0 = Sunny Yard, 1 = Bumper Loft, 2 = the third arena of that
-##             ruleset; teamshot forces the exact index every round)
+##   cheat=1|0 (bot teleports to the next route waypoint after 1.2 s stuck)
+##   arena=N  (modes with an arena list: pick arena index N of the loaded list;
+##             modes with forced_arena_index play that index every round)
 ##   ruleset=res://...tres (teamshot: play this TeamshotRuleset instead of
-##             the game's default, e.g. a second game's ruleset)
+##             the game's default)
 ##   kitchen=N (any mode with a start_kitchen_index property, e.g. Foodball:
 ##             open that kitchen index first)
-##   cheat=1|0 (bot teleports to the next route waypoint after 1.2 s stuck)
-##   map=1|2 (campaign: stay on the world map instead of starting; 2 opens the
-##             landmark's play settings panel)  tutorial=1|0 (force level 0 only)
-##   level=0..4  mode=0..2  unlock=1|0  players=1|2
+##   level=0..4  mode=0..2  players=1|2  (start arguments for game scenes)
 ##   seconds=4.0  boot=0.6  stills=1.0,2.5  name=shot  out=<folder>  clip=1|0
 ##   aim=SECONDS (bot keeps the throw button held this long, to still the aim arc)
-##   aimpose=1|0 (campaign: hold a ball and aim up-right with P1 for an aim still)
-##   tour=1|0  (press through results: campaign goes to the next level,
-##             arcade replays)  stop_on_win=1|0 (end after the win panel)
+##   aimpose=1|0 (hold a ball and aim up-right with P1 for an aim still)
+##   tour=1|0  (press through round results)  stop_on_win=1|0 (end on the win panel)
 ##   sweep=1|0 (verification only: defeat each monster 2.5 s after it jumps
 ##             out of its portal, to check every wave and the level chain)
 ##   tuning=1|bottom (open the live tuning panel; bottom scrolls to the UI
@@ -39,26 +36,36 @@ extends SceneTree
 ##   gif=1|0  webm=1|0  export the captured run to <name>.gif / <name>.webm
 ##             in replay_dir with ffmpeg (frames grabbed from the window)
 
-const BotPilot := preload("res://tools/dev/bot-pilot.gd")
+const BotPilot := preload("res://giveandgo-engine/tools/dev/bot-pilot.gd")
 const SCENES := {
-	"campaign": "res://modules/campaign/campaign.tscn",
-	"arcade": "res://modules/arcade/target-rush.tscn",
-	"teamshot": "res://modules/lobby/teamshot/teamshot.tscn",
-	"lab": "res://modules/lab/lab.tscn",
-	"versus": "res://modules/lobby/versus/versus.tscn",
-	"login": "res://modules/lobby/login.tscn",
-	"menu": "res://modules/lobby/main-menu.tscn",
+	"teamshot": "res://giveandgo-engine/modules/lobby/teamshot/teamshot.tscn",
+	"versus": "res://giveandgo-engine/modules/lobby/versus/versus.tscn",
+	"login": "res://giveandgo-engine/modules/lobby/login.tscn",
+	"menu": "res://giveandgo-engine/modules/lobby/main-menu.tscn",
 }
+## A game adds its scene keys in res://tools/dev/capture-scenes.json
+## ({"campaign": "res://modules/campaign/campaign.tscn", ...}) and/or ships an
+## optional helper res://tools/dev/capture-game.gd with the hooks scenes(),
+## after_boot(scene_key, scene_root, args) -> bool do_start,
+## advance_flow(scene_root, scene_key, state_name, delta, tour, stop_on_win,
+## over_since) -> {"handled", "stop", "over_since"},
+## summary(scene_root, scene_key) -> String and
+## goals(scene_root, scene_key) -> Array[Vector2].
+const GAME_SCENES_PATH := "res://tools/dev/capture-scenes.json"
+const GAME_HELPER_PATH := "res://tools/dev/capture-game.gd"
 ## Input schemes used for demo players, in join order (slots 0..3).
 const DEMO_SCHEMES: Array[StringName] = [&"kb-left", &"kb-right", &"kb-mouse", &"gamepad"]
 
 var _args: Dictionary = {}
+var _scenes: Dictionary = {}
+var _game: Variant = null
 var _over_since: float = 0.0
 var _sweep_age: Dictionary = {}
 var _hires: bool = false
 
 
 func _initialize() -> void:
+	_load_game_hooks()
 	for raw in OS.get_cmdline_user_args():
 		var eq := raw.find("=")
 		if eq < 0:
@@ -66,6 +73,24 @@ func _initialize() -> void:
 		else:
 			_args[raw.substr(0, eq)] = raw.substr(eq + 1)
 	_run.call_deferred()
+
+
+func _load_game_hooks() -> void:
+	_scenes = SCENES.duplicate()
+	if FileAccess.file_exists(GAME_SCENES_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(GAME_SCENES_PATH))
+		if parsed is Dictionary:
+			for key: Variant in parsed as Dictionary:
+				_scenes[str(key)] = str((parsed as Dictionary)[key])
+	if ResourceLoader.exists(GAME_HELPER_PATH):
+		var script := load(GAME_HELPER_PATH) as GDScript
+		if script != null:
+			_game = script.new()
+	if _game != null and _game.has_method("scenes"):
+		var extra: Variant = _game.call("scenes")
+		if extra is Dictionary:
+			for key: Variant in extra as Dictionary:
+				_scenes[str(key)] = str((extra as Dictionary)[key])
 
 
 func _arg(key: String, fallback: String) -> String:
@@ -98,7 +123,7 @@ func _has_property(node: Node, property_name: String) -> bool:
 
 
 func _run() -> void:
-	var scene_key := _arg("scene", "campaign")
+	var scene_key := _arg("scene", "menu")
 	var shot_name := _arg("name", scene_key)
 	var out_dir := _arg("out", ProjectSettings.globalize_path("res://docs/media"))
 	var seconds := maxf(float(_arg("seconds", "4.0")), 0.2)
@@ -139,7 +164,7 @@ func _run() -> void:
 		# The canvas_items stretch scales the 1280 x 720 canvas up to the window.
 		root.size = Vector2i(1920, 1080)
 		DisplayServer.window_set_size(Vector2i(1920, 1080))
-	var scene_path := str(SCENES.get(scene_key, ""))
+	var scene_path := str(_scenes.get(scene_key, ""))
 	if scene_key.begins_with("res://"):
 		scene_path = scene_key
 	if scene_path == "":
@@ -191,23 +216,8 @@ func _run() -> void:
 	await _wait(boot)
 	var level := int(_arg("level", "0"))
 	var mode := int(_arg("mode", "0"))
-	if scene_key == "campaign" and _arg("unlock", "0") == "1":
-		var progress: Variant = scene_root.get("progress")
-		var campaign: Variant = scene_root.get("campaign")
-		if progress != null and campaign != null:
-			for index in mini(level, campaign.levels.size()):
-				progress.mark_completed(campaign.levels[index].id, &"easy")
-	var map_mode := _arg("map", "0")
-	if scene_key == "campaign" and map_mode != "0":
-		do_start = false
-		var lobby: Variant = scene_root.get("lobby")
-		if lobby != null:
-			lobby.pick_level(level, scene_root.get("run"), scene_root.get("campaign"), scene_root.get("progress"), scene_root.get("view"), scene_root.get("profile"))
-			lobby.pick_mode(mode, scene_root.get("run"), scene_root.get("campaign"), scene_root.get("view"))
-			if map_mode == "2":
-				var world_map: Variant = scene_root.get("world_map")
-				if world_map != null:
-					world_map.call("_confirm")
+	if _game != null and _game.has_method("after_boot"):
+		do_start = bool(_game.call("after_boot", scene_key, scene_root, _args)) and do_start
 	var seed_value := int(_arg("seed", "0"))
 	if playback != null and seed_value == 0:
 		seed_value = playback.seed_value
@@ -220,21 +230,24 @@ func _run() -> void:
 		if world != null and world.rng != null:
 			world.rng.seed = seed_value
 		Replay.apply_seed(stage, seed_value)
-	if (scene_key == "arcade" or scene_key == "teamshot") and _arg("arena", "") != "":
+	if _arg("arena", "") != "":
 		# A round avoids repeating the current arena; with the current index set
 		# to the next one, the next pick always lands on the requested one.
-		var arena_holder: Variant = scene_root.get("world") if scene_key == "arcade" else scene_root
+		var arena_holder: Variant = null
+		if scene_root.get("arenas") != null:
+			arena_holder = scene_root
+		elif scene_root.get("world") != null:
+			arena_holder = scene_root.get("world")
 		if arena_holder != null and arena_holder.get("arenas") != null and not arena_holder.arenas.is_empty():
 			arena_holder.arena_index = (int(_arg("arena", "0")) + 1) % arena_holder.arenas.size()
 	if do_start:
-		match scene_key:
-			"campaign":
-				scene_root.call("start_level", level, mode)
-			"arcade", "teamshot":
-				scene_root.call("start_round")
-			"versus":
-				scene_root.call("start_match")
-	if _arg("aimpose", "0") == "1" and scene_key == "campaign":
+		if scene_root.has_method("start_level"):
+			scene_root.call("start_level", level, mode)
+		elif scene_root.has_method("start_round"):
+			scene_root.call("start_round")
+		elif scene_root.has_method("start_match"):
+			scene_root.call("start_match")
+	if _arg("aimpose", "0") == "1" and stage != null:
 		_pose_aim(stage)
 	var tuning_mode := _arg("tuning", "0")
 	if tuning_mode != "0":
@@ -367,57 +380,38 @@ func _advance_flow(scene_root: Node, scene_key: String, delta: float, tour: bool
 	if not scene_root.has_method("state_name"):
 		return false
 	var state_name := str(scene_root.call("state_name"))
-	if scene_key == "arcade" or scene_key == "teamshot":
-		if state_name != "ROUND_OVER":
-			return false
-		if stop_on_win and bool(scene_root.get("round_won")):
-			_over_since += delta
-			return _over_since >= 0.45
-		if tour and _over_since >= 0.2:
-			scene_root.call("start_round")
-			_over_since = 0.0
-			return false
-		_over_since += delta
-		return _over_since >= 0.45
-	if scene_key != "campaign" or state_name != "results":
+	if _game != null and _game.has_method("advance_flow"):
+		var answer: Variant = _game.call("advance_flow", scene_root, scene_key, state_name, delta, tour, stop_on_win, _over_since)
+		if answer is Dictionary and bool((answer as Dictionary).get("handled", false)):
+			_over_since = float((answer as Dictionary).get("over_since", _over_since))
+			return bool((answer as Dictionary).get("stop", false))
+	# Generic round modes: a director with start_round() that reports
+	# state_name() == "ROUND_OVER" and exposes round_won.
+	if not scene_root.has_method("start_round") or state_name != "ROUND_OVER":
 		_over_since = 0.0
 		return false
-	var run: Variant = scene_root.get("run")
-	var won := bool(run.results_won) if run != null else false
-	if stop_on_win and won:
+	if stop_on_win and bool(scene_root.get("round_won")):
 		_over_since += delta
 		return _over_since >= 0.45
-	if tour:
-		_over_since += delta
-		if stop_on_win and won:
-			return _over_since >= 0.45
-		var lock_left := float(run.results_lock_left) if run != null else 0.0
-		if _over_since >= lock_left + 0.6:
-			_over_since = 0.0
-			scene_root.call("_continue_from_results")
+	if tour and _over_since >= 0.2:
+		scene_root.call("start_round")
+		_over_since = 0.0
 		return false
-	return false
+	_over_since += delta
+	return _over_since >= 0.45
 
 
 func _summary(scene_root: Node, scene_key: String) -> String:
+	if _game != null and _game.has_method("summary"):
+		var custom := str(_game.call("summary", scene_root, scene_key))
+		if not custom.is_empty():
+			return custom
 	if not scene_root.has_method("state_name"):
 		return "scene=%s" % scene_key
 	var state_name := str(scene_root.call("state_name"))
-	if scene_key == "campaign":
-		var run: Variant = scene_root.get("run")
-		if run == null:
-			return "state=%s" % state_name
-		var stage: GameStage = scene_root.get("stage") as GameStage
-		var alive := stage.active_enemy_count() if stage != null else 0
-		var shots := stage.active_shot_count() if stage != null else 0
-		return "state=%s level=%d wave=%d cleared=%d score=%d won=%s enemies=%d shots=%d pending=%d" % [state_name, int(run.selected_level), int(run.wave_index) + 1, int(run.waves_cleared), int(run.score), str(run.results_won), alive, shots, int(run.pending_spawns)]
-	if scene_key == "arcade":
-		return "state=%s targets=%d score=%d won=%s" % [state_name, int(scene_root.get("targets_hit")), int(scene_root.get("score")), str(scene_root.get("round_won"))]
-	if scene_key == "teamshot":
-		var rules: Variant = scene_root.get("rules")
-		if rules == null:
-			return "state=%s" % state_name
-		return "state=%s score=%d chain=x%d lives=%d passes=%d rank=%s won=%s" % [state_name, int(rules.score), int(rules.multiplier(99)), int(rules.lives_left), int(rules.passes), str(scene_root.get("rank")), str(scene_root.get("round_won"))]
+	var rules: Variant = scene_root.get("rules")
+	if rules != null and rules.get("score") != null:
+		return "state=%s score=%d chain=x%d lives=%d passes=%d won=%s" % [state_name, int(rules.score), int(rules.multiplier(99)), int(rules.lives_left), int(rules.passes), str(scene_root.get("round_won"))]
 	return "state=%s" % state_name
 
 
@@ -442,14 +436,21 @@ func _save_still(out_dir: String, shot_name: String, index: int, total: int) -> 
 
 
 func _goals(scene_key: String, scene_root: Node) -> Array[Vector2]:
+	if _game != null and _game.has_method("goals"):
+		var custom: Variant = _game.call("goals", scene_root, scene_key)
+		if custom is Array and not (custom as Array).is_empty():
+			var mapped: Array[Vector2] = []
+			for point: Variant in custom as Array:
+				mapped.append(point as Vector2)
+			return mapped
 	var points: Array[Vector2] = []
-	if scene_key == "arcade":
-		var world: Variant = scene_root.get("world")
-		if world != null:
-			for target: Variant in world.get("targets"):
-				if target != null and is_instance_valid(target) and bool(target.get("active")):
-					points.append((target as Node2D).global_position)
-		return points
+	var world: Variant = scene_root.get("world")
+	if world != null and world.get("targets") != null:
+		for target: Variant in world.get("targets"):
+			if target != null and is_instance_valid(target) and bool(target.get("active")):
+				points.append((target as Node2D).global_position)
+		if not points.is_empty():
+			return points
 	var stage := scene_root.get("stage") as GameStage
 	if stage != null:
 		for enemy in stage.enemies:

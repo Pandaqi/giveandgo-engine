@@ -6,10 +6,10 @@ extends SceneTree
 ## instead. Run it via `python tools/dev/marketing.py`. Branding args: title,
 ## tagline, short, players, sticker, footer (from the plan's store.branding).
 
-const SHEET_PATH := "res://modules/players/art/players-compact.png"
-const BALL_PATH := "res://modules/balls/art/ball.png"
-const BURST_PATH := "res://core/ui/art/burst.png"
-const CHECKER_PATH := "res://core/ui/art/checker_band.png"
+const SHEET_PATH := "res://giveandgo-engine/modules/players/art/players-compact.png"
+const BALL_PATH := "res://giveandgo-engine/modules/balls/art/ball.png"
+const BURST_PATH := "res://giveandgo-engine/core/ui/art/burst.png"
+const CHECKER_PATH := "res://giveandgo-engine/core/ui/art/checker_band.png"
 
 const INK := Color(0.05, 0.05, 0.12, 1.0)
 var BACKDROP := Color(0.04, 0.055, 0.13, 1.0)

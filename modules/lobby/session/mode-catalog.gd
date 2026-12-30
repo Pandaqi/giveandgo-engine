@@ -4,12 +4,12 @@ extends Resource
 ## login screen read it, so a new mode is one entry, not new menu code. A game
 ## points at its own catalog in project.godot:
 ##   [giveandgo]
-##   mode_catalog="res://modules/<game>/data/modes.tres"
-## Without the setting the shared default res://modules/lobby/session/data/modes.tres
+##   mode_catalog="res://giveandgo-engine/modules/<game>/data/modes.tres"
+## Without the setting the shared default res://giveandgo-engine/modules/lobby/session/data/modes.tres
 ## (the Kickback! catalog) is used.
 
 const SETTING := "giveandgo/mode_catalog"
-const DEFAULT_PATH := "res://modules/lobby/session/data/modes.tres"
+const DEFAULT_PATH := "res://giveandgo-engine/modules/lobby/session/data/modes.tres"
 
 @export var game_title: String = "KICKBACK!"
 @export var game_subtitle: String = "LOCAL MULTIPLAYER  ·  BALL BOUNCING ACTION"
@@ -19,12 +19,9 @@ const DEFAULT_PATH := "res://modules/lobby/session/data/modes.tres"
 static var _cache: Dictionary = {}
 
 
-## Path of the current game's catalog (project setting, else the default).
+## Path of the current game's catalog (project setting, or empty when unset).
 static func catalog_path() -> String:
-	var configured := str(ProjectSettings.get_setting(SETTING, ""))
-	if not configured.is_empty():
-		return configured
-	return DEFAULT_PATH
+	return str(ProjectSettings.get_setting(SETTING, ""))
 
 
 static func reset_cache() -> void:
@@ -39,7 +36,7 @@ static func load_default(force_reload: bool = false) -> ModeCatalog:
 	if _cache.has(path):
 		return _cache[path] as ModeCatalog
 	var loaded: ModeCatalog = null
-	if ResourceLoader.exists(path):
+	if not path.is_empty() and ResourceLoader.exists(path):
 		loaded = load(path) as ModeCatalog
 	if loaded == null:
 		loaded = ModeCatalog.new()

@@ -28,11 +28,12 @@ from __future__ import annotations
 import argparse, json, re, shutil, struct, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ENGINE_ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path.cwd()
 DEFAULT_PLAN = ROOT / "tools" / "dev" / "marketing-plan.json"
-CAPTURE = "tools/dev/capture.sh"
+CAPTURE = str(ENGINE_ROOT / "tools" / "dev" / "capture.sh")
 GODOT = ROOT / "engines" / "godot-v4.8.exe"
-STEAM_ART_SCRIPT = "res://tools/dev/steam-art.gd"
+STEAM_ART_SCRIPT = "res://giveandgo-engine/tools/dev/steam-art.gd"
 CAPSULES_DIR, VARIANTS_DIR, STILLS_DIR, HIRES_DIR, PRESSKIT_DIR, STORE_DIR = "capsules", "capsule-variants", "stills", "hires", "presskit", "store"
 ICON_FILE, ICON_SIZES, VARIANT_IDS = "client-icon.ico", [16, 32, 48, 64, 256], ["a", "b", "c"]
 

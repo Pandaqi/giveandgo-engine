@@ -38,7 +38,7 @@ const ALL: Array[StringName] = [
 ]
 
 const CLIP_DIRS: Array[String] = [
-	"res://core/audio/clips/player",
-	"res://core/audio/clips/combat",
-	"res://core/audio/clips/meta",
+	"res://giveandgo-engine/core/audio/clips/player",
+	"res://giveandgo-engine/core/audio/clips/combat",
+	"res://giveandgo-engine/core/audio/clips/meta",
 ]

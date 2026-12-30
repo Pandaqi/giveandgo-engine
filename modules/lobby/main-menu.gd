@@ -7,8 +7,8 @@ extends Node
 ## which hands the chosen seats to the mode scene. Mouse, keyboard and gamepad
 ## all work; the menu is the only place before the one shared login screen.
 
-const LOGIN_SCENE := "res://modules/lobby/login.tscn"
-const LAB_SCENE := "res://modules/lab/lab.tscn"
+const LOGIN_SCENE := "res://giveandgo-engine/modules/lobby/login.tscn"
+const LAB_SCENE := "res://giveandgo-engine/modules/lab/lab.tscn"
 const UI_LAYER := 5
 const LAYOUT_SIZE := Vector2(1280.0, 720.0)
 const COLUMN_WIDTH := 420.0

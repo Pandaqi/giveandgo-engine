@@ -5,7 +5,7 @@ extends Resource
 ## rank thresholds live in TeamshotTune (a tune section); this resource only
 ## says WHAT appears. Author one per game (see tools/authoring/author-specs.gd).
 
-@export var id: StringName = &"kickback"
+@export var id: StringName = &"teamshot"
 @export var title: String = "KICKBACK! TEAMSHOT"
 @export var subtitle: String = "Teamshot  —  co-op score attack"
 ## ArenaSpec files, picked at random each round (never the same one twice).

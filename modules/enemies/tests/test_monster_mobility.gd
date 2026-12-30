@@ -6,7 +6,7 @@ const TS := 32
 
 
 func _spec(enemy_name: String) -> EnemySpec:
-	return load("res://modules/enemies/specs/%s.tres" % enemy_name) as EnemySpec
+	return load("res://giveandgo-engine/modules/enemies/specs/%s.tres" % enemy_name) as EnemySpec
 
 
 func test_mobility_probe_rejects_a_boxed_in_slime() -> void:
@@ -61,9 +61,9 @@ func test_mobility_probe_rejects_a_slime_that_can_only_roam() -> void:
 
 
 func test_lab_sandbox_slime_never_gets_stuck() -> void:
-	if not ResourceLoader.exists("res://modules/lab/data/lab-arena.tres"):
+	if not ResourceLoader.exists("res://giveandgo-engine/modules/lab/data/lab-arena.tres"):
 		return
-	var spec := load("res://modules/lab/data/lab-arena.tres") as ArenaSpec
+	var spec := load("res://giveandgo-engine/modules/lab/data/lab-arena.tres") as ArenaSpec
 	assert_true(spec != null, "lab arena loads")
 	if spec == null:
 		return

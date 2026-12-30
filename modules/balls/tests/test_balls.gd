@@ -173,9 +173,9 @@ func test_ball_squeezed_into_a_wall_never_tunnels_through() -> void:
 
 
 func test_ball_specs_change_behaviour() -> void:
-	var match_ball := load("res://modules/balls/specs/match-ball.tres") as BallSpec
-	var heavy := load("res://modules/balls/specs/heavy-ball.tres") as BallSpec
-	var blaze := load("res://modules/balls/specs/blaze-ball.tres") as BallSpec
+	var match_ball := load("res://giveandgo-engine/modules/balls/specs/match-ball.tres") as BallSpec
+	var heavy := load("res://giveandgo-engine/modules/balls/specs/heavy-ball.tres") as BallSpec
+	var blaze := load("res://giveandgo-engine/modules/balls/specs/blaze-ball.tres") as BallSpec
 	assert_true(match_ball != null and heavy != null and blaze != null, "three ball specs load")
 	if match_ball == null or heavy == null or blaze == null:
 		return
@@ -192,7 +192,7 @@ func test_every_ball_type_fits_the_standard_gate() -> void:
 	var profile := TuningStore.load_default()
 	var gate := GameSizes.GATE_TILES * GameSizes.TILE
 	for ball_name: String in ["match-ball", "heavy-ball", "blaze-ball"]:
-		var spec := load("res://modules/balls/specs/%s.tres" % ball_name) as BallSpec
+		var spec := load("res://giveandgo-engine/modules/balls/specs/%s.tres" % ball_name) as BallSpec
 		assert_true(spec != null, "%s loads" % ball_name)
 		if spec != null:
 			var diameter := spec.radius(profile.ball) * 2.0
@@ -208,7 +208,7 @@ func test_ball_sizes_scale_physics_and_art() -> void:
 		"blaze-ball": 0.8,
 	}
 	for ball_name: String in specs:
-		var spec := load("res://modules/balls/specs/%s.tres" % ball_name) as BallSpec
+		var spec := load("res://giveandgo-engine/modules/balls/specs/%s.tres" % ball_name) as BallSpec
 		assert_true(spec != null, "%s loads" % ball_name)
 		if spec == null:
 			continue

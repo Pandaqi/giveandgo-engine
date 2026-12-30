@@ -82,7 +82,7 @@ func set_toggle_aim(enabled: bool) -> void:
 	toggle_aim_enabled = enabled
 	style_all_players()
 
-## Crew costume override: a sheet name in res://modules/players/art/costumes/
+## Crew costume override: a sheet name in res://giveandgo-engine/modules/players/art/costumes/
 ## or a full res:// path; empty uses the standard crew sheet.
 func set_crew_costume(costume: StringName) -> void:
 	crew_costume = costume

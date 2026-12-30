@@ -10,7 +10,7 @@ extends Node
 
 enum State { WAITING, PLAYING, ROUND_OVER }
 
-const MAIN_MENU_SCENE := "res://modules/lobby/main-menu.tscn"
+const MAIN_MENU_SCENE := "res://giveandgo-engine/modules/lobby/main-menu.tscn"
 const MODE_LABEL := "Teamshot"
 const DEFAULT_VIEW_ZOOM := 1.25
 const DEFAULT_VIEW_CENTER := Vector2(512.0, 288.0)

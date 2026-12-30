@@ -1,35 +1,42 @@
 extends SceneTree
-## Starter entry point for authored game data. Run it headless from the
-## project root:
-##   ./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd
-## It looks for the game's own authoring step at
-## res://modules/<game>/authoring/author-entry.gd (the template skeleton ships
-## res://modules/mygame/authoring/author-entry.gd) and runs it. Edit this file
-## to preload a fixed script once your module has its final name, as the
-## reference game does with tools/authoring/author-entry.gd.
+## Authors every data resource of the current game: the engine's reference
+## steps (input catalog, reference profile + presets, reference cast specs,
+## reference arena theme) and then the game's own authoring entry, found at
+## res://tools/authoring/author-entry.gd or res://modules/<game>/authoring/author-entry.gd.
+## Run it headless from the game project root:
+##   ./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
+
+const EngineEntry := preload("res://giveandgo-engine/tools/authoring/author-entry.gd")
+const GAME_ENTRY_PATHS: Array[String] = ["res://tools/authoring/author-entry.gd"]
 
 
 func _initialize() -> void:
-	var entry := _find_entry()
-	if entry == null:
-		push_error("authoring: no res://modules/<game>/authoring/author-entry.gd found; copy the game skeleton from the framework template")
-		quit(1)
-		return
-	var ok: bool = entry.run()
+	var ok: bool = EngineEntry.new().run()
+	var game_entry: Variant = _find_game_entry()
+	if game_entry != null:
+		ok = bool(game_entry.call("run")) and ok
 	quit(0 if ok else 1)
 
 
-func _find_entry() -> RefCounted:
+func _find_game_entry() -> Variant:
+	for path in GAME_ENTRY_PATHS:
+		var found: Variant = _load_entry(path)
+		if found != null:
+			return found
 	var modules := DirAccess.open("res://modules")
 	if modules == null:
 		return null
 	for folder in modules.get_directories():
-		var path := "res://modules/%s/authoring/author-entry.gd" % folder
-		if not ResourceLoader.exists(path):
-			continue
-		var script := load(path) as GDScript
-		if script != null:
-			var instance: Variant = script.new()
-			if instance is RefCounted:
-				return instance as RefCounted
+		var found: Variant = _load_entry("res://modules/%s/authoring/author-entry.gd" % folder)
+		if found != null:
+			return found
 	return null
+
+
+func _load_entry(path: String) -> Variant:
+	if not ResourceLoader.exists(path):
+		return null
+	var script := load(path) as GDScript
+	if script == null:
+		return null
+	return script.new()

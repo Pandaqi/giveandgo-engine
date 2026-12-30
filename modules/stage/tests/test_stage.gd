@@ -26,7 +26,7 @@ func _test_arena() -> ArenaSpec:
 
 
 func _spec(name: String) -> BallSpec:
-	return load("res://modules/balls/specs/%s.tres" % name) as BallSpec
+	return load("res://giveandgo-engine/modules/balls/specs/%s.tres" % name) as BallSpec
 
 
 func _make_stage() -> GameStage:
@@ -111,7 +111,7 @@ func test_goal_gates_grant_speed_shield_and_extra_ball() -> void:
 	var placements: Array[GoalPlacement] = []
 	for path: String in ["speed-gate", "ward-gate", "ball-gate"]:
 		var placement := GoalPlacement.new()
-		placement.spec = load("res://modules/goals/specs/%s.tres" % path) as GoalSpec
+		placement.spec = load("res://giveandgo-engine/modules/goals/specs/%s.tres" % path) as GoalSpec
 		placement.position = goal_pos
 		placement.from_wave = 2
 		placements.append(placement)
@@ -144,7 +144,7 @@ func test_fast_ball_splats_enemy_and_emits_defeated() -> void:
 	stage.reset_balls_to_loadout([_spec("match-ball")])
 	stage.enemy_defeated.connect(func(_enemy: Enemy, _slot: int, _position: Vector2) -> void:
 		_defeats += 1)
-	var slime := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var slime := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
 	var enemy := stage.spawn_enemy(slime, _test_arena().enemy_spawn_for(0))
 	assert_true(enemy != null and enemy.active)
 	assert_eq(stage.active_enemy_count(), 1)
@@ -267,7 +267,7 @@ func test_stomp_needs_a_held_ball_and_keeps_it() -> void:
 	stage.set_arena(_test_arena())
 	stage.input_hub.debug_join(&"kb-left")
 	stage.reset_balls_for_players([_spec("match-ball")])
-	var slime_spec := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var slime_spec := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
 	var enemy := stage.spawn_enemy(slime_spec, Vector2(200.0, 140.0))
 	var player := stage.players[0] as Player
 	var ball := stage.balls[0]
@@ -301,7 +301,7 @@ func test_enemy_touch_hurts_unless_it_is_a_clean_top_stomp() -> void:
 	stage.set_arena(_test_arena())
 	stage.input_hub.debug_join(&"kb-left")
 	stage.reset_balls_for_players([_spec("match-ball")])
-	var slime_spec := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var slime_spec := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
 	var player := stage.players[0] as Player
 	var ball := stage.balls[0] as Ball
 	player.reset_for_round(Vector2(150.0, 100.0))
@@ -440,7 +440,7 @@ func test_spike_sides_block_like_a_wall_and_near_misses_are_safe() -> void:
 	player.global_position = Vector2(96.0 - half.x + 7.0, 146.0)
 	assert_eq(ThreatSweep.find_hits(stage, ledger, stage.players).size(), 1, "a real spike overlap still hurts")
 	# Monster near miss: body boxes overlap by 1 px, hurtboxes stay 3 px apart.
-	var slime_spec := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var slime_spec := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
 	var enemy_half := slime_spec.body_size * 0.5
 	var hurt := player.hurt_half_extents()
 	player.global_position = Vector2(200.0 - enemy_half.x - hurt.x - 3.0, 114.0)
@@ -455,7 +455,7 @@ func test_staggered_monster_pushed_onto_spikes_is_defeated_for_the_nudger() -> v
 	var arena := _test_arena()
 	arena.solid_rows[4] = "#......^.#"
 	stage.set_arena(arena)
-	var slime_spec := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var slime_spec := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
 	var defeated: Array = []
 	stage.enemy_defeated.connect(func(enemy: Enemy, slot: int, _pos: Vector2) -> void:
 		defeated.append([enemy, slot]))
@@ -474,7 +474,7 @@ func test_staggered_monster_pushed_onto_spikes_is_defeated_for_the_nudger() -> v
 func test_a_staggered_monster_bumping_another_passes_the_shove_on() -> void:
 	var stage := _make_stage()
 	stage.set_arena(_test_arena())
-	var slime_spec := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var slime_spec := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
 	var hitter := stage.spawn_enemy(slime_spec, Vector2(96.0, 140.0))
 	var other := stage.spawn_enemy(slime_spec, Vector2(122.0, 140.0))
 	other.apply_nudge(Vector2.LEFT, 20.0, 0.0, 0.6, 0)
@@ -491,7 +491,7 @@ func test_aim_assist_targets_need_clear_sight_from_a_living_player() -> void:
 	arena.solid_rows[4] = "#...#....#"
 	stage.set_arena(arena)
 	stage.input_hub.debug_join(&"kb-left")
-	var slime_spec := load("res://modules/enemies/specs/slime.tres") as EnemySpec
+	var slime_spec := load("res://giveandgo-engine/modules/enemies/specs/slime.tres") as EnemySpec
 	var hidden := stage.spawn_enemy(slime_spec, Vector2(256.0, 140.0))
 	var open := stage.spawn_enemy(slime_spec, Vector2(64.0, 140.0))
 	await wait_physics(2)

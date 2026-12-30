@@ -4,10 +4,10 @@ extends TestKit
 
 const TS := 32
 const OTHER_SHIPPED: Array[String] = [
-	"res://modules/lab/data/lab-arena.tres",
-	"res://modules/arcade/arenas/sunny-yard/arena.tres",
-	"res://modules/arcade/arenas/bumper-loft/arena.tres",
-	"res://modules/lobby/versus/duel-court/arena.tres",
+	"res://giveandgo-engine/modules/lab/data/lab-arena.tres",
+	"res://giveandgo-engine/modules/arcade/arenas/sunny-yard/arena.tres",
+	"res://giveandgo-engine/modules/arcade/arenas/bumper-loft/arena.tres",
+	"res://giveandgo-engine/modules/lobby/versus/duel-court/arena.tres",
 ]
 
 
@@ -16,7 +16,7 @@ const OTHER_SHIPPED: Array[String] = [
 func _shipped() -> Array[String]:
 	var paths: Array[String] = []
 	for name in _campaign_folders():
-		paths.append("res://modules/campaign/levels/%s/arena.tres" % name)
+		paths.append("res://giveandgo-engine/modules/campaign/levels/%s/arena.tres" % name)
 	for path in OTHER_SHIPPED:
 		if ResourceLoader.exists(path):
 			paths.append(path)
@@ -25,11 +25,11 @@ func _shipped() -> Array[String]:
 
 func _campaign_folders() -> Array[String]:
 	var names: Array[String] = []
-	var dir := DirAccess.open("res://modules/campaign/levels")
+	var dir := DirAccess.open("res://giveandgo-engine/modules/campaign/levels")
 	if dir == null:
 		return names
 	for name in dir.get_directories():
-		if FileAccess.file_exists("res://modules/campaign/levels/%s/arena.tres" % name):
+		if FileAccess.file_exists("res://giveandgo-engine/modules/campaign/levels/%s/arena.tres" % name):
 			names.append(name)
 	names.sort()
 	return names
