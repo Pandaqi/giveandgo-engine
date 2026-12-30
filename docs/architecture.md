@@ -583,7 +583,7 @@ the UI art, buttons and icons live under `core/ui/art/`.
   it matches any).
   `tools/check.sh fast` runs lint plus the arena, stage and campaign rule
   tests (~5 s) while iterating; `tools/check.sh full` runs import, authoring,
-  lint and every test before handing work over (212 tests in 34 files).
+  lint and every test before handing work over (218 tests in 35 files).
   `test_arenas.gd` asserts the arena gates on every shipped arena, plus
   accept/reject cases for gaps, gap depth and mirroring; `test_arena_gates.gd`
   covers the two-ended depth gate with asymmetric and mirrored rooms;
