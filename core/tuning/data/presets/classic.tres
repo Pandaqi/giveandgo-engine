@@ -1,46 +1,52 @@
 [gd_resource type="Resource" script_class="TuningProfile" format=3]
 
-[ext_resource type="Script" path="res://core/tuning/sections/ball-tune.gd" id="1_hly21"]
-[ext_resource type="Script" path="res://core/tuning/sections/enemy-tune.gd" id="2_a7iny"]
-[ext_resource type="Script" path="res://core/tuning/sections/feedback-tune.gd" id="3_dyvs8"]
-[ext_resource type="Script" path="res://core/tuning/sections/player-tune.gd" id="4_36djw"]
-[ext_resource type="Script" path="res://core/tuning/sections/round-tune.gd" id="5_dfvl6"]
-[ext_resource type="Script" path="res://core/tuning/tuning-profile.gd" id="6_fxtnm"]
-[ext_resource type="Script" path="res://core/tuning/sections/target-tune.gd" id="7_4hv8w"]
-[ext_resource type="Script" path="res://core/tuning/sections/ui-tune.gd" id="8_2u3d1"]
-
-[sub_resource type="Resource" id="Resource_u18rl"]
-script = ExtResource("1_hly21")
-
-[sub_resource type="Resource" id="Resource_mpslw"]
-script = ExtResource("2_a7iny")
+[ext_resource type="Script" path="res://core/tuning/sections/ball-tune.gd" id="1_a7iny"]
+[ext_resource type="Script" path="res://core/tuning/sections/enemy-tune.gd" id="2_dyvs8"]
+[ext_resource type="Script" path="res://modules/lobby/teamshot/teamshot-tune.gd" id="3_36djw"]
+[ext_resource type="Script" path="res://core/tuning/sections/feedback-tune.gd" id="4_dfvl6"]
+[ext_resource type="Script" path="res://core/tuning/sections/player-tune.gd" id="5_fxtnm"]
+[ext_resource type="Script" path="res://core/tuning/sections/round-tune.gd" id="6_4hv8w"]
+[ext_resource type="Script" path="res://core/tuning/tuning-profile.gd" id="7_2u3d1"]
+[ext_resource type="Script" path="res://core/tuning/sections/target-tune.gd" id="8_u18rl"]
+[ext_resource type="Script" path="res://core/tuning/sections/ui-tune.gd" id="9_mpslw"]
 
 [sub_resource type="Resource" id="Resource_s0458"]
-script = ExtResource("3_dyvs8")
+script = ExtResource("1_a7iny")
 
 [sub_resource type="Resource" id="Resource_dy5r5"]
-script = ExtResource("4_36djw")
+script = ExtResource("2_dyvs8")
+
+[sub_resource type="Resource" id="Resource_ivc61"]
+resource_name = "Teamshot"
+script = ExtResource("3_36djw")
+
+[sub_resource type="Resource" id="Resource_o2ej6"]
+script = ExtResource("4_dfvl6")
+
+[sub_resource type="Resource" id="Resource_58jvl"]
+script = ExtResource("5_fxtnm")
 colors = Array[Color]([Color(1, 0.435, 0.38, 1), Color(0.133, 0.78, 0.72, 1)])
 air_jumps = 0
 wall_cling_enabled = false
 air_dash_enabled = false
 max_air_dashes = 0
 
-[sub_resource type="Resource" id="Resource_ivc61"]
-script = ExtResource("5_dfvl6")
+[sub_resource type="Resource" id="Resource_0swx6"]
+script = ExtResource("6_4hv8w")
 
-[sub_resource type="Resource" id="Resource_o2ej6"]
-script = ExtResource("7_4hv8w")
+[sub_resource type="Resource" id="Resource_vmnrv"]
+script = ExtResource("8_u18rl")
 
-[sub_resource type="Resource" id="Resource_58jvl"]
-script = ExtResource("8_2u3d1")
+[sub_resource type="Resource" id="Resource_33txv"]
+script = ExtResource("9_mpslw")
 
 [resource]
-script = ExtResource("6_fxtnm")
-player = SubResource("Resource_dy5r5")
-ball = SubResource("Resource_u18rl")
-target = SubResource("Resource_o2ej6")
-round_tune = SubResource("Resource_ivc61")
-feedback = SubResource("Resource_s0458")
-enemy = SubResource("Resource_mpslw")
-ui = SubResource("Resource_58jvl")
+script = ExtResource("7_2u3d1")
+player = SubResource("Resource_58jvl")
+ball = SubResource("Resource_s0458")
+target = SubResource("Resource_vmnrv")
+round_tune = SubResource("Resource_0swx6")
+feedback = SubResource("Resource_o2ej6")
+enemy = SubResource("Resource_dy5r5")
+ui = SubResource("Resource_33txv")
+extra_sections = Array[Resource]([SubResource("Resource_ivc61")])

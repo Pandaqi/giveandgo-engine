@@ -196,12 +196,12 @@ the same JSON.
 
 ## Capturing stills, clips and bot tours
 
-- `bash tools/dev/capture.sh still <name> scene=campaign|arcade|lab|versus key=value...`
+- `bash tools/dev/capture.sh still <name> scene=campaign|arcade|lab|versus|teamshot key=value...`
   saves 1280×720 PNG stills straight from the real game window.
 - `bash tools/dev/capture.sh clip <name> ...` records Movie Maker frames and
   encodes a short H.264 MP4 clip with ffmpeg.
 - Keys: `start=0|1`, `bot=0|1`, `assist=0|1`, `cheat=0|1`, `map=1|2`,
-  `arena=0|1` (arcade: force the arena index; 0 = Sunny Yard, 1 = Bumper Loft),
+  `arena=0|1` (arcade and teamshot: force the arena index; 0 = Sunny Yard, 1 = Bumper Loft),
   `settings=1` (open the settings panel), `aimpose=1`, `aim=<seconds>`,
   `level=0..9`, `mode=0..2`, `unlock=1`,
   `players=1|2`, `seconds`, `boot`, `stills=t1,t2`, `seed=N`, `tour=0|1`,
@@ -226,7 +226,8 @@ the same JSON.
   entries or fewer. For a release or big visual milestone run
   `python tools/dev/marketing.py` to refresh the whole marketing kit under
   `docs/media/marketing/` (stills, clips, showcase + vertical/square cuts,
-  captioned README; see `docs/marketing.md`).
+  Steam capsules/key art in `capsules/`, store text in `store/`, captioned
+  README; see `docs/marketing.md`).
 - **Devlog rule:** each working day adds a dated entry under `devlog/`
   (`devlog/YYYY-MM-DD-<slug>/`) with `notes.md` and the best work-in-progress
   stills and one short clip; `devlog/README.md` is the index. Keep each folder

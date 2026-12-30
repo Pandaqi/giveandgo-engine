@@ -47,7 +47,8 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
   `modules/arenas/arena-view.gd`.
 - Dev capture and marketing tools: `tools/dev/capture.sh` for single stills
   and clips, `tools/dev/marketing.py` + `tools/dev/marketing-plan.json` for
-  the full media kit (see `docs/marketing.md`).
+  the full media kit, `tools/dev/steam-art.gd` for the Go Crew hero key art,
+  Steam capsules, library art and client icon (see `docs/marketing.md`).
 
 ## Tile atlas contract
 - Atlas index = 4-neighbour mask (N=1, E=2, S=4, W=8) for autotiles 0–15.

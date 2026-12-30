@@ -11,6 +11,7 @@ extends RefCounted
 const MODE_CAMPAIGN := &"campaign"
 const MODE_VERSUS := &"versus"
 const MODE_ARCADE := &"arcade"
+const MODE_TEAMSHOT := &"teamshot"
 
 static var _chosen_mode: StringName = MODE_CAMPAIGN
 static var _has_session: bool = false

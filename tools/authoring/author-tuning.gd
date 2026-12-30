@@ -7,8 +7,9 @@ const PRESET_DIR := "res://core/tuning/data/presets"
 
 
 func run() -> bool:
-	var base := TuningProfile.new()
+	var 	base := TuningProfile.new()
 	base.ensure_valid()
+	base.extra_sections = [TeamshotTune.new()]
 	base.round_tune.random_seed = 0
 	base.round_tune.round_time = 100.0
 	base.round_tune.target_quota = 12

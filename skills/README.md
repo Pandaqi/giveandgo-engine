@@ -53,10 +53,14 @@ it points to it.
   never WAV.
 - Modes (campaign, arcade, lab) are siblings: they never use each other's
   classes. Only scene paths for guarded navigation may cross modes
-  (`NAV_PATHS` in the lint).
+  (`NAV_PATHS` in the lint). The shared **Teamshot** mode lives in
+  `modules/lobby/teamshot/` (next to Versus); a game authors only its
+  `TeamshotRuleset` resource.
 - **Media rule:** every major change leaves a still or short clip in
   `docs/media/`, recorded with `tools/dev/capture.sh` (stills, clips, and the
-  simple demo bot in `tools/dev/bot-pilot.gd`).
+  simple demo bot in `tools/dev/bot-pilot.gd`). The full media kit, Steam
+  capsules/key art and store text come from `python tools/dev/marketing.py`
+  (`--only capsules`, `--only store` for the Steam parts).
 - Commits are small batches with a short sentence that says why, and no AI or
   bot attribution footer.
 - Headless tests must stay green:

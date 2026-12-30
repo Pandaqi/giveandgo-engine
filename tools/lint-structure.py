@@ -58,7 +58,7 @@ BASE_ALLOWED = {
     "players": {"balls", "arenas"},
     "enemies": {"balls", "arenas"},
     "stage": {"arenas", "players", "balls", "enemies", "goals"},
-    "lobby": {"stage", "arenas", "players", "balls"},
+    "lobby": {"stage", "arenas", "players", "balls", "enemies"},
 }
 # The reference game's modes are kept here so this same file also lints it.
 REFERENCE_ALLOWED = {
@@ -68,7 +68,7 @@ REFERENCE_ALLOWED = {
 }
 # `arenas` sits below the actors: it owns the tile grid and tile physics that
 # balls, players and enemies move on. `lobby` holds the main menu, the one
-# shared login screen and the versus mode; it sits above `stage` and below the
+# shared login screen, versus and the shared Teamshot mode (which uses enemies); it sits above `stage` and below the
 # other modes, which use its shared login classes. Mode modules may reference
 # each other only through scene paths for guarded navigation (NAV_PATHS), never
 # through classes, so any mode plus core/ can be packed on its own.

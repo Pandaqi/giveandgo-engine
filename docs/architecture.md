@@ -200,7 +200,7 @@ Signals a mode can rely on: `player_joined/left`, `ball_spawned/removed`,
 ### Lobby and Versus (`modules/lobby`)
 
 `MainMenu` (`res://modules/lobby/main-menu.tscn`, the project's main scene)
-lists Campaign, Versus, Target Rush, Physics Lab, Settings and Quit. Play
+lists Campaign, Versus, Target Rush, Teamshot, Physics Lab, Settings and Quit. Play
 modes go to `LoginScreen` (`login.tscn`), the one login screen of the game:
 players join, pick fighter and colour, ready up (empty seats show real join
 keys from `InputHub.join_key_labels`), and ESC returns to the menu. Starting
@@ -216,6 +216,27 @@ point (spikes cost a life, no point), hit cooldown 0.4 s, respawn delay
 1.2 s and invulnerability 1.6 s; the last duelist standing wins. The HUD
 shows one card per duelist with lives and hits; results offer REMATCH and
 MAIN MENU.
+
+### Teamshot (`modules/lobby/teamshot`)
+
+The shared co-op score-attack mode, owned by the framework and proven first
+in Kickback!. `TeamshotDirector` restores the login seats like Versus, then
+loads `TeamshotRuleset` data (`data/kickback.tres`: arenas, ball specs, enemy
+specs), picks an arena at random (never the same one twice), and streams
+monsters until the clock or the shared life pool runs out. `TeamshotRules`
+holds the pure rules (one team score, shared lives, pass chain, per-player
+points and passes, ranks); `TeamshotSetup`, `TeamshotHazards` and
+`TeamshotFeedback` keep the director small; `TeamshotHud` shows TIME, TEAM
+SCORE, TEAM LIVES pips, PASS CHAIN, per-player portraits and points, and a
+hint bar. `TeamshotTune` is appended to the profile through
+`TuningProfile.extra_sections` (clock 120 s, 5 shared lives, spawn pacing
+2.2 s → 0.7 s, up to 6 monsters, pass window 3 s, max ×6, base 25, life
+bonus 150, ranks S 5000 / A 3000 / B 1500). The director ticks the pass
+chain on real teammate touches and cashes it in on a monster defeat; a
+downed player pops back at the next beat; results show score, rank and
+contributions. A new game ships Teamshot by authoring its own ruleset
+resource in its own `tools/authoring/` (Kickback! authors it in
+`author-specs.gd`, `_teamshot()`). Tests: `modules/lobby/tests/test_teamshot.gd`.
 
 ### Campaign (`modules/campaign`)
 
@@ -653,7 +674,13 @@ portal, to walk every wave and the level chain) and `debug=1` (log positions).
 marketing kit from `tools/dev/marketing-plan.json`: UI and arena stills,
 gameplay clips, `showcase.mp4` plus blurred-background vertical (1080 × 1920)
 and square (1080 × 1080) cuts, and a captioned README under
-`docs/media/marketing/` (shared tool: `docs/marketing.md`).
+`docs/media/marketing/` (shared tool: `docs/marketing.md`). The `capsules`
+group runs `tools/dev/steam-art.gd` for the Go Crew hero key art and every
+Steam capsule size (plus library art, page background, logo and client
+icon) and writes the store copy (`store/steam-page.md` + `.json`) from the
+plan's `store` block; `--only store` rewrites only the store text.
+`capture.gd` also knows `scene=teamshot` (`arena=0|1` forces Sunny Yard or
+Bumper Loft).
 
 Current stills and clips are committed under `docs/media/`; the dated
 work-in-progress history lives in `devlog/` (see `devlog/README.md`).

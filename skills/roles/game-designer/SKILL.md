@@ -39,6 +39,8 @@ keep improving.
 - Bonus gates and their boons: speed boost, shield charges, extra ball.
 - Arcade Target Rush rules and the classic preset (old prototype movement:
   no double jump, wall cling or air dash; same crew look and body).
+- Shared Teamshot rules (`modules/lobby/teamshot/teamshot-rules.gd`), the
+  `TeamshotTune` section and the Kickback! `TeamshotRuleset` data.
 
 ## Where the numbers live
 | Thing | Resource |

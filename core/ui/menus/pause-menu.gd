@@ -315,7 +315,8 @@ func _rebuild() -> void:
 	_add_entry(column, &"resume", "Resume")
 	_add_entry(column, &"restart", "Restart round")
 	_add_entry(column, &"settings", "Settings")
-	_add_entry(column, &"secondary", _secondary_label)
+	if not _secondary_label.is_empty():
+		_add_entry(column, &"secondary", _secondary_label)
 	for slot in _leave_slots:
 		_add_entry(column, &"leave", "Leave as P%d" % (slot + 1), slot)
 	_add_entry(column, &"title", "Back to main menu")

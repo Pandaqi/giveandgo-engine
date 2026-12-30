@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Node
 ## Main menu of the game (the project's main scene). Pick a mode (Campaign,
-## Versus or Target Rush), jump into the Physics Lab sandbox, open the
+## Versus, Teamshot or Target Rush), jump into the Physics Lab sandbox, open the
 ## Settings panel or quit. Play modes go to the shared login screen, which
 ## hands the chosen seats to the mode scene. Mouse, keyboard and gamepad all
 ## work; the menu is the only place before the one shared login screen.
@@ -15,11 +15,13 @@ const MODE_BY_ID: Dictionary = {
 	&"campaign": &"campaign",
 	&"versus": &"versus",
 	&"arcade": &"arcade",
+	&"teamshot": &"teamshot",
 }
 const ENTRIES: Array[Dictionary] = [
 	{"id": &"campaign", "label": "CAMPAIGN", "note": "Co-op waves  ·  1–8 players"},
 	{"id": &"versus", "label": "VERSUS", "note": "Free-for-all duel  ·  2–8 players"},
 	{"id": &"arcade", "label": "TARGET RUSH", "note": "Arcade score attack  ·  1–8 players"},
+	{"id": &"teamshot", "label": "TEAMSHOT", "note": "Co-op score attack  ·  1–8 players"},
 	{"id": &"lab", "label": "PHYSICS LAB", "note": "Sandbox  ·  all balls and monsters"},
 	{"id": &"settings", "label": "SETTINGS", "note": "Sound, screen, controls and assists"},
 	{"id": &"quit", "label": "QUIT", "note": "Close the game"},
@@ -183,7 +185,7 @@ func select(id: StringName) -> bool:
 ## sandbox, settings opens the panel and quit closes the game.
 func activate(id: StringName) -> void:
 	match id:
-		&"campaign", &"versus", &"arcade":
+		&"campaign", &"versus", &"arcade", &"teamshot":
 			LobbySession.choose_mode(id)
 			_goto(LOGIN_SCENE)
 		&"lab":

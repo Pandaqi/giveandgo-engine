@@ -107,6 +107,12 @@ wire the mode into the shared menu and login screen:
   to the mode scene. Keep `MODE_BY_ID` in step.
 - `modules/lobby/login-screen.gd`: add a `MODES` entry with `subtitle`,
   `ready` text, the mode's `scene` path and `min_players`.
+- **Teamshot for free:** the shared co-op mode already lives in
+  `modules/lobby/teamshot/` (menu row `teamshot`, login row, capture scene
+  key `teamshot`). A new game only authors its own `TeamshotRuleset`
+  resource (id, title, subtitle, arena/ball/enemy spec paths) in its own
+  `tools/authoring/` (Kickback! uses `author-specs.gd`, `_teamshot()`).
+  No new Teamshot code.
 - The mode scene reads `LobbySession.apply_to(hub, picks)` and clears the
   session when done (`LobbySession.clear()`).
 
@@ -181,9 +187,12 @@ Shared paths vs framework-only files are listed in
 - [ ] first mode scene runs from the main menu through the shared login
 - [ ] `docs/franchise-plan.md` rules followed: shared stage and shell, Go
   Crew sheet and team-cloth tint, Pop Ticket motif, the shared player verbs
-- [ ] `tools/dev/marketing-plan.json` rewritten for this game;
-  `python tools/dev/marketing.py --only ui` records the first stills under
-  `docs/media/marketing/` (`docs/marketing.md`)
+- [ ] `tools/dev/marketing-plan.json` rewritten for this game (shots and
+  `store` block); `python tools/dev/marketing.py --only ui` records the first
+  stills and `--only capsules` redraws the key art, capsules and store text
+  under `docs/media/marketing/` (`docs/marketing.md`)
+- [ ] a `TeamshotRuleset` resource for the new game's arenas, ball and
+  monsters
 - [ ] pause menu, settings, results and gamepad/keyboard navigation work
 - [ ] a test file exists for the mode's rules
 - [ ] shared improvements are pushed back to the framework repo

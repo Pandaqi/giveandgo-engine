@@ -38,6 +38,7 @@
     "tools/dev/bot-nav.gd",
     "tools/dev/marketing.py",
     "tools/dev/marketing-plan.json",
+    "tools/dev/steam-art.gd",
     "tools/art/themes_classic.py",
     "tools/art/themes_extra.py",
     "tools/art/themes_more.py",

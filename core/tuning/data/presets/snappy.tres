@@ -1,49 +1,55 @@
 [gd_resource type="Resource" script_class="TuningProfile" format=3]
 
-[ext_resource type="Script" path="res://core/tuning/sections/ball-tune.gd" id="1_0erv5"]
-[ext_resource type="Script" path="res://core/tuning/sections/enemy-tune.gd" id="2_ve25g"]
-[ext_resource type="Script" path="res://core/tuning/sections/feedback-tune.gd" id="3_0h2bo"]
-[ext_resource type="Script" path="res://core/tuning/sections/player-tune.gd" id="4_0chl8"]
-[ext_resource type="Script" path="res://core/tuning/sections/round-tune.gd" id="5_i51yi"]
-[ext_resource type="Script" path="res://core/tuning/tuning-profile.gd" id="6_te07s"]
-[ext_resource type="Script" path="res://core/tuning/sections/target-tune.gd" id="7_v5u2u"]
-[ext_resource type="Script" path="res://core/tuning/sections/ui-tune.gd" id="8_lvogn"]
+[ext_resource type="Script" path="res://core/tuning/sections/ball-tune.gd" id="1_ve25g"]
+[ext_resource type="Script" path="res://core/tuning/sections/enemy-tune.gd" id="2_0h2bo"]
+[ext_resource type="Script" path="res://modules/lobby/teamshot/teamshot-tune.gd" id="3_0chl8"]
+[ext_resource type="Script" path="res://core/tuning/sections/feedback-tune.gd" id="4_i51yi"]
+[ext_resource type="Script" path="res://core/tuning/sections/player-tune.gd" id="5_te07s"]
+[ext_resource type="Script" path="res://core/tuning/sections/round-tune.gd" id="6_v5u2u"]
+[ext_resource type="Script" path="res://core/tuning/tuning-profile.gd" id="7_lvogn"]
+[ext_resource type="Script" path="res://core/tuning/sections/target-tune.gd" id="8_1gsvc"]
+[ext_resource type="Script" path="res://core/tuning/sections/ui-tune.gd" id="9_od0hy"]
 
-[sub_resource type="Resource" id="Resource_1gsvc"]
-script = ExtResource("1_0erv5")
+[sub_resource type="Resource" id="Resource_e0nlc"]
+script = ExtResource("1_ve25g")
 gravity_scale = 1.1
 restitution = 0.8
 
-[sub_resource type="Resource" id="Resource_od0hy"]
-script = ExtResource("2_ve25g")
-
-[sub_resource type="Resource" id="Resource_e0nlc"]
-script = ExtResource("3_0h2bo")
-
 [sub_resource type="Resource" id="Resource_3ji8d"]
-script = ExtResource("4_0chl8")
+script = ExtResource("2_0h2bo")
+
+[sub_resource type="Resource" id="Resource_26gq4"]
+resource_name = "Teamshot"
+script = ExtResource("3_0chl8")
+
+[sub_resource type="Resource" id="Resource_hvsyf"]
+script = ExtResource("4_i51yi")
+
+[sub_resource type="Resource" id="Resource_7q510"]
+script = ExtResource("5_te07s")
 max_speed = 320.0
 ground_accel = 3200.0
 gravity = 1400.0
 jump_velocity = -560.0
 dash_speed = 640.0
 
-[sub_resource type="Resource" id="Resource_26gq4"]
-script = ExtResource("5_i51yi")
+[sub_resource type="Resource" id="Resource_dbdps"]
+script = ExtResource("6_v5u2u")
 active_targets = 4
 
-[sub_resource type="Resource" id="Resource_hvsyf"]
-script = ExtResource("7_v5u2u")
+[sub_resource type="Resource" id="Resource_2ab64"]
+script = ExtResource("8_1gsvc")
 
-[sub_resource type="Resource" id="Resource_7q510"]
-script = ExtResource("8_lvogn")
+[sub_resource type="Resource" id="Resource_cnwv2"]
+script = ExtResource("9_od0hy")
 
 [resource]
-script = ExtResource("6_te07s")
-player = SubResource("Resource_3ji8d")
-ball = SubResource("Resource_1gsvc")
-target = SubResource("Resource_hvsyf")
-round_tune = SubResource("Resource_26gq4")
-feedback = SubResource("Resource_e0nlc")
-enemy = SubResource("Resource_od0hy")
-ui = SubResource("Resource_7q510")
+script = ExtResource("7_lvogn")
+player = SubResource("Resource_7q510")
+ball = SubResource("Resource_e0nlc")
+target = SubResource("Resource_2ab64")
+round_tune = SubResource("Resource_dbdps")
+feedback = SubResource("Resource_hvsyf")
+enemy = SubResource("Resource_3ji8d")
+ui = SubResource("Resource_cnwv2")
+extra_sections = Array[Resource]([SubResource("Resource_26gq4")])

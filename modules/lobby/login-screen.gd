@@ -27,6 +27,12 @@ const MODES: Dictionary = {
 		"scene": "res://modules/arcade/target-rush.tscn",
 		"min_players": 1,
 	},
+	&"teamshot": {
+		"subtitle": "TEAMSHOT  ·  CO-OP SCORE ATTACK  ·  1–8 PLAYERS",
+		"ready": "Everyone is ready — Teamshot starts!",
+		"scene": "res://modules/lobby/teamshot/teamshot.tscn",
+		"min_players": 1,
+	},
 }
 
 ## Optional overrides for tests: set before adding the node to the tree.

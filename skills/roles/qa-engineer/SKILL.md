@@ -56,7 +56,8 @@ game over, locked levels, revive, contact respawn with blast and
 invulnerability, spike death respawning on safe ground), real shipped level 1
 played wave by wave (win + unlock), arcade
 Target Rush (lobby, scoring, chain break, time up, slimes, walled arenas),
-lab sandbox (and its arena gates).
+Teamshot (shared rules, pass chain, life pool, ranks, ruleset data, lobby
+row), lab sandbox (and its arena gates).
 
 ## Visual check (stills and clips)
 Headless tests do not show pixels. For a UI or art change, capture stills or a

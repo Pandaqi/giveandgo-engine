@@ -17,14 +17,14 @@ Built for **Godot 4.8** (GL Compatibility renderer, GDScript, 1280 × 720,
 | Layer / folder | What it gives a game |
 | --- | --- |
 | `core/` | Services with no game-module references: math (`AimMath`, `AimAssist`, `BallPhysics`, `KickMath`, `SegmentMath`, `WrapMath`, `FlowMeter`, `ScoreRules`), input (`InputHub`, `InputCatalog`, `PlayerIntent`, `DeviceReader`, `MenuKeys`), tuning (`TuningProfile` + `PlayerTune`, `BallTune`, `EnemyTune`, `TargetTune`, `RoundTune`, `FeedbackTune`, `UiTune`, presets, live panel), fx (`CameraRig`, `Fx`, `HitStop`, `PendingCall`, `WrapSnap`), audio (`AudioDirector`, `Sfx` + 27 clips), UI (`UiKit`, `UiTheme`, `PopStyle`, `PauseMenu`, `SettingsPanel`, `ResultsPanel`, `JoinCards`, `KeyHint`, fonts, art), debug, settings and the `TestKit` test helpers. |
+| `modules/lobby/` | The one `MainMenu`, the one shared `LoginScreen` / `PlayerLogin` (join, pick crew avatar + colour, ready), `LobbySession` hand-off, `PlayerPicks`, the complete local Versus mode (`VersusDirector`, `VersusRules`, `VersusHud`, Duel Court arena) as the worked mode template, and the shared **Teamshot** co-op score-attack mode (`teamshot/`: `TeamshotDirector`, `TeamshotRules`, `TeamshotHud`, `TeamshotRuleset`, `TeamshotTune`; each game authors a ruleset resource). |
 | `modules/arenas/` | Tile arena model, grid, wrap-aware `TileMover`, timed spikes, `ArenaSpec`, `ArenaView` (baking, lighting, themes), `ArenaRules` (edge gaps, mirror, open ratio, clearance, placement), `ArenaOpenness` (void size, sight lines), `ArenaScale` (growth for 3+ players), `EnemyStuckProbe`. |
 | `modules/balls/` | `Ball`, `BallSpec`, `BallFlight` (pass growth, shrink, throw-curve assist, corner slide), `BallVisuals`, pluggable `BallBehavior` registry with `standard` and `boomerang` flight rules, and three reference ball types. |
 | `modules/goals/` | Bonus gates (`Goal`, `GoalSpec`, placements): Speed, Shield and Extra Ball boons. |
 | `modules/players/` | `Player` + `PlayerBallPlay` (360° aim, hold/toss/throw, multi-ball hold, swept dash-catch, body kicks), `PlayerAimIndicator`, `PlayerVisuals`, `PlayerRespawn`, `PlayerAnim`, `PlayerPortrait`, and the shared 12-avatar **Go Crew** sheet (15 frames of 44 px per avatar, team-colour shader, portraits tinted with the same rule). |
 | `modules/enemies/` | `Enemy` + `EnemySpec` + `EnemyBehaviors` registry, `EnemyShot`, reference monsters (Slime, Bat, Shellback, Spitter, Bramble Grub, Digger Mole, Storm Crow, Hush Wisp, Puff Pod) and the exhaustive `EnemyStuckProbe`. |
 | `modules/stage/` | `GameStage` (the shared world every mode instantiates), `StageContacts` (ball/enemy/goal/shot contacts, stomps, boons, spawning), `FeedbackDirector`, `GameChrome` (pause, settings, tuning panel, debug), `StageLayout`, `StageLoadout`, `StageDebug`, `SpawnPortal`, `Scoreboard`. |
-| `modules/lobby/` | The one `MainMenu`, the one shared `LoginScreen` / `PlayerLogin` (join, pick fighter + colour, ready), `LobbySession` hand-off, `PlayerPicks`, and the complete local Versus mode (`VersusDirector`, `VersusRules`, `VersusHud`, Duel Court arena) as the worked mode template. |
-| `tools/` | Authoring (`author-io`, `author-input`, `author-tuning`, `author-specs` for the reference cast, `map-builder`, `arena-gates`), the full asset generator (`generate-assets.py`) and art toolkit (`raster.py`, `uikit.py`, `audio.py`, `sprites.py`, the Go Crew package `crew/`, `arenas.py`, theme painters `themes_classic.py`, `themes_extra.py`, `themes_more.py`, and the tiled world-map package `worldmap/`), the shared dev pipeline in `dev/` (`capture.sh` + `capture.gd` for stills and clips, `bot-pilot.gd` + `bot-nav.gd` demo bot, `marketing.py` + `marketing-plan.json` for the one-command media kit, `arena-draft.gd`, `arena-report.gd`, `compile-all.gd`), gates and checks (`run-tests.gd`, `check-warnings.py`, `lint-structure.py`). |
+| `tools/` | Authoring (`author-io`, `author-input`, `author-tuning`, `author-specs` for the reference cast, `map-builder`, `arena-gates`), the full asset generator (`generate-assets.py`) and art toolkit (`raster.py`, `uikit.py`, `audio.py`, `sprites.py`, the Go Crew package `crew/`, `arenas.py`, theme painters `themes_classic.py`, `themes_extra.py`, `themes_more.py`, and the tiled world-map package `worldmap/`), the shared dev pipeline in `dev/` (`capture.sh` + `capture.gd` for stills and clips, `bot-pilot.gd` + `bot-nav.gd` demo bot, `marketing.py` + `marketing-plan.json` for the one-command media kit, `steam-art.gd` for the Go Crew hero key art, Steam capsules, library art and client icon, `arena-draft.gd`, `arena-report.gd`, `compile-all.gd`), gates and checks (`run-tests.gd`, `check-warnings.py`, `lint-structure.py`). |
 | `skills/` | Role skills (game designer, level designer, gameplay developer, art designer, sound designer, QA engineer, reviewer) and the pipeline that drives a change through them. |
 | `docs/` | `franchise-plan.md` (the Give & Go constitution), `marketing.md` (media kit pipeline), `architecture.md`, `series-kit.md`, `workflow.md`, `new-game.md`, and this repo's `template/project.godot`. |
 
@@ -54,13 +54,16 @@ Duel Court arena). A new game reuses or replaces them.
 ## Marketing kit
 
 One command records stills, gameplay clips, a showcase montage (16:9 plus
-blurred-background vertical 1080 × 1920 and square 1080 × 1080 cuts) and a
-captioned README from the game's `tools/dev/marketing-plan.json`:
+blurred-background vertical 1080 × 1920 and square 1080 × 1080 cuts), a
+captioned README, the Go Crew hero key art with every Steam capsule size and
+the Steam store text from the game's `tools/dev/marketing-plan.json`:
 
 ```bash
-python tools/dev/marketing.py            # full kit
-python tools/dev/marketing.py --list     # planned shots
-python tools/dev/marketing.py --only ui  # one group or shot ids
+python tools/dev/marketing.py                  # full kit
+python tools/dev/marketing.py --list           # planned shots
+python tools/dev/marketing.py --only ui        # one group or shot ids
+python tools/dev/marketing.py --only capsules  # Steam art + store text
+python tools/dev/marketing.py --only store     # store text only
 ```
 
 It runs on the shared `tools/dev/capture.sh`/`capture.gd` drivers and demo

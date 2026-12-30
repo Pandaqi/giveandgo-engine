@@ -37,7 +37,7 @@ power when it is reused one level up or down.
 | Game 1 | **Kickback!** | shipped | Ball-bouncing co-op brawler: kick, pass, pop monsters |
 | Game 2 (candidate) | **Passplay** (or **Tossplay**) | proposed | Foodball concept: kitchen crew throws dishes to waiting customers |
 | Game 3 (candidate) | **Comeback!** | proposed | Boomerang concept: throw pathing, one-throw combos, the return catch |
-| Shared mode | **Teamshot** | proposed | Co-op score-attack mode in every Give & Go game |
+| Shared mode | **Teamshot** | shipped | Co-op score-attack mode in every Give & Go game |
 | Avatar roster | **The Go Crew** | shipped | The 12 shared playable creatures |
 | Visual style | **Pop Ticket** | shipped | Pop-art pixel style (bursts, ribbons, checkers, halftone) |
 
@@ -116,7 +116,10 @@ Name rules for what comes next:
   **Target Rush** (solo or co-op target score attack on walled arenas:
   Sunny Yard, Bumper Loft). **Versus** (Duel Court duel on the same rules).
   **Physics Lab** (sandbox for all ball types, gates, slimes and bats, with
-  live tuning). Shared main menu and login screen; up to 8 seats.
+  live tuning). **Teamshot** (the shared co-op score-attack mode; Kickback!
+  ruleset: Sunny Yard and Bumper Loft, match ball, slime, bat and grub,
+  pass chain up to ×6, 5 shared lives, 2 min clock). Shared main menu and
+  login screen; up to 8 seats.
 - **Role in the franchise:** the reference implementation of every shared
   rule; every framework feature proves itself here first.
 
@@ -153,11 +156,12 @@ Name rules for what comes next:
   ruleset (chained hits per throw).
 - **Full plan and build order:** [mode-boomerang.md](mode-boomerang.md).
 
-### 4.4 Teamshot — the shared mode (proposed, framework-owned)
+### 4.4 Teamshot — the shared mode (shipped, framework-owned, Dec 2026)
 
 Teamshot is the franchise's common game mode: a co-op score attack where
 the team chases one high score. It belongs to the **framework**, not to one
-game, so every Give & Go game ships it from day one.
+game, so every Give & Go game ships it from day one. It shipped first in
+Kickback!.
 
 - **Rules that hold in every game:** one team and one shared score; a fixed
   shot clock; no player elimination (downed players pop back at the next
@@ -177,12 +181,25 @@ game, so every Give & Go game ships it from day one.
 - **Why framework-owned:** it guarantees a shared mode name across the
   franchise, gives every new game a second complete mode almost for free,
   and makes cross-game scores and medals comparable.
-- **Build shape (proposed):** `modules/teamshot/` with `TeamshotDirector`,
-  `TeamshotRules`, `TeamshotHud`, a `TeamshotTune` section appended via
-  `TuningProfile.extra_sections`, and a `TeamshotRuleset` resource each game
-  authors in its own `tools/authoring/`. Add one `MainMenu.ENTRIES` row and
-  one `LoginScreen.MODES` row; no new login screen. First shipped in
-  Kickback!, then reused by Passplay and Comeback!.
+- **Shipped shape:** `modules/lobby/teamshot/` (inside the shared lobby
+  module, next to Versus, so `modules/` stays at 10 folders):
+  `TeamshotDirector`, `TeamshotRules` (pure rules), `TeamshotRuleset` (data),
+  `TeamshotHud`, `TeamshotTune` (appended via `TuningProfile.extra_sections`),
+  plus `teamshot-setup`, `teamshot-hazards` and `teamshot-feedback`
+  helpers and `teamshot.tscn`. Base numbers in `TeamshotTune`: 120 s clock,
+  5 shared lives, up to 6 monsters at once, spawn interval 2.2 s → 0.7 s,
+  +1 life per 30 s (max 2), pass window 3 s, max multiplier ×6, base score
+  25, life bonus 150, ranks S 5000 / A 3000 / B 1500. Monsters stream in
+  continuously (no waves); a downed player pops back at the next beat; the
+  clock or an empty life pool ends the run and the results panel shows the
+  team score, rank and each player's points and passes.
+- **Kickback! ruleset:** `modules/lobby/teamshot/data/kickback.tres`,
+  authored in `tools/authoring/author-specs.gd` (`_teamshot()`): arenas
+  Sunny Yard and Bumper Loft (never the same one twice in a row), match
+  ball, enemies slime, bat and grub. One menu row (`MainMenu.ENTRIES`) and
+  one login row (`LoginScreen.MODES`); no new login screen. Tests:
+  `modules/lobby/tests/test_teamshot.gd`. Capture scene key: `teamshot`.
+  Passplay and Comeback! reuse the module with their own ruleset resource.
 
 ### 4.5 Later ideas — idea
 
@@ -393,8 +410,8 @@ Prioritized; the top of the list is the cheapest big win.
 | Priority | Idea | Touches |
 | --- | --- | --- |
 | **Now** | Use the 12-avatar crew on the Steam page, box art and login as the franchise cast; build the **Give & Go** mini-lockup above each game logo | art, marketing kit |
+| **Done** | Hero key art and every Steam capsule size: the four mascots (Wizard, Explorer, Knight, Dragon) in a Pop Ticket burst, drawn by `tools/dev/steam-art.gd` and refreshed by `python tools/dev/marketing.py --only capsules` | marketing kit |
 | **Now** | Avatar expression pack: add WIN, LOSE and WAVE columns to the sheet (append-only frames) for results panels and login poses | `tools/art/crew/` |
-| **Now** | Hero key art: the four mascots (Wizard, Explorer, Knight, Dragon) in a big Pop Ticket burst; crop to Steam capsule sizes | `generate_image` or painted art, `docs/media/marketing` |
 | **Next** | Team patterns: a second neutral-grey ramp painted as stripes/chevrons so players can pick a colour *and* a pattern (colour-blind safe) | shader + `paint.py` |
 | **Next** | One signature biome per new game (kitchen interiors for Passplay, sun temple for Comeback!); keep 5 spare themes for arena variety | `tools/art/themes_*.py` |
 | **Next** | Per-avatar voice blips (one short chirp per crew row) and a mascot sting per biome | `tools/art/audio.py`, `Sfx` |
@@ -416,40 +433,32 @@ aim/throw/catch, body kicks, respawn, the shared 12-avatar crew and portraits;
 camera, hit-stop, audio, input hub, debug; goals/boons; `MainMenu`,
 `LoginScreen`, `LobbySession`, Versus mode as template; `UiKit`, `UiTheme`,
 `PopStyle`, `PauseMenu`, `SettingsPanel`, `ResultsPanel`, `JoinCards`;
-tuning sections, presets, live panel; all 10 arena themes; authoring tools,
-art/audio generators (including `tools/art/crew/` and the tiled world-map
-toolkit); demo bots and capture; test kit, warning gate, structure lint;
-role skills; docs. Shared with every game through `framework-files.json`.
+the shared **Teamshot** mode (director, pure rules, HUD, tune section,
+ruleset resource) as the first framework mode; tuning sections, presets,
+live panel; all 10 arena themes; authoring tools, art/audio generators
+(including `tools/art/crew/` and the tiled world-map toolkit); demo bots
+and capture; test kit, warning gate, structure lint; role skills; docs.
+Shared with every game through `framework-files.json`.
 
 **The marketing pipeline (shipped with this plan):**
 `python tools/dev/marketing.py` reads a per-game
 `tools/dev/marketing-plan.json` and records the whole media kit in one
 command: UI and arena stills (1280 × 720 PNG), gameplay clips (60 fps H.264
 MP4), a concatenated `showcase.mp4`, a 1080 × 1920 vertical and a 1080 × 1080
-square version on a blurred background, and a captioned `README.md`. It
-builds on the shared `capture.sh`/`capture.gd`/`bot-pilot.gd` drivers, so a
-later game only writes its own plan. Details: `docs/marketing.md`.
+square version on a blurred background, and a captioned `README.md`. The
+`capsules` group runs `tools/dev/steam-art.gd` to draw the key art and every
+Steam capsule, library art, page background and client icon (`.png` + `.ico`)
+and writes the store copy (`store/steam-page.md` + `store/steam-page.json`:
+short and long description, feature list, tags, genres, requirements, asset
+checklist); `--only store` rewrites only the store text. It builds on the
+shared `capture.sh`/`capture.gd`/`bot-pilot.gd` drivers, so a later game
+only writes its own plan. Details: `docs/marketing.md`.
 
-**What the framework should bring next (North Star, in order):**
-
-1. **`modules/teamshot/`**: the shared Teamshot mode (director, rules, HUD,
-   tune section, ruleset resource) — first new framework mode, proven in
-   Kickback!, then reused untouched by Passplay and Comeback!.
-2. **Game template refresh**: `docs/new-game.md` + template project with the
-   dish/boomerang module skeleton, menu entries and marketing plan stubbed,
-   so a new game boots with the shared login and one arena on day one.
-3. **Avatar extension hooks**: append-only expression frames, per-game
-   costume sheet override path, optional team-pattern mask.
-4. **Accessibility and comfort settings** as shared tunables: screen shake
-   and flash intensity, colour-blind team palette (patterns), text size
-   (already `UiTune`), hold-vs-toggle options for aim/hold.
-5. **Replay/ghost and seeded runs**: record `PlayerIntent` streams per slot
-   (the hub already abstracts devices) to replay a run or share a seed.
-6. **Online co-op bridge**: transport that fills `PlayerIntent` slots; no
-   game rule reads devices, so nothing else changes.
-7. **Platform kit (later)**: Steam achievements/stats/cloud hooks mapped to
-   data (a list of achievement specs per game), plus a store-asset export
-   from the marketing kit.
+**North Star, next (ranked):** the earlier seven-item North Star list
+(Teamshot, template refresh, avatar hooks, accessibility, replay/seeded
+runs, online co-op, platform kit) is kept and superseded by the ranked
+follow-ups in section 13; Teamshot and the Steam art + store export are
+shipped.
 
 Framework rules stay: data first, no cross-mode classes, ≤ 500 lines per
 file, ≤ 10 entries per folder, tests for shared behavior, docs updated with
@@ -459,8 +468,8 @@ the code, sync push → status → commit → push framework repo.
 
 | Phase | Focus | Exit criteria |
 | --- | --- | --- |
-| **0. Foundation** (now) | Kickback! playable on 10 levels; framework extracted; Go Crew shipped; marketing pipeline; this plan | `tools/check.sh full` green; framework in sync and pushed; marketing kit recorded |
-| **1. Kickback! launch** | Teamshot in Kickback! (first proof of the shared mode); key art and Steam page from the marketing kit; balance pass on Hardcore/Pro; demo build | Teamshot playable in Kickback!; store page live; framework `modules/teamshot/` pulled by the template; full check green |
+| **0. Foundation** (done) | Kickback! playable on 10 levels; framework extracted; Go Crew shipped; marketing pipeline; this plan | `tools/check.sh full` green; framework in sync and pushed; marketing kit recorded |
+| **1. Kickback! launch** (now) | Teamshot in Kickback! (done, shared `modules/lobby/teamshot/`); key art, capsules and Steam page text from the marketing kit (done); balance pass on Hardcore/Pro; demo build; Steamworks platform kit | Teamshot playable in Kickback!; store page live; demo build and store assets uploaded; full check green |
 | **2. Passplay** (or Tossplay) | New game pulled from the framework; kitchen arena themes; delivery rules; Teamshot ruleset; own marketing plan | New game obeys every article in section 5; reuses Teamshot with data only; ships its own marketing kit |
 | **3. Comeback!** | Boomerang game; ships boomerang `BallSpec`; chain Teamshot; 3D only re-evaluated after the 2D release | Same as phase 2, plus the boomerang is playable in Kickback!'s Lab through the shared ball specs |
 | **4. Franchise multipliers** | Give & Go Party launcher with the shared login and mode of the day; seeded weekly Teamshot; crew cosmetic sets; online co-op bridge | One login launches every game and mode; Teamshot seeds comparable across games |
@@ -498,3 +507,32 @@ For any new game, mode or major feature in the franchise:
 | 2026-12 | Player avatars replaced by **The Go Crew**: 12 creatures, one 15-frame sheet, full-colour sprites with team-cloth tinting; classic archer sheet and look removed. |
 | 2026-12 | Marketing pipeline added to the framework as `python tools/dev/marketing.py` with a per-game plan and montage output. |
 | 2026-12 | This constitution added as `docs/franchise-plan.md` and shared through the framework. |
+| 2026-12 | **Teamshot** shipped as the first shared framework mode in `modules/lobby/teamshot/` with the Kickback! ruleset `data/kickback.tres`; live menu row "TEAMSHOT" and shared login row; tests in `modules/lobby/tests/test_teamshot.gd`. |
+| 2026-12 | **Steam art + store kit:** `tools/dev/steam-art.gd` draws the Go Crew hero key art and every Steam capsule/library art/page background/icon; `marketing.py` adds `capsules` and `store` groups and writes `store/steam-page.md` + `.json`. |
+
+## 13. Ranked follow-ups (Dec 2026)
+
+The most valuable next steps from the franchise plan, the Go Crew avatars
+and the marketing pipeline, plus new ideas. Ranked by value; none of them is
+started. Effort: S (days), M (a week or two), L (a month or more), XL
+(multi-month).
+
+| # | Follow-up | Why it is valuable | Effort | Source |
+| --- | --- | --- | --- | --- |
+| 1 | **Steam launch pack:** export preset + one-command build/demo build (`tools/dev/build.py`), `steamcmd` depot/upload scripts generated from `store/steam-page.json`, and an upload checklist (capsules, screenshots, trailer, store text) | The kit already makes every asset and text for the store page; the only missing piece for a real Steam release is the repeatable build and upload step | M | new; Phase 1 exit criteria |
+| 2 | **Steamworks platform kit:** data-driven achievement/stat specs per game, cloud save of presets/progress, a thin `Steam` adapter that is a no-op without Steam | Achievements, cloud saves and stats are expected on Steam and give players long-term goals (ranks S/A/B/C per arena, pass-chain records) | M–L | §9 North Star 7 |
+| 3 | **Accessibility and comfort pass:** screen-shake and flash intensity, colour-blind team patterns (stripes/chevrons on team-cloth), larger text, hold-vs-toggle for aim/hold, remappable pad buttons | Broadens who can play, helps Steam Deck and keyboard-only players, low code risk in shared tunables | S–M | §9 North Star 4; §8.2 |
+| 4 | **Game template refresh:** `docs/new-game.md` + template project with a mode skeleton, menu/login rows, Teamshot ruleset stub and marketing plan stubbed; contract tests | Every next game boots with the shared login, one arena and a Teamshot ruleset on day one, so Passplay/Comeback! start from data instead of plumbing | M | §9 North Star 2 |
+| 5 | **Go Crew expression pack + avatar hooks:** append WIN, LOSE and WAVE frames (append-only columns), per-game costume sheet override path, poses in the results panel and login | Makes the crew feel alive in results/stills, strengthens the franchise cast on the store page, and opens costume sets per game | S–M | §8.2 Now; §9 North Star 3 |
+| 6 | **Seeded "Teamshot of the week" + local leaderboard:** fixed seed and ruleset hash per week, a `TeamshotGlobal.weekly(seed)` card, local best runs per seed and arena | Turns Teamshot into a reason to return; the seeded capture already exists, so the mode becomes comparable across players and games | S–M | §4.5 Teamshot Global; §9 North Star 5 |
+| 7 | **Passplay vertical slice:** kitchen arena theme, one dish ball + delivery director, Teamshot ruleset, own marketing plan | Proves the framework reuse claim (second game, Teamshot by data) and gives the next title a playable core | L | §4.2; §10 Phase 2 |
+| 8 | **Replay/ghost recording + GIF export:** record `PlayerIntent` streams per slot (the hub already abstracts devices), replay a run, export short GIF/WebM from the capture driver | Best moments become shareable clips for social posts and store page extras; also the base for ghosts and online later | M | §9 North Star 5; new |
+| 9 | **Marketing release pass:** optional 1920 × 1080 stills, capsule A/B variants from `steam-art.gd` (palette, seasonal, crew swaps), press-kit zip (`marketing.py --pack`) | Steam recommends 1920 × 1080 screenshots and a press kit; variants cost little on top of the data-driven capsule generator | S | new; marketing pipeline |
+| 10 | **Comeback! prototype:** boomerang chain Teamshot ruleset (hits before the catch raise the chain), sun-temple theme | Second franchise twist on the shared mode; the boomerang ball behavior already ships | L | §4.3; §10 Phase 3 |
+| 11 | **Online co-op bridge:** transport that fills `PlayerIntent` slots (room codes, input relay), no rule reads devices | Opens online couch co-op later without touching any game rule; large, so keep for after launch data | XL | §9 North Star 6 |
+| 12 | **Give & Go Party launcher and crew cosmetic sets:** one launcher with shared login and mode of the day; seasonal costumes layered on the 12 avatars | Franchise multiplier once two or more games ship; needs the catalog first | L | §4.5; §10 Phase 4 |
+
+Recommended order of work: 1 → 3 → 5 → 4 → 2 → 6 (small items that
+improve the launch and the shared base first), then 7/8/9 as appetite allows.
+The full list is this table; the North Star items it came from are kept in
+section 9.

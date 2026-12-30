@@ -4,10 +4,11 @@ extends SceneTree
 ## run with --write-movie). Use tools/dev/capture.sh for the easy command line.
 ##
 ## Keys (after `--` on the Godot command line):
-##   scene=campaign|arcade|lab|versus|login|menu, or a direct
+##   scene=campaign|arcade|teamshot|lab|versus|login|menu, or a direct
 ##             res://modules/<mode>/<scene>.tscn path for any GameStage scene
 ##   start=1|0   bot=1|0   assist=1|0 (invulnerable only; default 0)
-##   arena=N  (arcade: force arena index N, e.g. 0 = Sunny Yard, 1 = Bumper Loft)
+##   arena=N  (arcade / teamshot: force arena index N, e.g. 0 = Sunny Yard,
+##             1 = Bumper Loft)
 ##   cheat=1|0 (bot teleports to the next route waypoint after 1.2 s stuck)
 ##   map=1|2 (campaign: stay on the world map instead of starting; 2 opens the
 ##             landmark's play settings panel)  tutorial=1|0 (force level 0 only)
@@ -28,6 +29,7 @@ const BotPilot := preload("res://tools/dev/bot-pilot.gd")
 const SCENES := {
 	"campaign": "res://modules/campaign/campaign.tscn",
 	"arcade": "res://modules/arcade/target-rush.tscn",
+	"teamshot": "res://modules/lobby/teamshot/teamshot.tscn",
 	"lab": "res://modules/lab/lab.tscn",
 	"versus": "res://modules/lobby/versus/versus.tscn",
 	"login": "res://modules/lobby/login.tscn",
@@ -136,17 +138,17 @@ func _run() -> void:
 		var world: Variant = scene_root.get("world")
 		if world != null and world.rng != null:
 			world.rng.seed = seed_value
-	if scene_key == "arcade" and _arg("arena", "") != "":
+	if (scene_key == "arcade" or scene_key == "teamshot") and _arg("arena", "") != "":
 		# A round avoids repeating the current arena; with the current index set
-		# to the next one, choose_arena_index() always lands on the requested one.
-		var arcade_world: Variant = scene_root.get("world")
-		if arcade_world != null and not arcade_world.arenas.is_empty():
-			arcade_world.arena_index = (int(_arg("arena", "0")) + 1) % arcade_world.arenas.size()
+		# to the next one, the next pick always lands on the requested one.
+		var arena_holder: Variant = scene_root.get("world") if scene_key == "arcade" else scene_root
+		if arena_holder != null and arena_holder.get("arenas") != null and not arena_holder.arenas.is_empty():
+			arena_holder.arena_index = (int(_arg("arena", "0")) + 1) % arena_holder.arenas.size()
 	if do_start:
 		match scene_key:
 			"campaign":
 				scene_root.call("start_level", level, mode)
-			"arcade":
+			"arcade", "teamshot":
 				scene_root.call("start_round")
 			"versus":
 				scene_root.call("start_match")
@@ -248,7 +250,7 @@ func _advance_flow(scene_root: Node, scene_key: String, delta: float, tour: bool
 	if not scene_root.has_method("state_name"):
 		return false
 	var state_name := str(scene_root.call("state_name"))
-	if scene_key == "arcade":
+	if scene_key == "arcade" or scene_key == "teamshot":
 		if state_name != "ROUND_OVER":
 			return false
 		if stop_on_win and bool(scene_root.get("round_won")):
@@ -294,6 +296,11 @@ func _summary(scene_root: Node, scene_key: String) -> String:
 		return "state=%s level=%d wave=%d cleared=%d score=%d won=%s enemies=%d shots=%d pending=%d" % [state_name, int(run.selected_level), int(run.wave_index) + 1, int(run.waves_cleared), int(run.score), str(run.results_won), alive, shots, int(run.pending_spawns)]
 	if scene_key == "arcade":
 		return "state=%s targets=%d score=%d won=%s" % [state_name, int(scene_root.get("targets_hit")), int(scene_root.get("score")), str(scene_root.get("round_won"))]
+	if scene_key == "teamshot":
+		var rules: Variant = scene_root.get("rules")
+		if rules == null:
+			return "state=%s" % state_name
+		return "state=%s score=%d chain=x%d lives=%d passes=%d rank=%s won=%s" % [state_name, int(rules.score), int(rules.multiplier(99)), int(rules.lives_left), int(rules.passes), str(scene_root.get("rank")), str(scene_root.get("round_won"))]
 	return "state=%s" % state_name
 
 
