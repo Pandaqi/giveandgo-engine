@@ -68,7 +68,7 @@ All of these are shared framework files. A new game keeps the same
 - `store` (optional): Steam copy written by `--only store` and the full kit:
   `short_desc` (Steam limit 300 chars), `long_desc`, `features`, `tags`,
   `genres`, `requirements`, `notes`. The generated `store/steam-page.md` and
-  `store/steam-page.json` hold the Steam fields, the 18+ screenshot list and
+  `store/steam-page.json` hold the Steam fields, the screenshot list and
   an asset checklist that checks every capsule size and screenshot exists.
 - `capsules` group: `python tools/dev/marketing.py --only capsules` runs
   `steam-art.gd` (windowed, one SubViewport per size) and then writes the
