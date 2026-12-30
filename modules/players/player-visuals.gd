@@ -37,8 +37,6 @@ void fragment() {
 		float lo = min(rgb.r, min(rgb.g, rgb.b));
 		if (hi - lo < 0.05 && hi > 0.24) {
 			rgb = rgb * tint.rgb;
-		} else if (hi - lo >= 0.05) {
-			rgb = mix(rgb, rgb * tint.rgb, 0.12);
 		}
 		COLOR = vec4(rgb, tex.a * tint.a);
 	} else {

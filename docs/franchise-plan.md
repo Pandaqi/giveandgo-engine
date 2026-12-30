@@ -58,9 +58,9 @@ title.** Reasons:
 
 Name rules for what comes next:
 
-- Game titles are one or two syllables of pure action, with an exclamation
-  mark: **Kickback!**, **Passplay**, **Tossplay**, **Comeback!**. The title
-  says what your hands do in that game.
+- Game titles are short, punchy action words: **Kickback!**, **Passplay**,
+  **Tossplay**, **Comeback!** The title says what your hands do in that game;
+  the release title takes an exclamation mark.
 - Never put "Give & Go" in a game title, and never use a game title for a
   mode. The franchise mark sits small above each game logo: a **Give & Go**
   lockup on the logo, box art and store pages.
@@ -201,7 +201,7 @@ game, so every Give & Go game ships it from day one.
 These are the articles of the constitution. Every game must obey them; a
 change needs a note in this file.
 
-1. **The five verbs.** Every game has the same player verbs: run, jump
+1. **The shared verbs.** Every game has the same player verbs: run, jump
    (plus the movement kit: double jump, wall cling, air dash when tuned
    on), 2/3/4-button setups, 360° aim while holding, throw, dash, catch,
    body kick and carry-stomp. A game may map new *meanings* onto them
@@ -304,7 +304,7 @@ a 36 px feet line). Every Give & Go game uses the same sheet
 | 6 | **Chef** | The maker | Tall cream toque, moustache, wooden spoon | White toque and coat, ginger moustache |
 | 7 | **Robot** | The machine | Square monitor head, antenna, chest lights | Grey steel, cyan screen, amber lights |
 | 8 | **Astronaut** | The voyager | Bubble helmet, alien face, life-support pack | Silver helmet, green face, purple visor |
-| 9 | **Ghost** | The spirit | Floating sheet body, gold halo, pink cheeks | Cream sheet, gold halo, pink cheeks |
+| 9 | **Ghost** | The spirit | Floating sheet body, gold halo, pink cheeks | Gold halo, pink cheeks, cream eyes (sheet body is team cloth) |
 | 10 | **Viking** | The brawler | Horned helm, big ginger beard, round shield | Steel helm, ginger beard, oak shield |
 | 11 | **Mushroom** | The sprite | Giant cap with spots, leaf sprout | Coral cap, cream spots, green sprout |
 

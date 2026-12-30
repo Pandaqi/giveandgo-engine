@@ -7,7 +7,6 @@ extends RefCounted
 
 const COMPACT_SHEET_PATH := "res://modules/players/art/players-compact.png"
 const COMPACT_FRAME_PX := 44.0
-const PORTRAIT_PX := COMPACT_FRAME_PX
 
 static var _atlas_cache: Dictionary = {}
 

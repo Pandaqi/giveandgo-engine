@@ -13,7 +13,7 @@
       "kind": "still",
       "group": "ui",
       "args": {"scene": "menu", "seconds": "1.6", "players": "1"},
-      "caption": "Title screen: Grab, Pass, Pop! The four-player co-op party brawler Kickback!"
+      "caption": "Title screen: Grab, Pass, Pop! The co-op party brawler Kickback! for 1-8 players on one screen."
     },
     {
       "id": "crew-login",

@@ -180,7 +180,7 @@ Shared paths vs framework-only files are listed in
 - [ ] `MainMenu.ENTRIES`, `MODE_BY_ID` and `LoginScreen.MODES` updated
 - [ ] first mode scene runs from the main menu through the shared login
 - [ ] `docs/franchise-plan.md` rules followed: shared stage and shell, Go
-  Crew sheet and team-cloth tint, Pop Ticket motif, the five verbs
+  Crew sheet and team-cloth tint, Pop Ticket motif, the shared player verbs
 - [ ] `tools/dev/marketing-plan.json` rewritten for this game;
   `python tools/dev/marketing.py --only ui` records the first stills under
   `docs/media/marketing/` (`docs/marketing.md`)

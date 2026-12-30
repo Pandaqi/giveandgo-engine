@@ -7,9 +7,12 @@ vertical and square crops on a blurred background for social media) and
 writes a README.md with captions.
 
     python tools/dev/marketing.py                # full kit
-    python tools/dev/marketing.py --only ui      # only the "ui" stills
+    python tools/dev/marketing.py --only ui      # only the "ui" stills (no montage)
     python tools/dev/marketing.py --list         # show the plan
     python tools/dev/marketing.py --no-clips     # stills only, no montage
+
+The showcase montage is rebuilt when the selection includes at least one clip
+(or when no --only filter is given), using every clip file that exists.
 
 Plan entries:
   id       output file name (no extension)
@@ -32,7 +35,6 @@ import json
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +61,16 @@ def shot_file(plan: dict, shot: dict) -> Path:
     return ROOT / shot_out_dir(plan, shot) / f"{shot['id']}.{ext}"
 
 
+def shot_files(plan: dict, shot: dict) -> list[Path]:
+    """Every file a shot writes: `<id>.png` or `<id>-1.png, <id>-2.png, ...` for
+    multi-still shots, or `<id>.mp4` for a clip. Empty when nothing exists yet."""
+    folder = ROOT / shot_out_dir(plan, shot)
+    if shot["kind"] == "clip":
+        path = folder / f"{shot['id']}.mp4"
+        return [path] if path.exists() else []
+    return sorted(folder.glob(f"{shot['id']}*.png"))
+
+
 def capture_command(plan: dict, shot: dict) -> list[str]:
     cmd = ["bash", CAPTURE, shot["kind"], shot["id"]]
     for key, value in shot.get("args", {}).items():
@@ -77,12 +89,12 @@ def run_shot(plan: dict, shot: dict, index: int, total: int) -> bool:
         for line in output.splitlines()[-12:]:
             print("  " + line)
         return False
-    target = shot_file(plan, shot)
-    if not target.exists():
-        print(f"  FAILED: {target} was not written")
+    written = shot_files(plan, shot)
+    if not written:
+        print(f"  FAILED: no output file was written for {shot['id']}")
         return False
-    size_kb = target.stat().st_size // 1024
-    print(f"  ok -> {target.relative_to(ROOT).as_posix()} ({size_kb} KB)", flush=True)
+    for target in written:
+        print(f"  ok -> {target.relative_to(ROOT).as_posix()} ({target.stat().st_size // 1024} KB)", flush=True)
     return True
 
 
@@ -153,14 +165,16 @@ def write_readme(plan: dict, shots: list[dict], montage: list[Path]) -> Path:
     if stills:
         lines += ["## Stills (1280 x 720 PNG)", "", "| File | Caption |", "| --- | --- |"]
         for shot in stills:
-            rel = shot_file(plan, shot).relative_to(base).as_posix()
-            lines.append(f"| `{rel}` | {shot.get('caption', '')} |")
+            for path in shot_files(plan, shot):
+                rel = path.relative_to(base).as_posix()
+                lines.append(f"| `{rel}` | {shot.get('caption', '')} |")
         lines.append("")
     if clips:
         lines += ["## Clips (1280 x 720, 60 fps H.264 MP4)", "", "| File | Caption |", "| --- | --- |"]
         for shot in clips:
-            rel = shot_file(plan, shot).relative_to(base).as_posix()
-            lines.append(f"| `{rel}` | {shot.get('caption', '')} |")
+            for path in shot_files(plan, shot):
+                rel = path.relative_to(base).as_posix()
+                lines.append(f"| `{rel}` | {shot.get('caption', '')} |")
         lines.append("")
     if montage:
         lines += ["## Showcase montages", ""]
@@ -217,7 +231,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             failures.append(shot["id"])
     montage: list[Path] = []
-    if not args.no_montage and not args.no_clips:
+    wants_montage = not wanted or any(shot["kind"] == "clip" for shot in selected)
+    if not args.no_montage and not args.no_clips and wants_montage:
         clips: list[tuple[str, Path]] = []
         for shot in shots:
             if shot["kind"] != "clip":

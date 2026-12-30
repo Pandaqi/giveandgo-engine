@@ -116,6 +116,38 @@ func test_crew_sheet_ships_twelve_distinct_avatars_and_fifteen_frames() -> void:
 			assert_true(idle_pixels[a] != idle_pixels[b], "avatars %d and %d look different" % [a, b])
 
 
+func _python_list(text: String, key: String) -> Array[String]:
+	var out: Array[String] = []
+	var start := text.find(key + " = [")
+	if start < 0:
+		return out
+	var end := text.find("]", start)
+	var block := text.substr(start, end - start)
+	var regex := RegEx.new()
+	regex.compile("\"([A-Za-z0-9_]+)\"")
+	for found in regex.search_all(block):
+		out.append(found.get_string(1))
+	return out
+
+
+func test_crew_generator_matches_player_anim_contract() -> void:
+	var path := "res://tools/art/crew/sheets.py"
+	assert_true(FileAccess.file_exists(path), "crew generator source is available")
+	if not FileAccess.file_exists(path):
+		return
+	var text := FileAccess.get_file_as_string(path)
+	var names := _python_list(text, "AVATAR_NAMES")
+	assert_eq(names.size(), PlayerAnim.CHARACTER_NAMES.size(), "generator and game list the same avatars")
+	for i in mini(names.size(), PlayerAnim.CHARACTER_NAMES.size()):
+		assert_eq(names[i], PlayerAnim.CHARACTER_NAMES[i], "avatar row %d has the same name in sheets.py and PlayerAnim" % i)
+	var frames := _python_list(text, "FRAME_NAMES")
+	var enum_names: Array = PlayerAnim.Frame.keys()
+	assert_eq(frames.size(), PlayerAnim.FRAME_COUNT, "generator poses match PlayerAnim.FRAME_COUNT")
+	assert_eq(enum_names.size(), frames.size(), "PlayerAnim.Frame has one entry per generator pose")
+	for i in mini(frames.size(), enum_names.size()):
+		assert_eq(frames[i], str(enum_names[i]), "frame %d has the same name in sheets.py and PlayerAnim.Frame" % i)
+
+
 func test_portrait_tints_team_cloth_and_keeps_own_colours() -> void:
 	var plain := PlayerPortrait.texture(0, Color.WHITE)
 	var red := PlayerPortrait.texture(0, Color(1.0, 0.2, 0.2, 1.0))

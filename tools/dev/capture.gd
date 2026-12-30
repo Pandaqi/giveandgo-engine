@@ -4,7 +4,9 @@ extends SceneTree
 ## run with --write-movie). Use tools/dev/capture.sh for the easy command line.
 ##
 ## Keys (after `--` on the Godot command line):
-##   scene=campaign|arcade|lab|versus|login|menu   start=1|0   bot=1|0   assist=1|0 (invulnerable only; default 0)
+##   scene=campaign|arcade|lab|versus|login|menu, or a direct
+##             res://modules/<mode>/<scene>.tscn path for any GameStage scene
+##   start=1|0   bot=1|0   assist=1|0 (invulnerable only; default 0)
 ##   arena=N  (arcade: force arena index N, e.g. 0 = Sunny Yard, 1 = Bumper Loft)
 ##   cheat=1|0 (bot teleports to the next route waypoint after 1.2 s stuck)
 ##   map=1|2 (campaign: stay on the world map instead of starting; 2 opens the
@@ -72,7 +74,13 @@ func _run() -> void:
 			stills.append(float(piece))
 	if not clip:
 		DirAccess.make_dir_recursive_absolute(out_dir)
-	var scene_path := str(SCENES.get(scene_key, SCENES["campaign"]))
+	var scene_path := str(SCENES.get(scene_key, ""))
+	if scene_key.begins_with("res://"):
+		scene_path = scene_key
+	if scene_path == "":
+		printerr("capture: unknown scene ", scene_key)
+		quit(1)
+		return
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		printerr("capture: cannot load ", scene_path)

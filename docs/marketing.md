@@ -12,6 +12,12 @@ python tools/dev/marketing.py --no-clips       # stills only, no montage
 python tools/dev/marketing.py --no-montage     # record shots, skip showcase videos
 ```
 
+The showcase montage is rebuilt when the selection includes at least one clip
+(or when no `--only` filter is given). It is always built from every clip file
+that exists, so `--only clip-versus-duel` re-records one clip and refreshes the
+whole showcase; a stills-only selection such as `--only ui` skips the montage
+and finishes in seconds.
+
 It is plain Python 3 (standard library only) and needs the same tools as the
 capture helper: a display session for Godot and `ffmpeg` on `PATH`.
 
@@ -105,9 +111,12 @@ for Shorts, Reels, TikTok and feed posts.
 1. After `sync_framework.py pull`, `tools/dev/marketing-plan.json` holds the
    Kickback! shots as an example. Replace `title`, `notes` and `shots` with
    the new game's scenes, arenas and modes.
-2. Add any new `scene=` key to `tools/dev/capture.gd` `SCENES` (and stage
-   handling if the scene is not a `GameStage` scene), keeping the file free
-   of game-specific class names so it stays shared.
+2. Point the plan at the game's scenes. Any `GameStage` scene can be named
+directly as a path (`"scene": "res://modules/<mode>/<scene>.tscn"`), so most
+games never edit `tools/dev/capture.gd`. Add a short key to its `SCENES` map
+only for UI-only scenes (or a login-like scene with its own hub), and keep the
+file free of game-specific class names so it stays shared. `tools/dev/capture.sh`
+also takes a full `scene=res://...` path on the command line.
 3. Run `python tools/dev/marketing.py`, view the output, and commit the kit
    under `docs/media/marketing/`.
 4. When the capture driver or this script improves in one game, `push` it to
