@@ -62,7 +62,7 @@ func close() -> void:
 	visible = false
 
 
-## `members` is one dictionary per teammate: slot, color, character, points.
+## `members` is one dictionary per teammate: slot, color, character, points, passes.
 func update_stats(score: int, time_left: float, max_time: float, lives_left: int, max_lives: int,
 		multiplier: int, passes: int, members: Array) -> void:
 	if _ui == null:
@@ -140,14 +140,12 @@ func _update_lives(lives_left: int, max_lives: int) -> void:
 
 func _update_members(members: Array) -> void:
 	var signature := ""
-	for member_value: Dictionary in members:
-		var member: Dictionary = member_value
+	for member: Dictionary in members:
 		signature += "%d:%d:%s|" % [int(member.get("slot", 0)), int(member.get("character", 0)), (member.get("color", Color.WHITE) as Color).to_html()]
 	if signature != _member_signature:
 		_member_signature = signature
 		_rebuild_members(members)
-	for member_value: Dictionary in members:
-		var member: Dictionary = member_value
+	for member: Dictionary in members:
 		var row: Dictionary = _member_rows.get(int(member.get("slot", -1)), {})
 		var points_label := row.get("points") as Label
 		if points_label != null:
@@ -157,8 +155,7 @@ func _update_members(members: Array) -> void:
 func _rebuild_members(members: Array) -> void:
 	UiKit.clear_children(_team_box)
 	_member_rows = {}
-	for member_value: Dictionary in members:
-		var member: Dictionary = member_value
+	for member: Dictionary in members:
 		var slot := int(member.get("slot", 0))
 		var color: Color = member.get("color", Color.WHITE)
 		var row := HBoxContainer.new()

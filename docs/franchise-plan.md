@@ -187,8 +187,8 @@ Kickback!.
   `TeamshotHud`, `TeamshotTune` (appended via `TuningProfile.extra_sections`),
   plus `teamshot-setup`, `teamshot-hazards` and `teamshot-feedback`
   helpers and `teamshot.tscn`. Base numbers in `TeamshotTune`: 120 s clock,
-  5 shared lives, up to 6 monsters at once, spawn interval 2.2 s → 0.7 s,
-  +1 life per 30 s (max 2), pass window 3 s, max multiplier ×6, base score
+  5 shared lives, up to 6   monsters at once, spawn interval 2.2 s → 0.7 s,
+  +1 monster max health per 30 s (max +2), pass window 3 s, max multiplier ×6, base score
   25, life bonus 150, ranks S 5000 / A 3000 / B 1500. Monsters stream in
   continuously (no waves); a downed player pops back at the next beat; the
   clock or an empty life pool ends the run and the results panel shows the

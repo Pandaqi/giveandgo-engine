@@ -69,7 +69,9 @@ All of these are shared framework files. A new game keeps the same
   `short_desc` (Steam limit 300 chars), `long_desc`, `features`, `tags`,
   `genres`, `requirements`, `notes`. The generated `store/steam-page.md` and
   `store/steam-page.json` hold the Steam fields, the screenshot list and
-  an asset checklist that checks every capsule size and screenshot exists.
+  an asset checklist that checks every capsule size, the community icon,
+  the screenshots and the trailer; the run exits non-zero when any checklist
+  row is missing or has the wrong size.
 - `capsules` group: `python tools/dev/marketing.py --only capsules` runs
   `steam-art.gd` (windowed, one SubViewport per size) and then writes the
   store text. Output: `keyart-1920x1080.png`,
@@ -77,7 +79,9 @@ All of these are shared framework files. A new game keeps the same
   `header-capsule-460x215.png`, `vertical-capsule-374x448.png`,
   `library-capsule-600x900.png`, `library-hero-3840x1240.png`,
   `library-logo-1280x720.png` (transparent), `page-background-1438x810.png`
-  and `client-icon.ico` (16, 32, 48, 64, 256 px PNG entries).
+  and `client-icon.ico` (16, 32, 48, 64, 256 px PNG entries), plus the
+  184 × 184 community icon (written to `store/community-icon-184x184.png`
+  so `capsules/` stays at 10 entries).
 
 Capture notes:
 
@@ -105,6 +109,7 @@ docs/media/marketing/
   capsules/*.png, *.ico      key art, every Steam capsule size, library art, logo, page bg, icon
   store/steam-page.md        steam upload copy: short/long description, features, tags, checklist
   store/steam-page.json      the same fields as data for scripts or upload tools
+  store/community-icon-184x184.png  Steam Community icon
 ```
 
 The layout stays inside the folder limit (at most 10 entries per folder):

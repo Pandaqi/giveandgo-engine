@@ -342,7 +342,7 @@
       "Upload at least five screenshots from stills/ui and stills/arenas under Store Page > Screenshots; the kit's 1280 x 720 PNGs meet Steam's minimum size.",
       "Upload showcase.mp4 as the first trailer; re-run `python tools/dev/marketing.py` after big visual changes so the media, store copy and checklist stay current.",
       "Set price, release date, age ratings, supported languages and Cloud/Achievements in Steamworks; those are account settings, not files in this kit.",
-      "The client icon is capsules/client-icon.ico (16/32/48/64/256 px PNG entries); the Steam Community icon (184 x 184 PNG/JPG) can be cropped from capsules/keyart-1920x1080.png.",
+      "The client icon is capsules/client-icon.ico (16/32/48/64/256 px PNG entries) and the Steam Community icon is store/community-icon-184x184.png.",
       "Achievements, leaderboards and Steam Cloud are not wired to Steamworks yet; they need the Steamworks partner SDK and an App ID."
     ]
   }

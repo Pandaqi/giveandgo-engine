@@ -3,10 +3,11 @@
 
 Reads tools/dev/marketing-plan.json (stills + clips with captions, the Steam
 store copy and the asset rules), drives tools/dev/capture.sh for every shot,
-renders the Steam key art, capsules and client icon with
+renders the Steam key art, capsules, client icon and community icon with
 tools/dev/steam-art.gd, builds a showcase montage (16:9 plus vertical and
 square crops on a blurred background for social media) and writes README.md,
-capsules/, store/ and a copy-paste Steam store page.
+capsules/, store/ and a copy-paste Steam store page. The run exits non-zero
+when a shot fails or when the store checklist is incomplete.
 
     python tools/dev/marketing.py                  # full kit
     python tools/dev/marketing.py --only ui        # only the "ui" stills (no montage)
@@ -26,7 +27,7 @@ the manual publish notes.
 Folder layout (max 10 entries per folder):
   <out>/stills/<group>/<id>.png, <out>/clips/<id>.mp4
   <out>/capsules/<key art, Steam capsules, icon>
-  <out>/store/steam-page.md, steam-page.json
+  <out>/store/steam-page.md, steam-page.json, community-icon-184x184.png
   <out>/showcase*.mp4, README.md
 """
 from __future__ import annotations
@@ -62,6 +63,8 @@ CAPSULE_ART = [
     ("library-logo-1280x720.png", "library-logo-1280x720.png", "Library logo", "Steam library logo, transparent PNG (min 640 x 360)", (1280, 720)),
     ("page-background-1438x810.png", "page-background-1438x810.png", "Page background", "Steam store page background (min 719 x 405)", (1438, 810)),
 ]
+# Rendered with the same art but stored in store/ (capsules/ stays at 10 entries).
+COMMUNITY_ART = ("community-icon-184x184.png", "Community icon", "Steam Community icon (184 x 184 PNG)", (184, 184))
 
 
 def load_plan(path: Path) -> dict:
@@ -233,6 +236,14 @@ def run_steam_art(plan: dict) -> bool:
         else:
             print("  FAILED: no client icon images were written")
             ok = False
+        community_raw = raw / COMMUNITY_ART[0]
+        if community_raw.exists():
+            store_dir = output_dir(plan) / STORE_DIR
+            store_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(community_raw, store_dir / COMMUNITY_ART[0])
+        else:
+            print(f"  FAILED: steam-art did not write {COMMUNITY_ART[0]}")
+            ok = False
     shutil.rmtree(raw, ignore_errors=True)
     if ok:
         for _raw_name, final_name, _label, _use, _size in CAPSULE_ART:
@@ -241,6 +252,9 @@ def run_steam_art(plan: dict) -> bool:
             print(f"  ok -> {target.relative_to(ROOT).as_posix()} ({actual[0]}x{actual[1]}, {target.stat().st_size // 1024} KB)")
         icon = caps / ICON_FILE
         print(f"  ok -> {icon.relative_to(ROOT).as_posix()} ({len(ICON_SIZES)} sizes, {icon.stat().st_size // 1024} KB)")
+        community = output_dir(plan) / STORE_DIR / COMMUNITY_ART[0]
+        actual = png_size(community) or (0, 0)
+        print(f"  ok -> {community.relative_to(ROOT).as_posix()} ({actual[0]}x{actual[1]}, {community.stat().st_size // 1024} KB)")
     return ok
 
 
@@ -259,6 +273,12 @@ def asset_checklist(plan: dict) -> list[dict]:
     rows.append({"kind": "icon", "label": "Client icon", "file": f"{CAPSULES_DIR}/{ICON_FILE}",
                  "use": "Steam client icon (.ico with " + "/".join(str(s) for s in ICON_SIZES) + " px images)",
                  "width": 0, "height": 0, "expected": "ico", "ok": icon.exists() and icon.stat().st_size > 0})
+    community_name, community_label, community_use, community_size = COMMUNITY_ART
+    community = base / STORE_DIR / community_name
+    actual = png_size(community) if community.exists() else None
+    rows.append({"kind": "art", "label": community_label, "use": community_use, "file": f"{STORE_DIR}/{community_name}",
+                 "width": actual[0] if actual else 0, "height": actual[1] if actual else 0,
+                 "expected": f"{community_size[0]}x{community_size[1]}", "ok": actual == community_size})
     for shot in plan.get("shots", []):
         if shot["kind"] != "still":
             continue
@@ -433,6 +453,10 @@ def main(argv: list[str] | None = None) -> int:
         failures.append(CAPSULES_DIR)
     if wants_store:
         write_store(plan)
+        missing = [row["file"] for row in asset_checklist(plan) if not row["ok"]]
+        if missing:
+            print("store: checklist incomplete (" + str(len(missing)) + "): " + ", ".join(missing))
+            failures.append("store-checklist")
     montage: list[Path] = []
     wants_montage = not wanted or any(shot["kind"] == "clip" for shot in selected)
     if not args.no_montage and not args.no_clips and wants_montage and selected:

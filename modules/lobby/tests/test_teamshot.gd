@@ -295,7 +295,6 @@ func test_hazard_hit_costs_a_shared_life_and_respawns_teammate() -> void:
 	assert_true(_director.results.visible, "the results panel is on screen")
 	assert_eq(_director.results.action_count(), 2, "play again and main menu actions")
 	assert_eq(_director.results.selected_action(), &"again")
-	assert_eq(_director.results.selected_action(), &"again")
 	assert_eq(_director.final_score, _director.rules.score, "no life bonus with zero lives left")
 	_director._on_results_action(&"again")
 	assert_eq(_director.state_name(), "PLAYING", "PLAY AGAIN restarts the round at once")
