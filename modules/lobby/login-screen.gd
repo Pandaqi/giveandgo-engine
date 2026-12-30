@@ -107,6 +107,10 @@ static func config_for(mode_id: StringName) -> Dictionary:
 		var entry := ModeCatalog.find(mode_id)
 		if entry != null and not entry.scene.is_empty():
 			return entry.config()
+		# Shared engine modes (versus, teamshot) always resolve, even when the
+		# game's catalog does not list them.
+		if MODES.has(mode_id):
+			return MODES[mode_id] as Dictionary
 		var ordered := mode_catalog.ordered_modes()
 		return ordered[0].config() if not ordered.is_empty() else {}
 	return MODES.get(mode_id, MODES[&"versus"]) as Dictionary
@@ -114,7 +118,7 @@ static func config_for(mode_id: StringName) -> Dictionary:
 
 static func has_mode(mode_id: StringName) -> bool:
 	if not ModeCatalog.load_default().modes.is_empty():
-		return ModeCatalog.find(mode_id) != null
+		return ModeCatalog.find(mode_id) != null or MODES.has(mode_id)
 	return MODES.has(mode_id)
 
 
