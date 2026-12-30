@@ -58,6 +58,7 @@ var _tween: Tween
 func _init() -> void:
 	z_index = 2
 	_sprite = Sprite2D.new()
+	_sprite.material = PixelOutline.material(PixelOutline.WIDTH_DEFAULT)
 	_sprite.visible = false
 	add_child(_sprite)
 	visible = false

@@ -1,6 +1,7 @@
 class_name BallVisuals
 extends Node2D
-## Pixel sprite, spin, squash, tapered trail and wrapped edge ghosts for a ball.
+## Pixel sprite (with the shared pixel-perfect outline), spin, squash, tapered
+## trail and wrapped edge ghosts for a ball.
 ## The trail is cut at wrap seams: the history is split into pieces, each drawn
 ## by its own Line2D, so a ball that wraps never leaves a line across the arena.
 
@@ -52,6 +53,7 @@ func _init() -> void:
 	else:
 		_sprite.texture = _load_texture(SHEET_PATH)
 	_has_sprite = _sprite.texture != null
+	_sprite.material = PixelOutline.material(PixelOutline.WIDTH_DEFAULT)
 	add_child(_sprite)
 	for _index in 3:
 		var ghost := Sprite2D.new()

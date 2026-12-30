@@ -377,24 +377,23 @@ def _spin_arrows():
 
 
 def _icon_arrow():
-    """Downward selection marker (pure white, tinted at runtime)."""
+    """Right-pointing selection marker (pure white, tinted at runtime)."""
     img = _Image(16, 16)
-    for i in range(6):
-        for x in range(i, 8):
-            img.set(x, i, WHITE)
-            img.set(15 - x, i, WHITE)
-    for y in range(6):
+    # Crisp triangle pointing right, centred in the 16 px canvas: the menu
+    # marker sits left of the selected entry, so it points at the label.
+    spans = ((4, 3, 12), (5, 4, 11), (6, 5, 10), (7, 5, 10), (8, 6, 9), (9, 6, 9), (10, 7, 8), (11, 7, 8))
+    for x, y0, y1 in spans:
+        for y in range(y0, y1 + 1):
+            img.set(x, y, WHITE)
+    for y in range(16):
         for x in range(16):
-            if img.get(x, y)[3] == 0:
+            if img.get(x, y)[3] != 0:
                 continue
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 nx, ny = x + dx, y + dy
-                if 0 <= nx < 16 and 0 <= ny < 16 and img.get(nx, ny)[3] == 0:
-                    img.set(nx, ny, DARK)
-    # Small stem above the chevron.
-    for y in range(2):
-        for x in range(7, 9):
-            img.set(x, y, WHITE)
+                if 0 <= nx < 16 and 0 <= ny < 16 and img.get(nx, ny)[3] != 0:
+                    img.set(x, y, DARK)
+                    break
     return img
 
 
