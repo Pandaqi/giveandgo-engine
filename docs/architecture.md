@@ -57,10 +57,11 @@ game on this framework is in [series-kit.md](series-kit.md).
   32 px = 1024 × 576; `CameraRig` zoom 1.25 fills the 1280 × 720 screen and
   the default view center is 512, 288). `GameSizes` (`core/tuning/game-sizes.gd`)
   is the single source of sizes: tile 32, ball radius 16, default compact
-  player body 28 × 28 (~1 tile, classic look 22 × 34), enemy max 40 × 36,
-  two-tile gates, three-tile tiers and 80 px gate clearance. `PlayerTune.look`
-  selects the compact or classic sheet; `PlayerVisuals` scales the sheet to
-  any `body_size`, and `BallVisuals` scales the ball sprite with its radius.
+  player body 28 × 28 (~1 tile), enemy max 40 × 36, two-tile gates,
+  three-tile tiers and 80 px gate clearance. Every player draws the shared
+  12-avatar **Go Crew** sheet (`tools/art/crew/`: 15 frames of 44 px per
+  avatar, docs/franchise-plan.md section 7); `PlayerVisuals` scales the sheet
+  to any `body_size`, and `BallVisuals` scales the ball sprite with its radius.
   Campaign and lab arenas wrap on both axes through 1–3 **edge gaps** per axis
   (one is the standard, three the maximum): each gap is a 2–4 tile opening on
   both opposite edges with the corners walled, one tile of air behind it and a
@@ -475,8 +476,12 @@ panel; replacing the profile rebuilds the hint and reapplies tuning.
   `tools/generate-assets.py` from `tools/art/*.py`. Drawing and sample
   synthesis use only the Python standard library; OGG encoding calls `ffmpeg`
   (libvorbis), so raw WAV files are never kept in the project.
-- Actors tint shared greyscale/pixel sprites with colors from their spec or
-  tune, so palettes are data.
+- Players draw the shared full-colour Go Crew sheet (`tools/art/crew/`):
+  the inline shader tints only neutral grey pixels (team-colour cloth) with
+  the player colour, keeps ink and each avatar's own colours, and adds a
+  hard dark outline plus a player-coloured halo. `PlayerPortrait` applies the
+  same tint rule at runtime for UI portraits. Other actors tint shared
+  greyscale sprites with colors from their spec or tune, so palettes are data.
 
 ## Content pipeline
 
@@ -593,8 +598,8 @@ the UI art, buttons and icons live under `core/ui/art/`.
   covers the two-ended depth gate with asymmetric and mirrored rooms;
   `test_arena_view.gd`
   covers baking, decor, fireflies, lantern seeding and the light passes;
-  `test_player_sizes.gd` covers the compact default, the classic look, free
-  sizes and one-tile gaps; `test_stage.gd`, `test_balls.gd`,
+  `test_player_sizes.gd` covers the 12-avatar crew sheet, portrait tinting,
+  the compact default, free sizes and one-tile gaps; `test_stage.gd`, `test_balls.gd`,
   `test_tile_mover_safety.gd` (start-inside-wall tunnels plus a seeded torus
   fuzz), `test_contacts_sweep.gd` (offset grid sweeps for every monster) and
   `test_campaign_physics.gd` and `test_settings.gd` cover stomp versus side
@@ -616,9 +621,11 @@ the UI art, buttons and icons live under `core/ui/art/`.
 
 `tools/dev/capture.sh` records stills (PNG saved straight from the viewport) or
 short clips (Movie Maker frames encoded to MP4 with ffmpeg) of any mode at a
-moving camera of your choice: `scene=campaign|arcade|lab`, `start`, `level`,
-`mode`, `unlock`, `players`, `seconds`, `stills`, `out`. `tools/dev/capture.gd`
-parses those keys and drives the real scenes.
+moving camera of your choice: `scene=campaign|arcade|lab|versus|login|menu`,
+`start`, `level`, `mode`, `unlock`, `players`, `seconds`, `stills`, `out`.
+`tools/dev/capture.gd` parses those keys and drives the real scenes (the
+login still joins demo seats on the login screen's own hub; menu and login
+are UI-only scenes without a stage).
 
 `tools/dev/bot-pilot.gd` (with the route planner in `tools/dev/bot-nav.gd`)
 is a demo bot. It writes `PlayerIntent` objects for joined players through
@@ -641,6 +648,12 @@ settings panel), `settings=1` (open the settings panel over the pause menu),
 `aimpose=1` (hold a ball and aim up-right with P1),
 `sweep=1` (verification only: defeat each monster shortly after it leaves its
 portal, to walk every wave and the level chain) and `debug=1` (log positions).
+
+`python tools/dev/marketing.py` builds on these drivers to record the game's
+marketing kit from `tools/dev/marketing-plan.json`: UI and arena stills,
+gameplay clips, `showcase.mp4` plus blurred-background vertical (1080 × 1920)
+and square (1080 × 1080) cuts, and a captioned README under
+`docs/media/marketing/` (shared tool: `docs/marketing.md`).
 
 Current stills and clips are committed under `docs/media/`; the dated
 work-in-progress history lives in `devlog/` (see `devlog/README.md`).

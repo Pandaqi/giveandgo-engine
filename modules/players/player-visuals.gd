@@ -1,23 +1,20 @@
 class_name PlayerVisuals
 extends Node2D
 ## Pixel sprite, shadow, squash-and-stretch spring, shield bubble, boost glow
-## and wrapped edge ghosts for one player. Two looks share the same sheet
-## layout: COMPACT (44 px frames, the ~1 tile square default avatar) and
-## CLASSIC (48 px frames, the taller archer). The sheet is scaled to the
-## tune's body_size so any collision size works with either look. An inline
-## shader adds a hard dark outline plus a player-coloured halo so the avatar
-## always reads against the arena.
+## and wrapped edge ghosts for one player. The sheet holds 12 crew avatars
+## (rows) x 15 animation frames (columns) in 44 px frames; the picked row and
+## the body_size scale are applied here. The inline shader tints only neutral
+## grey pixels with the player colour (the team-colour cloth), keeps ink and
+## each avatar's own colours, and adds a hard dark outline plus a
+## player-coloured halo so the avatar always reads against the arena.
 
 const COMPACT_SHEET_PATH := "res://modules/players/art/players-compact.png"
-const CLASSIC_SHEET_PATH := "res://modules/players/art/players.png"
 const SHADOW_PATH := "res://core/art/shadow.png"
 const SPRING_STIFFNESS := 260.0
 const SPRING_DAMPING := 20.0
 const GHOST_MARGIN := 24.0
 const COMPACT_FRAME_SIZE := 44.0
-const CLASSIC_FRAME_SIZE := 48.0
 const COMPACT_FEET_Y := 36.0
-const CLASSIC_FEET_Y := 41.0
 ## Sprite centre sits 1 px above the body centre (feet rest on the floor line).
 const SPRITE_Y := -1.0
 ## Distance from the player centre to the floor while standing on it.
@@ -35,7 +32,15 @@ void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
 	vec4 tint = COLOR;
 	if (tex.a > 0.35) {
-		COLOR = vec4(tint.rgb * tex.rgb, tex.a * tint.a);
+		vec3 rgb = tex.rgb;
+		float hi = max(rgb.r, max(rgb.g, rgb.b));
+		float lo = min(rgb.r, min(rgb.g, rgb.b));
+		if (hi - lo < 0.05 && hi > 0.24) {
+			rgb = rgb * tint.rgb;
+		} else if (hi - lo >= 0.05) {
+			rgb = mix(rgb, rgb * tint.rgb, 0.12);
+		}
+		COLOR = vec4(rgb, tex.a * tint.a);
 	} else {
 		float near_a = 0.0;
 		float far_a = 0.0;
@@ -45,7 +50,7 @@ void fragment() {
 			near_a = max(near_a, texture(TEXTURE, clamp(UV + dir * outline_px * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
 			near_a = max(near_a, texture(TEXTURE, clamp(UV + dir * (outline_px + 0.9) * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
 			far_a = max(far_a, texture(TEXTURE, clamp(UV + dir * (outline_px + halo_px * 0.45) * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
-			far_a = max(far_a, texture(TEXTURE, clamp(UV + dir * (outline_px + halo_px) * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
+			near_a = max(near_a, texture(TEXTURE, clamp(UV + dir * (outline_px + halo_px) * TEXTURE_PIXEL_SIZE, vec2(0.0), vec2(1.0))).a);
 		}
 		if (near_a > 0.35) {
 			COLOR = vec4(outline_color.rgb, outline_color.a * tint.a);
@@ -62,7 +67,6 @@ var _sprite: Sprite2D
 var _ghosts: Array[Sprite2D] = []
 var _shadow: Sprite2D
 var _material: ShaderMaterial
-var _look: int = PlayerTune.Look.COMPACT
 var _sheet_scale: Vector2 = Vector2.ONE
 var _base_y: float = SPRITE_Y
 var _color: Color = Color.WHITE
@@ -77,6 +81,8 @@ var _run_time: float = 0.0
 var _kick_flash: float = 0.0
 var _dash_flash: float = 0.0
 var _hurt_flash: float = 0.0
+var _throw_flash: float = 0.0
+var _catch_flash: float = 0.0
 var _cheer_left: float = 0.0
 var _invulnerable: bool = false
 var _shield: int = 0
@@ -122,25 +128,17 @@ func _init() -> void:
 		ghost.visible = false
 		add_child(ghost)
 		_ghosts.append(ghost)
-	set_look(PlayerTune.Look.COMPACT, GameSizes.PLAYER_SIZE)
+	set_body_size(GameSizes.PLAYER_SIZE)
 
 
-## Selects the sprite sheet for `next_look` and scales it to `body_size` so
-## the drawn feet stay on the collision box bottom whatever the tune uses.
-func set_look(next_look: int, body_size: Vector2) -> void:
-	var chosen := PlayerTune.Look.CLASSIC if next_look == PlayerTune.Look.CLASSIC else PlayerTune.Look.COMPACT
-	var classic := chosen == PlayerTune.Look.CLASSIC
-	var path := CLASSIC_SHEET_PATH if classic else COMPACT_SHEET_PATH
-	var sheet_changed := chosen != _look or _sprite.texture == null
-	_look = chosen
-	var frame := CLASSIC_FRAME_SIZE if classic else COMPACT_FRAME_SIZE
-	var feet := CLASSIC_FEET_Y if classic else COMPACT_FEET_Y
-	var reference := GameSizes.PLAYER_CLASSIC_SIZE if classic else GameSizes.PLAYER_SIZE
-	var size := body_size if body_size.x > 0.0 and body_size.y > 0.0 else reference
-	_sheet_scale = Vector2(size.x / reference.x, size.y / reference.y)
-	_base_y = size.y * 0.5 + SPRITE_Y - (feet - frame * 0.5) * _sheet_scale.y
-	if sheet_changed:
-		var texture := _load_texture(path)
+## Scales the crew sheet to `body_size` so the drawn feet stay on the collision
+## box bottom whatever size the tune uses.
+func set_body_size(body_size: Vector2) -> void:
+	var size := body_size if body_size.x > 0.0 and body_size.y > 0.0 else GameSizes.PLAYER_SIZE
+	_sheet_scale = Vector2(size.x / GameSizes.PLAYER_SIZE.x, size.y / GameSizes.PLAYER_SIZE.y)
+	_base_y = size.y * 0.5 + SPRITE_Y - (COMPACT_FEET_Y - COMPACT_FRAME_SIZE * 0.5) * _sheet_scale.y
+	if _sprite.texture == null:
+		var texture := _load_texture(COMPACT_SHEET_PATH)
 		_sprite.texture = texture
 		for ghost in _ghosts:
 			ghost.texture = texture
@@ -150,17 +148,13 @@ func set_look(next_look: int, body_size: Vector2) -> void:
 	_sprite.scale = _sprite_scale(_squash)
 
 
-func look() -> int:
-	return _look
-
-
-## Scale applied to the look's sheet to match the tune's body_size.
+## Scale applied to the crew sheet to match the tune's body_size.
 func body_scale() -> Vector2:
 	return _sheet_scale
 
 
 func sheet_path() -> String:
-	return CLASSIC_SHEET_PATH if _look == PlayerTune.Look.CLASSIC else COMPACT_SHEET_PATH
+	return COMPACT_SHEET_PATH
 
 
 func base_y() -> float:
@@ -222,7 +216,7 @@ func _update_shadow() -> void:
 	_shadow.modulate = Color(1.0, 1.0, 1.0, lerpf(_shadow_near_alpha, _shadow_far_alpha, t))
 
 
-## Selects the character row of the player sheet (0..3).
+## Selects the avatar row of the crew sheet (0..PlayerAnim.CHARACTER_COUNT - 1).
 func set_character(index: int) -> void:
 	_character = clampi(index, 0, PlayerAnim.CHARACTER_COUNT - 1)
 	_sprite.frame = _sheet_frame(PlayerAnim.Frame.IDLE)
@@ -270,6 +264,8 @@ func on_spawn() -> void:
 	_kick_flash = 0.0
 	_dash_flash = 0.0
 	_hurt_flash = 0.0
+	_throw_flash = 0.0
+	_catch_flash = 0.0
 	_cheer_left = 0.0
 	visible = true
 
@@ -293,10 +289,12 @@ func on_kick(direction_x: float, strength: float = 1.0) -> void:
 func on_catch() -> void:
 	_squash = Vector2(0.9, 1.14)
 	_kick_flash = 0.0
+	_catch_flash = 0.12
 
 
 func on_throw() -> void:
-	_kick_flash = 0.1
+	_throw_flash = 0.11
+	_kick_flash = 0.0
 	_squash = Vector2(1.15, 0.9)
 
 
@@ -345,6 +343,8 @@ func _process(delta: float) -> void:
 	_kick_flash = maxf(0.0, _kick_flash - delta)
 	_dash_flash = maxf(0.0, _dash_flash - delta)
 	_hurt_flash = maxf(0.0, _hurt_flash - delta)
+	_throw_flash = maxf(0.0, _throw_flash - delta)
+	_catch_flash = maxf(0.0, _catch_flash - delta)
 	_cheer_left = maxf(0.0, _cheer_left - delta)
 	var frame := _pick_frame(delta)
 	if _has_sprite:
@@ -373,7 +373,7 @@ func _sheet_frame(anim_frame: int) -> int:
 	return _character * PlayerAnim.FRAME_COUNT + _frame_index(anim_frame)
 
 
-## Squash/stretch combined with the look-to-body scale.
+## Squash/stretch combined with the body-size scale.
 func _sprite_scale(squash: Vector2) -> Vector2:
 	return Vector2(squash.x * _sheet_scale.x, squash.y * _sheet_scale.y)
 
@@ -420,12 +420,18 @@ func _pick_frame(delta: float) -> int:
 		return PlayerAnim.Frame.HURT
 	if _dash_flash > 0.0:
 		return PlayerAnim.Frame.DASH
+	if _throw_flash > 0.0:
+		return PlayerAnim.Frame.THROW
 	if _kick_flash > 0.0:
 		return PlayerAnim.Frame.KICK
+	if _catch_flash > 0.0:
+		return PlayerAnim.Frame.CATCH
 	if _cheer_left > 0.0:
 		return PlayerAnim.Frame.CHEER
 	if _holding:
 		return PlayerAnim.Frame.HOLD
+	if _clinging:
+		return PlayerAnim.Frame.CLING
 	if not _on_floor:
 		return PlayerAnim.Frame.JUMP if _velocity.y < 0.0 else PlayerAnim.Frame.FALL
 	if absf(_velocity.x) > 25.0:

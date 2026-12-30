@@ -2,7 +2,7 @@ class_name PlayerPicks
 extends RefCounted
 ## Character and colour picked by each player slot on the login screen, plus
 ## the ready flag. Pure data so the lobby rules can be tested without UI.
-## Four characters (rows of the player sheet) and a fixed colour palette.
+## Twelve crew avatars (rows of the player sheet) and a fixed colour palette.
 
 const COLORS: Array[Color] = [
 	Color(1.0, 0.435, 0.38, 1.0),  # Coral

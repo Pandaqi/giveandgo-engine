@@ -1,6 +1,6 @@
 class_name PlayerAnim
 extends RefCounted
-## Frame indices in the player pixel-art sprite sheet.
+## Frame indices in the crew pixel-art sprite sheet (tools/art/crew/).
 
 enum Frame {
 	IDLE,
@@ -15,10 +15,17 @@ enum Frame {
 	CHEER,
 	DASH,
 	HURT,
+	THROW,
+	CATCH,
+	CLING,
 }
 
-const FRAME_COUNT := 12
+const FRAME_COUNT := 15
 const RUN_FRAMES: Array[int] = [Frame.RUN_0, Frame.RUN_1, Frame.RUN_2, Frame.RUN_3]
-## The player sheet has one row of frames per playable character.
-const CHARACTER_COUNT := 4
-const CHARACTER_NAMES: Array[String] = ["Scout", "Knight", "Mage", "Rogue"]
+## The crew sheet has one row of frames per avatar; every Give & Go game uses
+## the same 12-avatar roster (tools/art/crew/sheets.py).
+const CHARACTER_COUNT := 12
+const CHARACTER_NAMES: Array[String] = [
+	"Wizard", "Explorer", "Knight", "Dragon", "Ninja", "Pirate",
+	"Chef", "Robot", "Astronaut", "Ghost", "Viking", "Mushroom",
+]

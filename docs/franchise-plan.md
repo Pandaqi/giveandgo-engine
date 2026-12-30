@@ -1,0 +1,500 @@
+# Give & Go: franchise plan and constitution
+
+This is the constitution, design bible and roadmap of the **Give & Go**
+franchise. It covers every game shipped and planned, the shared framework,
+the names, the rules every game obeys, the visual style, the avatar crew and
+the marketing pipeline. Game-specific plans (`docs/mode-foodball.md`,
+`docs/mode-boomerang.md`, `docs/campaign-plan.md`) hang off this document;
+when they disagree with a shared rule here, this document wins.
+
+Status markers: **shipped** (exists in the repository today), **proposed**
+(agreed direction, not built), **idea** (open for discussion).
+
+## 1. What Give & Go is
+
+Give & Go is a franchise of **one-screen, local-multiplayer co-op games about
+skill, expression, teamwork, fast reactions, throwing things and platforming**.
+The name is the core play and the core philosophy:
+
+- **Give:** throw, pass, serve, hand over. Every object is a verb.
+- **Go:** move, jump, dodge, catch the return, follow your throw.
+
+One screen. Up to eight players on the couch (designed and tested around
+1–4; the input hub fills up to 8 seats). No menus mid-fight. Everything you
+can see, you can read; everything you can carry, you can throw; everything
+you throw can be passed on. The chaos is fair, the failure is funny, and the
+best moments are shared.
+
+## 2. Names: the hierarchy
+
+Use each name for one level of the hierarchy only. A strong name loses its
+power when it is reused one level up or down.
+
+| Level | Name | Status | Meaning |
+| --- | --- | --- | --- |
+| Franchise | **Give & Go** | shipped | Umbrella name, lore, shared roster, visual style, rules |
+| Framework | **giveandgo-engine** | shipped | Shared Godot 4.8 code, data rules, art/audio toolkits, skills |
+| Game 1 | **Kickback!** | shipped | Ball-bouncing co-op brawler: kick, pass, pop monsters |
+| Game 2 (candidate) | **Passplay** (or **Tossplay**) | proposed | Foodball concept: kitchen crew throws dishes to waiting customers |
+| Game 3 (candidate) | **Comeback!** | proposed | Boomerang concept: throw pathing, one-throw combos, the return catch |
+| Shared mode | **Teamshot** | proposed | Co-op score-attack mode in every Give & Go game |
+| Avatar roster | **The Go Crew** | shipped | The 12 shared playable creatures |
+| Visual style | **Pop Ticket** | shipped | Pop-art pixel style (bursts, ribbons, checkers, halftone) |
+
+### 2.1 Verdict on "Teamshot"
+
+**Teamshot is a keeper: use it as the common game mode, not as a game
+title.** Reasons:
+
+- It sounds like a team sport, so it fits a franchise about passing and
+  scoring together. "Shot" says *score attempt*; "team" says *co-op*.
+- It is one word, easy to say, and has no overlap with Kickback!, Passplay,
+  Comeback!, Give & Go or the framework. It can be a noun ("play a Teamshot")
+  and a label on a menu card.
+- It names the *mode*, not the *game*: every Give & Go game has its own
+  fantasy (kicking balls, serving dishes, throwing boomerangs), and Teamshot
+  is the same idea in each: **one team, one shared score, one shot at the
+  high score.**
+
+Name rules for what comes next:
+
+- Game titles are one or two syllables of pure action, with an exclamation
+  mark: **Kickback!**, **Passplay**, **Tossplay**, **Comeback!**. The title
+  says what your hands do in that game.
+- Never put "Give & Go" in a game title, and never use a game title for a
+  mode. The franchise mark sits small above each game logo: a **Give & Go**
+  lockup on the logo, box art and store pages.
+- Modes inside a game are plain names: Campaign, Target Rush, Versus, Lab,
+  Teamshot. A mode is named for what the team does, never for the game.
+- Pick between **Passplay** and **Tossplay** for the Foodball game when its
+  core loop is settled: *Passplay* if passing between cooks is the heart,
+  *Tossplay* if free throwing is. Passplay is the current recommendation
+  because team passing is the franchise's signature; Tossplay is the backup.
+
+## 3. Franchise pillars
+
+1. **Give, then go.** Every mechanic is a pass or the move after a pass. If a
+   new idea cannot be described as give + go, it is not a Give & Go mechanic.
+2. **One screen, whole game.** A 1280 × 720 window shows the entire arena at
+   once (`CameraRig` zoom 1.25 over a 32 × 18 tile arena). Players never
+   scroll, never pan, never open a map mid-fight.
+3. **Everything is throwable.** Balls, dishes, boomerangs, crates and each
+   other are objects with the same carry / aim / throw / catch / kick verbs.
+4. **Co-op first, competition welcome.** Every game ships a co-op mode and a
+   versus mode on the same rules. Players who want to compete can, without
+   a separate game.
+5. **Fair chaos.** Hazards are readable at a glance, telegraphed before they
+   act and never spawn on top of a player. Close calls favour the player
+   (hurt box inset, forgiving stomp, aim assist on Easy only).
+6. **Anyone can be the hero.** No locked roles, no class abilities, no
+   pay-to-win. The 12 avatars are 100% cosmetic; any player can do every
+   job with any avatar.
+7. **Juice with a job.** Squash-and-stretch, hit-stop, bursts, popups,
+   FLOW, sound and screen fades confirm what happened. No effect hides a
+   hazard.
+8. **Reuse before rebuild.** A new game is a new mode folder, data, art and
+   tests on top of `giveandgo-engine`. If two games need a piece, it moves
+   into the framework.
+9. **It must read at a glance.** At 1280 × 720, from the couch: avatars,
+   balls, monsters, hazards and goals must be tellable apart by silhouette
+   and colour in one frame.
+10. **Fun to lose.** Losing a life, a run or a duel is quick, clear and
+    funny, then you are back in the action.
+
+## 4. The games
+
+### 4.1 Kickback! — shipped (first game)
+
+- **Hook:** kick everything. A party brawler where the ball is the weapon:
+  carry it, aim 360°, throw it, bounce it off walls and pads, kick monsters
+  with your body, stomp them while carrying a ball, and catch the return.
+- **Content:** Campaign with 10 levels across 10 arena themes (Mossy Ruins,
+  Crystal Caverns, Ember Keep, Frozen Spire, Sky Citadel, Sunken Galleon,
+  Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert Caravan;
+  3 difficulty modes Easy / Hardcore / Pro; 59 waves in total; 9 monster
+  species; 3 ball types plus the boomerang behavior; 3 boon gates).
+  **Target Rush** (solo or co-op target score attack on walled arenas:
+  Sunny Yard, Bumper Loft). **Versus** (Duel Court duel on the same rules).
+  **Physics Lab** (sandbox for all ball types, gates, slimes and bats, with
+  live tuning). Shared main menu and login screen; up to 8 seats.
+- **Role in the franchise:** the reference implementation of every shared
+  rule; every framework feature proves itself here first.
+
+### 4.2 Passplay (working concept: Foodball) — proposed
+
+- **Hook:** Overcooked meets Towerfall. A kitchen crew serves quirky
+  customers on a wrapping arena; orders tick down and the only way to move a
+  dish is carry, aim, throw, bounce, catch. Bad customers (spies, critics,
+  the rival crew) want the poison dish instead.
+- **Pillars:** same hands, new job; read the ticket; throw it, do not walk
+  it; team timing (pass a dish to grow it); fair chaos.
+- **Reused from the framework:** arena model, players and ball verbs,
+  `BallSpec` (new dish specs; a hot-dish splash is one new `BallBehavior`),
+  bounces/pads/pass growth, boons, enemies, stage, chrome, login, UI kit,
+  `FlowMeter`, tuning, The Go Crew.
+- **New for this game:** `modules/delivery/` (director, HUD, ticket rules),
+  dish and customer specs, a kitchen arena theme, the Teamshot ruleset.
+- **Full plan and build order:** [mode-foodball.md](mode-foodball.md).
+
+### 4.3 Comeback! (working concept: Boomerang) — proposed
+
+- **Hook:** a boomerang comes back, and that one rule turns every throw
+  into a plan: where it flies out, what it touches, how it curves home and
+  whether you are standing in the right place to catch it. Throw pathing,
+  one-throw combos, the return catch.
+- **Pillars:** one throw, many hits; the path is the puzzle; the catch is
+  the combo button; readable physics; grows out of the existing core.
+- **Reused from the framework:** the shipped `BoomerangBallBehavior`,
+  `BallBehaviors` registry, aim/throw/catch, wrapping arenas (seams become
+  pathing puzzles), stage, chrome, login, UI kit, `FlowMeter`, tuning, The
+  Go Crew.
+- **New for this game:** `modules/boomerang/` (director, HUD, combo rules),
+  a shipped boomerang `BallSpec`, temple/ruin arena themes, the Teamshot
+  ruleset (chained hits per throw).
+- **Full plan and build order:** [mode-boomerang.md](mode-boomerang.md).
+
+### 4.4 Teamshot — the shared mode (proposed, framework-owned)
+
+Teamshot is the franchise's common game mode: a co-op score attack where
+the team chases one high score. It belongs to the **framework**, not to one
+game, so every Give & Go game ships it from day one.
+
+- **Rules that hold in every game:** one team and one shared score; a fixed
+  shot clock; no player elimination (downed players pop back at the next
+  beat); the score comes from a chain of **team touches** before a scoring
+  event (a pass between two players raises the Teamshot multiplier, and the
+  scoring event cashes it in); the run ends when the clock hits zero or the
+  team runs out of shared lives; the results panel shows the team score,
+  rank (S/A/B/C), and each player's contribution so everyone owns the win.
+- **Per-game rulesets (data, not new code):**
+  - Kickback! Teamshot: targets and monsters pop out in waves; a ball hit
+    or stomp that follows at least one teammate pass scores the multiplier
+    chain; walls and pads keep the ball alive.
+  - Passplay Teamshot: a rush of tickets; consecutive passes between cooks
+    raise the ticket multiplier before delivery.
+  - Comeback! Teamshot: one boomerang per throw; hits before the catch
+    raise the chain; dropping the catch resets it.
+- **Why framework-owned:** it guarantees a shared mode name across the
+  franchise, gives every new game a second complete mode almost for free,
+  and makes cross-game scores and medals comparable.
+- **Build shape (proposed):** `modules/teamshot/` with `TeamshotDirector`,
+  `TeamshotRules`, `TeamshotHud`, a `TeamshotTune` section appended via
+  `TuningProfile.extra_sections`, and a `TeamshotRuleset` resource each game
+  authors in its own `tools/authoring/`. Add one `MainMenu.ENTRIES` row and
+  one `LoginScreen.MODES` row; no new login screen. First shipped in
+  Kickback!, then reused by Passplay and Comeback!.
+
+### 4.5 Later ideas — idea
+
+- **Give & Go Party:** one launcher that bundles the games and modes, with
+  the shared login, one crew pick and a rotating "mode of the day".
+- **Teamshot Global:** shared local leaderboards and weekly seeded Teamshot
+  challenges (same seed, same ruleset, same map).
+- **Online co-op:** the input hub already turns devices into
+  `PlayerIntent` slots; an online layer feeds the same slots. Nothing in the
+  game rules may read devices directly, so this stays possible.
+- **Crew cosmetic sets:** seasonal costumes layered over the 12 avatars
+  (never changing their silhouette or team-cloth rule).
+
+## 5. Core rules shared by ALL Give & Go games
+
+These are the articles of the constitution. Every game must obey them; a
+change needs a note in this file.
+
+1. **The five verbs.** Every game has the same player verbs: run, jump
+   (plus the movement kit: double jump, wall cling, air dash when tuned
+   on), 2/3/4-button setups, 360° aim while holding, throw, dash, catch,
+   body kick and carry-stomp. A game may map new *meanings* onto them
+   (a dish, a boomerang) but never add a core button a returning player
+   does not know.
+2. **One stage, many modes.** Every mode runs on `GameStage` with the same
+   actors, contacts, feedback, camera, audio, input hub and chrome. A new
+   game replaces data and adds a director, HUD and rules; it does not fork
+   the stage.
+3. **Arena law.** Tile size 32 px, 32 × 18 tile arenas (`GameSizes`), one
+   screen at zoom 1.25. Campaign-style arenas wrap through 1–3 edge gaps per
+   axis and pass `ArenaRules` (gaps, mirror, open ratio, clearance, pad
+   headroom, spike spacing). Side-mode arenas may be closed boxes. Every
+   arena is data (`StageLayout`) and works in the Lab.
+4. **Fair hits.** The hurt box is inset 4 px per side; stomps are forgiving;
+   monster hit boxes get `EnemyTune.hit_bonus` reach; contact with spikes,
+   monsters and shots always does exactly one readable thing. Close calls
+   favour the player.
+5. **Passing matters.** Every game must have at least one mechanic where
+   giving the object to a teammate is better than keeping it (pass growth
+   in Kickback!, dishes in Passplay, the catch in Comeback!).
+6. **The three difficulties.** Every campaign-style mode offers Easy /
+   Hardcore / Pro, tuned only through the profile (lives, aim assist, speed
+   and damage knobs); content, levels and unlocks decode from the same data.
+   Easy may add aim assist; Hardcore and Pro never do.
+7. **FLOW and rewards.** Skill events feed a `FlowMeter`; full FLOW briefly
+   boosts and rewards the team. Each game copies the pattern of
+   `FlowRules`/`FlowRun` with its own skill table.
+8. **Boons and goals.** Bonus gates reuse `GoalSpec` (Speed, Shield, Extra
+   Ball); new boons are one enum value plus one `StageContacts` branch.
+9. **Monsters are fair and never stuck.** Enemies are data (`EnemySpec` +
+   behavior script in the `EnemyBehaviors` registry) and must pass the
+   exhaustive `EnemyStuckProbe`; hazards are telegraphed.
+10. **Players are never locked out.** 1–8 seats through `InputHub`; any mix
+    of keyboards and gamepads; hot-join in the shared login; in-play joining
+    and leaving can be locked only by a mode that needs it; no role or
+    avatar is gated behind progress.
+11. **The same shell everywhere.** One `MainMenu` and one shared
+    `LoginScreen` (join, pick crew avatar + colour, ready) launch every
+    mode and every game. `GameChrome` provides pause, settings, tuning and
+    debug text behind `debug_visible()`. `ResultsPanel` ends every run.
+12. **Nothing hard-coded.** Numbers live in tune sections or specs; new
+    mode numbers go through `TuningProfile.extra_sections`; art and audio
+    are generated by `tools/generate-assets.py`; generated files are never
+    edited by hand.
+13. **The law of the codebase.** `.gd` and `.py` files stay at or below 500
+    lines; every folder holds at most 10 non-dot entries; modes never
+    reference each other's classes (share through `core/` or a lower
+    shared module); navigation uses guarded scene paths in
+    `tools/framework.json` / `NAV_PATHS`. `python tools/lint-structure.py`
+    enforces it.
+14. **Anyone can be the hero.** The Go Crew is cosmetic. Balance never
+    depends on which avatar or colour a player picks.
+
+## 6. Terminology (glossary)
+
+| Term | Meaning |
+| --- | --- |
+| **Give & Go** | The franchise; the pass-and-move play; the engineering rule of every mechanic |
+| **giveandgo-engine** | The shared framework repository (`Pandaqi/giveandgo-engine`) |
+| **Go Crew** | The 12 shared playable avatars |
+| **Avatar / crew row** | One of the 12 characters (row of the sheet); purely cosmetic |
+| **Team-cloth** | The neutral-grey parts of an avatar (scarf, sash, gi, wings, suit) that take the player colour |
+| **Own colours** | An avatar's painted identity colours (hat, skin, beard, feathers) that never take the team colour |
+| **Ink** | The dark outline colour (32, 32, 32) shared by all pixel art |
+| **Team colour** | The player colour picked on the login screen; drives team-cloth and the halo |
+| **Halo** | The player-coloured glow around an avatar, readable against any arena |
+| **Pop Ticket** | The visual style: bursts, ribbons, checker bands, halftone, stickers, pixel type |
+| **Arena** | One-screen tile stage (32 × 18 tiles of 32 px) |
+| **Edge gap / wrap** | Opening on opposing arena edges that wraps movement around the screen |
+| **Gate / boon** | A bonus pickup gate granting Speed, Shield or an Extra Ball |
+| **Wave** | One authored spawn group of a campaign level |
+| **Landmark** | A campaign level's spot on the world map |
+| **Flow** | The shared charge meter that fills from skill and rewards the team when full |
+| **Teamshot** | The shared co-op score-attack mode: one team, one score, one chain |
+| **Target Rush** | Kickback!'s side score-attack mode on closed arenas |
+| **Duel / Versus** | Kickback!'s competitive mode on the same rules |
+| **Lab** | The sandbox mode with live tuning and every object |
+| **Stage / StageLayout / StageLoadout** | The shared world, its arena+spawns data, and what a mode loads into it |
+| **Spec** | Data resource describing content (BallSpec, EnemySpec, GoalSpec, LevelSpec, ...) |
+| **Tune / profile / preset** | Tuning sections grouped in a TuningProfile, saved and loaded as presets |
+| **Kit** | The asset kit: `tools/art/` generators; `UiKit` is the UI helper layer |
+| **Content pipeline** | `generate-assets.py` → import → `author-resources.gd` → tests → capture |
+
+## 7. The Go Crew: shared avatars
+
+**The Go Crew** shipped with this plan: 12 distinct, non-human, vaguely
+humanoid chibi creatures in the 1 × 1 squish style (~1 tile, 44 px frame with
+a 36 px feet line). Every Give & Go game uses the same sheet
+(`modules/players/art/players-compact.png`, generated by `tools/art/crew/`).
+
+| Row | Avatar | Archetype | Silhouette hook | Own colours |
+| --- | --- | --- | --- | --- |
+| 0 | **Wizard** | The mage | Bent pointed hat with a star, glowing orb staff | Purple hat, cream face, gold star, blue orb |
+| 1 | **Explorer** | The ranger | Pith helmet, big backpack, rolled scroll, scarf | Khaki clothes, brass lamp, parchment |
+| 2 | **Knight** | The guardian | Bucket helm with team plume, round shield | Steel helm, visor slit, gold trim |
+| 3 | **Dragon** | The beast | Horns, snout, wings and a spade tail | Green scales, orange horns, cream belly |
+| 4 | **Ninja** | The trickster | Cat-eared hood, eye slit, headband tails, katana | Indigo hood and gi, peach face |
+| 5 | **Pirate** | The rogue | Tricorn hat, parrot, eyepatch, hook hand | Plum coat, red parrot, gold buckle |
+| 6 | **Chef** | The maker | Tall cream toque, moustache, wooden spoon | White toque and coat, ginger moustache |
+| 7 | **Robot** | The machine | Square monitor head, antenna, chest lights | Grey steel, cyan screen, amber lights |
+| 8 | **Astronaut** | The voyager | Bubble helmet, alien face, life-support pack | Silver helmet, green face, purple visor |
+| 9 | **Ghost** | The spirit | Floating sheet body, gold halo, pink cheeks | Cream sheet, gold halo, pink cheeks |
+| 10 | **Viking** | The brawler | Horned helm, big ginger beard, round shield | Steel helm, ginger beard, oak shield |
+| 11 | **Mushroom** | The sprite | Giant cap with spots, leaf sprout | Coral cap, cream spots, green sprout |
+
+Default picks for the first four seats: Wizard, Explorer, Knight, Dragon.
+
+### 7.1 Avatar art rules (the law of the crew)
+
+- **Frame:** 44 × 44 px, feet on y = 36, one empty pixel row at the top so
+  the outline and halo never clip. The sheet is 15 frames wide × 12 rows
+  high (660 × 528 px).
+- **Frames:** IDLE, RUN_0–RUN_3, JUMP, FALL, KICK, HOLD, CHEER, DASH, HURT,
+  THROW, CATCH, CLING (indices 0–14, `PlayerAnim.Frame`). New actions are
+  appended as new columns; existing indices never move.
+- **Colour law:** ink is grey (32, 32, 32). Identity colours (hat, face,
+  feathers, beard, belly) are painted saturated and stay. Team-colour cloth
+  is painted in the neutral grey ramp (250, 214, 170, 116, 78). The player
+  shader multiplies neutral pixels (saturation < 0.05, brightness > 0.24)
+  with the player colour and leaves ink and own colours alone; portraits use
+  the same rule at runtime (`PlayerPortrait`). No avatar is identifiable by
+  its cloth colour alone.
+- **Silhouette first:** each avatar must read from its shape alone (hat,
+  horns, wings, halo, cap, antenna, helmet, hook) in one colour, at 30 px.
+  Every avatar carries at least one big shape above or beside the head.
+- **Face:** big eyes, a mouth or beak or snout, one readable expression;
+  blush optional. No avatar is a plain human; every avatar is a creature,
+  a costume-shaped being or an archetype with a prop.
+- **Facing:** all frames are drawn facing right (the visual flips left) and
+  squash/stretch, bob, lean and flashes are applied by the engine.
+- **One sheet for all games:** a game never edits the crew sheet for one
+  mode. A game that needs a costume adds a new sheet variant under its own
+  `modules/<mode>/art/` and keeps the crew as the default.
+
+### 7.2 How to add or change an avatar
+
+1. Paint it in `tools/art/crew/roster_a.py` or `roster_b.py` with the
+   helpers in `paint.py`, using the 15 poses in `sheets.py`.
+2. Run `python tools/generate-assets.py sprites`; check the pre-outline
+   clipping and preview the sheet tinted in four team colours.
+3. Update `AVATAR_NAMES` in `sheets.py` and `PlayerAnim.CHARACTER_NAMES`,
+   `CHARACTER_COUNT` and the login pick count; add the row to the table
+   above and to the README.
+4. `test_player_sizes` must pass: 12 unique avatars, 15 frames, each with
+   team-cloth and own colours, portraits tint correctly.
+5. Capture a login still (`python tools/dev/marketing.py --only ui`) and
+   look at it at real size before keeping the change.
+
+## 8. Visual style: Pop Ticket in a pixel diorama
+
+The Give & Go look is **Pop Ticket**: loud pop-art arcade print on top of a
+soft, glowing pixel diorama. Two layers that must never fight:
+
+- **The world (diorama):** hand-painted 640 × 360 backdrops stretched behind
+  32 px autotiled arenas, each biome with its own palette, glow, depth
+  layers, lanterns and animated fireflies; tiles with caps, cracks and
+  character; particles for dust and sparks; bouncy pads with the signature
+  checker top. Ten themes ship today: Mossy Ruins, Crystal Caverns, Ember
+  Keep, Frozen Spire, Sky Citadel, Sunken Galleon, Clockwork Foundry,
+  Thornwood Canopy, Neon Rooftops, Desert Caravan.
+- **The print (Pop Ticket):** deep navy halftone backdrop, rotating
+  12-point burst behind titles, two-row checker bands on screen edges,
+  slanted ribbon stickers ("GRAB · PASS · POP!"), chunky pixel type from
+  the Pixeloid family with offset shadows, keycaps, ticket-like cards with
+  corner brackets and coloured top bars, sticker-like mode tickets, and
+  ink-and-checker fades between screens. `PopStyle` and `UiKit` carry it.
+
+**Characters:** The Go Crew, in bold ink + own colours + team-coloured cloth
+with a coloured halo. Everything else (monsters, balls, FX) shares the ink,
+the squash-and-stretch spring and the dark-outline shader.
+
+### 8.1 Rules of the look
+
+- Ink outlines on every actor; no soft anti-aliased pixels in sprites or UI.
+- One readable accent per arena, one dominant palette per biome; hazard
+  colours (spikes, enemy shots) never match the accent of a boon.
+- UI sits on the screen unboxed with outlines/shadows; boxes only group
+  (cards, modal boards, popups). Reuse `UiKit`, never hand-roll a panel.
+- Type sizes come from `UiTune`; headings are bold pixel capitals, captions
+  are small caps ribbons.
+- Every screen has one Pop Ticket signature (burst, checker band, ribbon
+  and/or sticker) so the franchise is recognizable in a single screenshot.
+
+### 8.2 How to make the visual style stronger and bigger
+
+Prioritized; the top of the list is the cheapest big win.
+
+| Priority | Idea | Touches |
+| --- | --- | --- |
+| **Now** | Use the 12-avatar crew on the Steam page, box art and login as the franchise cast; build the **Give & Go** mini-lockup above each game logo | art, marketing kit |
+| **Now** | Avatar expression pack: add WIN, LOSE and WAVE columns to the sheet (append-only frames) for results panels and login poses | `tools/art/crew/` |
+| **Now** | Hero key art: the four mascots (Wizard, Explorer, Knight, Dragon) in a big Pop Ticket burst; crop to Steam capsule sizes | `generate_image` or painted art, `docs/media/marketing` |
+| **Next** | Team patterns: a second neutral-grey ramp painted as stripes/chevrons so players can pick a colour *and* a pattern (colour-blind safe) | shader + `paint.py` |
+| **Next** | One signature biome per new game (kitchen interiors for Passplay, sun temple for Comeback!); keep 5 spare themes for arena variety | `tools/art/themes_*.py` |
+| **Next** | Per-avatar voice blips (one short chirp per crew row) and a mascot sting per biome | `tools/art/audio.py`, `Sfx` |
+| **Next** | Animated title screens: drifting burst, blinking stars, a crew member peeking; world map weather and day/night palette variants | `PopStyle`, `UiKit` |
+| **Later** | Boss arenas with a pop-up intro card and a health ribbon; foreground parallax silhouettes | arenas, enemies |
+| **Later** | Costume sheets per game (chef whites for Passplay, explorer gear for Comeback!) as overrides, never replacing the crew | per-game `modules/<mode>/art/` |
+| **Later** | Sticker pack and emotes from the crew and monsters for Steam and social posts; seasonal palette-swap events | marketing kit |
+
+Guardrail: every visual addition must keep the **read at a glance** test and
+the **one accent per arena** rule. If it adds noise over gameplay pixels, it
+belongs in the background, not in the arena layer.
+
+## 9. The framework: what it gives, what it should give
+
+**Today (`giveandgo-engine`, shipped):** tile arenas and rules, grid/mover,
+wrapping; balls with pluggable behaviors; players with the full verb kit,
+aim/throw/catch, body kicks, respawn, the shared 12-avatar crew and portraits;
+9 monster behaviors and specs; shared `GameStage`, contacts, feedback,
+camera, hit-stop, audio, input hub, debug; goals/boons; `MainMenu`,
+`LoginScreen`, `LobbySession`, Versus mode as template; `UiKit`, `UiTheme`,
+`PopStyle`, `PauseMenu`, `SettingsPanel`, `ResultsPanel`, `JoinCards`;
+tuning sections, presets, live panel; all 10 arena themes; authoring tools,
+art/audio generators (including `tools/art/crew/` and the tiled world-map
+toolkit); demo bots and capture; test kit, warning gate, structure lint;
+role skills; docs. Shared with every game through `framework-files.json`.
+
+**The marketing pipeline (shipped with this plan):**
+`python tools/dev/marketing.py` reads a per-game
+`tools/dev/marketing-plan.json` and records the whole media kit in one
+command: UI and arena stills (1280 × 720 PNG), gameplay clips (60 fps H.264
+MP4), a concatenated `showcase.mp4`, a 1080 × 1920 vertical and a 1080 × 1080
+square version on a blurred background, and a captioned `README.md`. It
+builds on the shared `capture.sh`/`capture.gd`/`bot-pilot.gd` drivers, so a
+later game only writes its own plan. Details: `docs/marketing.md`.
+
+**What the framework should bring next (North Star, in order):**
+
+1. **`modules/teamshot/`**: the shared Teamshot mode (director, rules, HUD,
+   tune section, ruleset resource) — first new framework mode, proven in
+   Kickback!, then reused untouched by Passplay and Comeback!.
+2. **Game template refresh**: `docs/new-game.md` + template project with the
+   dish/boomerang module skeleton, menu entries and marketing plan stubbed,
+   so a new game boots with the shared login and one arena on day one.
+3. **Avatar extension hooks**: append-only expression frames, per-game
+   costume sheet override path, optional team-pattern mask.
+4. **Accessibility and comfort settings** as shared tunables: screen shake
+   and flash intensity, colour-blind team palette (patterns), text size
+   (already `UiTune`), hold-vs-toggle options for aim/hold.
+5. **Replay/ghost and seeded runs**: record `PlayerIntent` streams per slot
+   (the hub already abstracts devices) to replay a run or share a seed.
+6. **Online co-op bridge**: transport that fills `PlayerIntent` slots; no
+   game rule reads devices, so nothing else changes.
+7. **Platform kit (later)**: Steam achievements/stats/cloud hooks mapped to
+   data (a list of achievement specs per game), plus a store-asset export
+   from the marketing kit.
+
+Framework rules stay: data first, no cross-mode classes, ≤ 500 lines per
+file, ≤ 10 entries per folder, tests for shared behavior, docs updated with
+the code, sync push → status → commit → push framework repo.
+
+## 10. Roadmap
+
+| Phase | Focus | Exit criteria |
+| --- | --- | --- |
+| **0. Foundation** (now) | Kickback! playable on 10 levels; framework extracted; Go Crew shipped; marketing pipeline; this plan | `tools/check.sh full` green; framework in sync and pushed; marketing kit recorded |
+| **1. Kickback! launch** | Teamshot in Kickback! (first proof of the shared mode); key art and Steam page from the marketing kit; balance pass on Hardcore/Pro; demo build | Teamshot playable in Kickback!; store page live; framework `modules/teamshot/` pulled by the template; full check green |
+| **2. Passplay** (or Tossplay) | New game pulled from the framework; kitchen arena themes; delivery rules; Teamshot ruleset; own marketing plan | New game obeys every article in section 5; reuses Teamshot with data only; ships its own marketing kit |
+| **3. Comeback!** | Boomerang game; ships boomerang `BallSpec`; chain Teamshot; 3D only re-evaluated after the 2D release | Same as phase 2, plus the boomerang is playable in Kickback!'s Lab through the shared ball specs |
+| **4. Franchise multipliers** | Give & Go Party launcher with the shared login and mode of the day; seeded weekly Teamshot; crew cosmetic sets; online co-op bridge | One login launches every game and mode; Teamshot seeds comparable across games |
+| **5. Later bets** | Online co-op release, anthology bundles, platform achievements | Decided on data from phase 4 |
+
+Order rule: build shared pieces in the framework **before** the second game
+needs them; ship each game only when it would still be fun with the
+franchise name removed.
+
+## 11. Constitution checklist (definition of done)
+
+For any new game, mode or major feature in the franchise:
+
+- [ ] It is describable as give + go, and follows the 14 shared articles.
+- [ ] It uses the shared stage, chrome, login, HUD kit and Pop Ticket motif.
+- [ ] It uses The Go Crew sheet (or a documented override) and tints
+  team-cloth only.
+- [ ] Its numbers live in tune sections/specs; its content is authored, not
+  hand-edited; its art/audio comes from `tools/generate-assets.py`.
+- [ ] `python tools/lint-structure.py` passes; `bash tools/check.sh full`
+  passes; `tools/check-warnings.py` is clean.
+- [ ] Real frames were viewed at 1280 × 720 (stills/clips); the crew and
+  hazards read at a glance.
+- [ ] `python tools/dev/marketing.py` records the game's media kit.
+- [ ] Shared files are pushed to `giveandgo-engine`, status is in sync, and
+  the framework repo is committed and pushed.
+- [ ] Docs updated: this plan's game section and roadmap, README, workflow.
+
+## 12. Decisions log
+
+| Date | Decision |
+| --- | --- |
+| 2026-12 | "Give & Go" chosen for the franchise; the engine repo renamed to `giveandgo-engine`. |
+| 2026-12 | **Teamshot** accepted as the shared co-op score-attack mode name (not a game title). |
+| 2026-12 | Player avatars replaced by **The Go Crew**: 12 creatures, one 15-frame sheet, full-colour sprites with team-cloth tinting; classic archer sheet and look removed. |
+| 2026-12 | Marketing pipeline added to the framework as `python tools/dev/marketing.py` with a per-game plan and montage output. |
+| 2026-12 | This constitution added as `docs/franchise-plan.md` and shared through the framework. |

@@ -113,7 +113,7 @@ func apply_tune(player_tune: PlayerTune, ball_physics_tune: BallTune) -> void:
 		return
 	place_hold_anchors(_aim_direction, tune.hold_aim_shift)
 	if _visuals != null:
-		_visuals.set_look(tune.look, tune.body_size)
+		_visuals.set_body_size(tune.body_size)
 		_visuals.set_color(color_for_display())
 		_visuals.set_shadow_tune(
 			tune.shadow_near_scale, tune.shadow_far_scale,

@@ -37,7 +37,8 @@ keep improving.
 - Difficulty modes: easy, hardcore, pro (lives, enemy speed, fire rate, health,
   spawn pacing, reprieve time).
 - Bonus gates and their boons: speed boost, shield charges, extra ball.
-- Arcade Target Rush rules and the classic (old prototype) option set.
+- Arcade Target Rush rules and the classic preset (old prototype movement:
+  no double jump, wall cling or air dash; same crew look and body).
 
 ## Where the numbers live
 | Thing | Resource |

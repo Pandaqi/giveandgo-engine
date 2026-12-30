@@ -3,14 +3,9 @@ extends Resource
 ## Tuning for one player character: running, jumping, wall cling, aim dash,
 ## automatic body kicks, dash-catch, hold/aim/throw, boons and getting hurt.
 ## Pixels and seconds; sizes derive from GameSizes (one tile = one ball).
-
-## Sprite style: COMPACT (default) is the stout ~1 tile square avatar; CLASSIC
-## is the taller archer of the original prototype. body_size stays free with
-## either look: the sprite is scaled to the collision box.
-enum Look { COMPACT, CLASSIC }
+## Every player draws the shared 12-avatar crew sheet scaled to body_size.
 
 @export_group("Body")
-@export var look: Look = Look.COMPACT
 @export var body_size: Vector2 = GameSizes.PLAYER_SIZE
 @export_range(4.0, 40.0, 0.5) var body_radius: float = GameSizes.PLAYER_BODY_RADIUS
 ## Secret hurtbox inset (px per side): hazards test this smaller box, so a
@@ -189,9 +184,3 @@ func color_for_slot(slot: int) -> Color:
 	if colors.is_empty():
 		return Color.WHITE
 	return colors[posmod(slot, colors.size())]
-
-
-## Body size the selected look's sprite sheet was drawn for (the scale
-## reference: body_size / look_size() sizes the art to the collision box).
-func look_size() -> Vector2:
-	return GameSizes.PLAYER_CLASSIC_SIZE if look == Look.CLASSIC else GameSizes.PLAYER_SIZE

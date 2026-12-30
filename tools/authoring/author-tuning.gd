@@ -47,9 +47,6 @@ func run() -> bool:
 		return false
 
 	var classic := base.duplicate(true) as TuningProfile
-	classic.player.look = PlayerTune.Look.CLASSIC
-	classic.player.body_size = GameSizes.PLAYER_CLASSIC_SIZE
-	classic.player.body_radius = GameSizes.PLAYER_CLASSIC_BODY_RADIUS
 	classic.player.air_jumps = 0
 	classic.player.wall_cling_enabled = false
 	classic.player.air_dash_enabled = false

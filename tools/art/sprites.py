@@ -8,7 +8,7 @@ import random
 
 from raster import Image, sheet, outline, gray, rgba, with_alpha, mix, shade, speckle
 
-from player_sprites import make_players, make_players_compact
+from crew import make_players_compact
 
 OUT = gray(36)
 INK = gray(50)
@@ -464,7 +464,6 @@ def write_all(root):
         if img.save(os.path.join(root, relative)):
             changed.append(os.path.basename(relative))
 
-    save(make_players(), "modules/players/art/players.png")
     save(make_players_compact(), "modules/players/art/players-compact.png")
     save(make_ball(), "modules/balls/art/ball.png")
     save(make_ball_sizes(), "modules/balls/art/ball-sizes.png")

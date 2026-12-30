@@ -1,7 +1,9 @@
 # Series kit: re-using the framework for the next game
 
-Kickback! is meant to be the first game of a series (food delivery, boomerang,
-other couch co-op twists on the same world). This page records the audit of
+Kickback! is the first game of the **Give & Go** franchise (food delivery,
+boomerang, other couch co-op twists on the same world). The franchise
+constitution, names, shared rules, crew and roadmap live in
+[franchise-plan.md](franchise-plan.md); this page records the audit of
 how reusable the framework actually is, what was improved to make a new game
 cheap, and the exact steps for building the next one.
 
@@ -11,6 +13,8 @@ cheap, and the exact steps for building the next one.
 | --- | --- | --- |
 | Tile arena, wrapping gaps, carving + mirroring, arena gate rules | `modules/arenas/` (`ArenaSpec`, `ArenaRules`, `MapBuilder`), `tools/authoring/arena-gates.gd` | as-is; add a campaign arena entry in `arena-campaign.gd` (or build one in `author-arenas.gd`) |
 | Actors, ball physics, body kicks, swept contacts, catch, 360° aim/throw, stomp, respawn | `modules/players/`, `modules/balls/`, `modules/stage/` | as-is |
+| Player avatars: **The Go Crew** (12 avatars, 15-frame 44 px sheet, team-colour shader, tinted portraits) | `modules/players/`, `tools/art/crew/` | as-is; a new avatar is a roster entry in `roster_a.py`/`roster_b.py`, a name in `sheets.py` + `PlayerAnim.CHARACTER_NAMES`, and the crew tests |
+| Marketing kit: stills, clips, showcase + vertical/square montage, captioned README | `tools/dev/marketing.py`, `tools/dev/marketing-plan.json`, `tools/dev/capture.{sh,gd}`, `bot-pilot.gd`, `bot-nav.gd` | as-is; rewrite the `shots` list in `marketing-plan.json` for the new game |
 | Enemies + behaviours (slime, bat, shellback, spitter, grub, mole, crow, wisp, pod) | `modules/enemies/` | as-is; data-driven specs + behaviour scripts: add a behaviour script, register it in `EnemyBehaviors` and fill an `EnemySpec` (mobility category, special-move fields, optional `try_dodge` / `on_defeated` hooks) |
 | 10 arena themes (tiles + backdrops) and the tiled world-map toolkit | `modules/arenas/themes/`, `tools/art/{arenas,themes_classic,themes_extra,themes_more,worldmap}`, `tools/art/worldmap/` | as-is: five of the themes (Sunken Galleon, Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert Caravan) are spare reference looks no other game uses yet; the world-map generator and layout JSON show how to build a layered tilemap world |
 | Gates/boons (speed, ward, extra ball) | `modules/goals/` | as-is; add a `GoalSpec` + small rule hook for new boons |
@@ -33,10 +37,11 @@ GitHub repo, **`Pandaqi/giveandgo-engine`**,
 checked out inside the game as `giveandgo-engine/` (a nested git repo ignored
 by the game's git and lint, with `.gdignore` so Godot does not import it).
 `framework-files.json` lists the shared paths (`core/`, the shared modules
-and all 10 arena themes, authoring tools, the full art toolkit including
-theme painters and the tiled world-map generator, `generate-assets.py`,
-skills and shared docs); `tools/sync-framework.py` wraps the framework's
-`sync_framework.py`:
+and all 10 arena themes, authoring tools, the full art toolkit including the
+Go Crew generator, theme painters and the tiled world-map generator,
+`generate-assets.py`, the capture/bot/marketing pipeline, skills and shared
+docs including `franchise-plan.md` and `marketing.md`);
+`tools/sync-framework.py` wraps the framework's `sync_framework.py`:
 
 ```bash
 python tools/sync-framework.py status   # list differences; exit 1 when out of sync
@@ -112,8 +117,11 @@ handing work over.
   another mode with a scoring run can call `ResultsPanel` directly (arcade
   already does) or pass `extras` lines like campaign does.
 - **Art generators are per theme.** New arena themes are new painters under
-  `tools/art/` using `arenas.py` helpers; sprites are tinted shared greyscale
-  sheets, so recolouring is free but new silhouettes are generator work.
+  `tools/art/` using `arenas.py` helpers; monsters and balls are tinted shared
+  greyscale sheets (recolouring is free, new silhouettes are generator work).
+  The Go Crew is a full-colour sheet whose neutral grey team-cloth pixels take
+  the player colour, with the same rule in the shader and in `PlayerPortrait`;
+  its rules are in `franchise-plan.md` section 7.
 - **Navigation is by guarded scene paths** (`ResourceLoader.exists`), not a
   scene registry. Links are data, but other modes still name each other's
   `res://modules/<mode>/<scene>.tscn` path strings inside `NAV_PATHS`.

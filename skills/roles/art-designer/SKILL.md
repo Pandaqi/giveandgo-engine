@@ -7,8 +7,14 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
 ## You own
 - `tools/art/raster.py`: software pixel canvas (rects, ellipses, outlines,
   noise, PNG writing via Python stdlib only).
-- `tools/art/sprites.py`: players (12 frames), ball, arcade target, monsters
-  (slime, bat, shellback, spitter), particles, shadow, HUD icons. Monsters are
+- `tools/art/crew/` package: **The Go Crew**, the 12 shared player avatars
+  (15 frames of 44 px each: `paint.py` helpers, `roster_a.py` and
+  `roster_b.py` avatars, `sheets.py` poses and the sheet writer). The art
+  rules are in `docs/franchise-plan.md` section 7: ink, own colours, neutral
+  grey team-cloth that takes the player colour, one big silhouette shape per
+  avatar, faces and props on the right.
+- `tools/art/sprites.py`: ball, arcade target, monsters (slime, bat,
+  shellback, spitter, ...), particles, shadow, HUD icons. Monsters are
   drawn in side view facing right; the game flips them with `Enemy.face` to
   the travel direction, so keep eyes, snouts and leading shapes on the right
   and trailing shapes (tails, wings) on the left.
@@ -39,7 +45,9 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
   `core/tuning/sections/feedback-tune.gd` (colors, particle counts, popups).
 - Arena view baking, decor overlay (carved stone glyphs on Mossy Ruins only) and animated fireflies:
   `modules/arenas/arena-view.gd`.
-- Dev capture tool for viewing in-game results: `tools/dev/capture.sh`.
+- Dev capture and marketing tools: `tools/dev/capture.sh` for single stills
+  and clips, `tools/dev/marketing.py` + `tools/dev/marketing-plan.json` for
+  the full media kit (see `docs/marketing.md`).
 
 ## Tile atlas contract
 - Atlas index = 4-neighbour mask (N=1, E=2, S=4, W=8) for autotiles 0–15.

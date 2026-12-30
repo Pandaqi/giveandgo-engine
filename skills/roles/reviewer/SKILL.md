@@ -23,8 +23,10 @@ polish what is already done.
 6. **Hard rules** — no code file over 500 lines, no folder over 10 entries,
    feature-first folders, core/content split that can be packed per mode.
 7. **Feel and look** — Towerfall-like pixel art at the Mossy Ruins standard
-   for every theme, readable actors/balls/dangers, shared feedback extracted
-   into tuning resources, no hard-coded feedback numbers in directors.
+   for every theme, readable actors/balls/dangers, the Go Crew avatars (own
+   colours + team-colour cloth, bold silhouettes) and the Pop Ticket motif
+   as fixed in `docs/franchise-plan.md`; shared feedback extracted into
+   tuning resources, no hard-coded feedback numbers in directors.
 8. **Workflow** — role skills exist and are followed; tests and lint pass;
    every major change leaves a still or short clip in `docs/media/`; commits
    are small and carry no AI/bot attribution footer.

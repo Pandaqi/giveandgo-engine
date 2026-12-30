@@ -13,7 +13,9 @@ untouched, so running the generator on a clean tree keeps `git status` clean
 and only the areas you actually changed produce diffs.
 
 The work is split over tools/art/: raster.py (canvas + PNG writer),
-sprites.py (actors, FX and icons), arenas.py (tile atlases + backdrops),
+sprites.py (actors, FX and icons), crew/ (the 12 shared Give & Go player
+avatars: paint helpers, roster and the 15-frame animation sheet),
+arenas.py (tile atlases + backdrops),
 uikit.py (nine-patch UI panels, buttons, keycap, icons), worldmap/ (the layered
 tiled campaign world map: terrain atlas, decor props, landmark sprites, layout
 JSON and campaign icons; used when modules/campaign exists) and audio.py (27

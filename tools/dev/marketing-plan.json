@@ -1,0 +1,120 @@
+{
+  "title": "Kickback! marketing kit",
+  "output": "docs/media/marketing",
+  "notes": [
+    "Stills are 1280 x 720 PNG; clips and montages are 60 fps H.264 MP4 with faststart, ready for Steam, YouTube, Shorts, Reels and feed posts.",
+    "For a store page use showcase.mp4 as the trailer draft and the stills in stills/ui and stills/arenas as screenshot slots.",
+    "For social posts pair a 15-30 s cut of showcase.mp4 (or a single clip) with its caption from the tables above.",
+    "A later game in the franchise replaces the 'shots' list in tools/dev/marketing-plan.json and runs the same command."
+  ],
+  "shots": [
+    {
+      "id": "title-screen",
+      "kind": "still",
+      "group": "ui",
+      "args": {"scene": "menu", "seconds": "1.6", "players": "1"},
+      "caption": "Title screen: Grab, Pass, Pop! The four-player co-op party brawler Kickback!"
+    },
+    {
+      "id": "crew-login",
+      "kind": "still",
+      "group": "ui",
+      "args": {"scene": "login", "players": "2", "seconds": "2.0"},
+      "caption": "The Go Crew on the login screen: Wizard in coral, Explorer in teal, two seats still open."
+    },
+    {
+      "id": "world-map",
+      "kind": "still",
+      "group": "ui",
+      "args": {"scene": "campaign", "map": "1", "players": "1", "seconds": "2.0"},
+      "caption": "Campaign world map with ten hand-built levels across three difficulty modes."
+    },
+    {
+      "id": "level-select",
+      "kind": "still",
+      "group": "ui",
+      "args": {"scene": "campaign", "map": "2", "level": "4", "unlock": "1", "players": "1", "seconds": "2.2"},
+      "caption": "Level panel: pick a landmark, see its waves, goals and best clear before you drop in."
+    },
+    {
+      "id": "live-tuning",
+      "kind": "still",
+      "group": "ui",
+      "args": {"scene": "lab", "players": "1", "seconds": "2.6", "tuning": "bottom"},
+      "caption": "Live tuning panel in the Lab: change player colours, sizes and physics while the game runs."
+    },
+    {
+      "id": "campaign-crystal-caverns",
+      "kind": "still",
+      "group": "arenas",
+      "args": {"scene": "campaign", "level": "1", "unlock": "1", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "8.0", "stills": "7.5", "seed": "7"},
+      "caption": "Crystal Caverns: glowing cave crystals and two players sharing one ball against the monsters."
+    },
+    {
+      "id": "campaign-ember-keep",
+      "kind": "still",
+      "group": "arenas",
+      "args": {"scene": "campaign", "level": "2", "unlock": "1", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "9.0", "stills": "8.5", "seed": "7"},
+      "caption": "Ember Keep: a wave banner, spikes, portals and two players in the ember-lit fortress."
+    },
+    {
+      "id": "campaign-sunken-galleon",
+      "kind": "still",
+      "group": "arenas",
+      "args": {"scene": "campaign", "level": "5", "unlock": "1", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "9.0", "stills": "8.5", "seed": "7"},
+      "caption": "Sunken Galleon: a drowned lagoon of plank decks and a glowing scroll while the FLOW meter charges."
+    },
+    {
+      "id": "campaign-neon-rooftops",
+      "kind": "still",
+      "group": "arenas",
+      "args": {"scene": "campaign", "level": "8", "unlock": "1", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "9.0", "stills": "8.5", "seed": "7"},
+      "caption": "Neon Rooftops: six waves of monsters on a rainy neon skyline."
+    },
+    {
+      "id": "arcade-sunny-yard",
+      "kind": "still",
+      "group": "arenas",
+      "args": {"scene": "arcade", "arena": "0", "players": "1", "start": "1", "bot": "1", "assist": "1", "seconds": "7.0", "stills": "6.5", "seed": "7"},
+      "caption": "Target Rush, Sunny Yard: pop every target before the clock runs out."
+    },
+    {
+      "id": "arcade-bumper-loft",
+      "kind": "still",
+      "group": "arenas",
+      "args": {"scene": "arcade", "arena": "1", "players": "1", "start": "1", "bot": "1", "assist": "1", "seconds": "7.0", "stills": "6.5", "seed": "7"},
+      "caption": "Target Rush, Bumper Loft: floating bouncy pads turn every shot into a trick play."
+    },
+    {
+      "id": "versus-duel-court",
+      "kind": "still",
+      "group": "arenas",
+      "args": {"scene": "versus", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "6.0", "stills": "5.5", "seed": "7"},
+      "caption": "Versus: two players, one ball, first to the target score wins the duel."
+    },
+    {
+      "id": "clip-campaign-caverns",
+      "kind": "clip",
+      "args": {"scene": "campaign", "level": "1", "unlock": "1", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "9.0", "seed": "7"},
+      "caption": "Co-op campaign in Crystal Caverns: two players grab the ball, kick monsters and keep the play going."
+    },
+    {
+      "id": "clip-campaign-ember-keep",
+      "kind": "clip",
+      "args": {"scene": "campaign", "level": "2", "unlock": "1", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "9.0", "seed": "11"},
+      "caption": "Ember Keep gameplay: portals, hazards and two players keeping the ball alive."
+    },
+    {
+      "id": "clip-arcade-target-rush",
+      "kind": "clip",
+      "args": {"scene": "arcade", "arena": "0", "players": "1", "start": "1", "bot": "1", "assist": "1", "seconds": "8.0", "seed": "7"},
+      "caption": "Target Rush: fast solo score attack with a rising combo."
+    },
+    {
+      "id": "clip-versus-duel",
+      "kind": "clip",
+      "args": {"scene": "versus", "players": "2", "start": "1", "bot": "1", "assist": "1", "seconds": "8.0", "seed": "7"},
+      "caption": "Versus duel: two players fight over the same ball on one screen."
+    }
+  ]
+}

@@ -135,8 +135,10 @@ write your own:
   encoding needs `ffmpeg`). Five reference themes live in `themes_extra.py`
   and `themes_more.py`, with `themes_classic.py` as the reference standard;
   `worldmap/` shows the tiled, layered campaign map (spritesheets + editable
-  layout JSON). Run `--import` after generating so Godot picks up new PNGs
-  and `class_name` scripts.
+  layout JSON); `crew/` generates the shared 12-avatar **Go Crew** player
+  sheet, which every game keeps (rules: `docs/franchise-plan.md` section 7).
+  Run `--import` after generating so Godot picks up new PNGs and
+  `class_name` scripts.
 
 ## 5. Add tests and checks
 
@@ -177,6 +179,11 @@ Shared paths vs framework-only files are listed in
 - [ ] `tools/framework.json` lists every mode module
 - [ ] `MainMenu.ENTRIES`, `MODE_BY_ID` and `LoginScreen.MODES` updated
 - [ ] first mode scene runs from the main menu through the shared login
+- [ ] `docs/franchise-plan.md` rules followed: shared stage and shell, Go
+  Crew sheet and team-cloth tint, Pop Ticket motif, the five verbs
+- [ ] `tools/dev/marketing-plan.json` rewritten for this game;
+  `python tools/dev/marketing.py --only ui` records the first stills under
+  `docs/media/marketing/` (`docs/marketing.md`)
 - [ ] pause menu, settings, results and gamepad/keyboard navigation work
 - [ ] a test file exists for the mode's rules
 - [ ] shared improvements are pushed back to the framework repo

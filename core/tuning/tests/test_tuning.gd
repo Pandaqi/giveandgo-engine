@@ -28,7 +28,6 @@ func test_game_sizes_set_proportions() -> void:
 	assert_almost(profile.ball.radius, tile * 0.5, 0.001, "one ball is one tile wide")
 	assert_almost(profile.player.body_size.x, GameSizes.PLAYER_SIZE.x, 0.001, "player body width comes from the size table")
 	assert_almost(profile.player.body_size.y, GameSizes.PLAYER_SIZE.y, 0.001, "player body height comes from the size table")
-	assert_eq(profile.player.look, PlayerTune.Look.COMPACT, "the compact ~1x1 look is the default player")
 	assert_almost(profile.player.body_size.x, profile.player.body_size.y, 0.001, "the default player body is a square")
 	assert_true(profile.player.body_size.x >= tile * 0.8 and profile.player.body_size.y <= tile, "the default player is mostly one tile square")
 	assert_true(profile.player.body_size.x < profile.ball.radius * 2.0 and profile.player.body_size.y < profile.ball.radius * 2.0, "players are smaller than the one-tile ball")
@@ -67,11 +66,10 @@ func test_classic_preset_disables_new_movement() -> void:
 	assert_false(classic.player.wall_cling_enabled, "classic has no wall cling")
 	assert_false(classic.player.air_dash_enabled, "classic has no air dash")
 	assert_eq(classic.player.max_air_dashes, 0)
-	assert_eq(classic.player.look, PlayerTune.Look.CLASSIC, "classic keeps the taller classic look")
-	assert_true(classic.player.body_size.is_equal_approx(GameSizes.PLAYER_CLASSIC_SIZE), "classic keeps the 22 x 34 body")
-	assert_almost(classic.player.body_radius, GameSizes.PLAYER_CLASSIC_BODY_RADIUS, 0.001, "classic keeps its 15 px kick body")
+	assert_true(classic.player.body_size.is_equal_approx(GameSizes.PLAYER_SIZE), "classic uses the shared 1-tile crew body")
+	assert_almost(classic.player.body_radius, GameSizes.PLAYER_BODY_RADIUS, 0.001, "classic keeps the standard kick body")
 	var default_profile := TuningStore.load_default()
-	assert_eq(default_profile.player.look, PlayerTune.Look.COMPACT, "the default profile is unaffected by the classic preset")
+	assert_true(default_profile.player.body_size.is_equal_approx(GameSizes.PLAYER_SIZE), "the default profile is unaffected by the classic preset")
 
 
 func test_extra_sections_append_to_the_profile() -> void:

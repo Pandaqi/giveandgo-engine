@@ -421,7 +421,7 @@ func _make_portrait(character_row: int, tint: Color, joined: bool, px: float = 1
 		bar.position = Vector2((px - bar.size.x) * 0.5, px - 8.0 * k + float(strip) * 5.0 * k)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(bar)
-	var texture := _portrait_texture(character_row)
+	var texture := _portrait_texture(character_row, tint)
 	var icon_size := Vector2(120.0, 120.0) * k
 	for layer in 2:
 		var icon := TextureRect.new()
@@ -436,17 +436,17 @@ func _make_portrait(character_row: int, tint: Color, joined: bool, px: float = 1
 			icon.modulate = Color(0.02, 0.03, 0.07, 0.75)
 		else:
 			icon.position = Vector2(1.0, 0.0) * k
-			icon.modulate = tint
+			icon.modulate = Color.WHITE if joined else Color(0.42, 0.45, 0.58, 0.65)
 		holder.add_child(icon)
 	return holder
 
 
-func _portrait_texture(character_row: int) -> Texture2D:
-	if _textures.has(character_row):
-		return _textures[character_row] as Texture2D
-	var look := _player_tune.look if _player_tune != null else PlayerTune.Look.COMPACT
-	var texture := PlayerPortrait.texture(character_row, look)
-	_textures[character_row] = texture
+func _portrait_texture(character_row: int, tint: Color) -> Texture2D:
+	var key := "%d:%s" % [character_row, tint.to_html(false)]
+	if _textures.has(key):
+		return _textures[key] as Texture2D
+	var texture := PlayerPortrait.texture(character_row, tint)
+	_textures[key] = texture
 	return texture
 
 

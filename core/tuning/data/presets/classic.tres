@@ -20,9 +20,6 @@ script = ExtResource("3_dyvs8")
 
 [sub_resource type="Resource" id="Resource_dy5r5"]
 script = ExtResource("4_36djw")
-look = 1
-body_size = Vector2(22, 34)
-body_radius = 15.0
 colors = Array[Color]([Color(1, 0.435, 0.38, 1), Color(0.133, 0.78, 0.72, 1)])
 air_jumps = 0
 wall_cling_enabled = false

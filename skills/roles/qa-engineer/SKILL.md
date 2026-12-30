@@ -37,8 +37,9 @@ uniforms), TileMover start-overlap depenetration (no wall or torus
 tunnelling, seeded torus fuzz in `test_tile_mover_safety.gd`), a full offset
 contact sweep for every monster (`test_contacts_sweep.gd`), balls (wrapped
 trail split at the seam, wall squeeze and torus
-block swats), players (movement and ball play; compact 1 × 1 default,
-classic look, free sizes and one-tile gap fit), enemies (4 monsters, damage rules, deterministic patrol, wall and
+block swats), players (movement and ball play; the 12-avatar Go Crew sheet
+and portrait tinting, compact 1 × 1 default, free sizes and one-tile gap
+fit), enemies (4 monsters, damage rules, deterministic patrol, wall and
 higher-platform flips, chase only within sight), goals, shared stage (joints,
 boons, contacts, timers, score plaque, one ball per joined player, stomp that
 needs a held ball and keeps it, side contact versus clean top stomp, standing
