@@ -4,35 +4,32 @@ extends TestKit
 
 const TS := 32
 const OTHER_SHIPPED: Array[String] = [
-	"res://giveandgo-engine/modules/lab/data/lab-arena.tres",
-	"res://giveandgo-engine/modules/arcade/arenas/sunny-yard/arena.tres",
-	"res://giveandgo-engine/modules/arcade/arenas/bumper-loft/arena.tres",
 	"res://giveandgo-engine/modules/lobby/versus/duel-court/arena.tres",
 ]
 
 
-## Every shipped arena: one per campaign level folder (so new levels join
-## automatically) plus the lab, arcade and versus arenas.
+## Every shipped arena: any arena.tres under the game's modules (campaign
+## levels, arcade, kitchens, lab, ...) plus the engine's reference arena.
 func _shipped() -> Array[String]:
 	var paths: Array[String] = []
-	for name in _campaign_folders():
-		paths.append("res://giveandgo-engine/modules/campaign/levels/%s/arena.tres" % name)
+	_scan("res://modules", paths)
 	for path in OTHER_SHIPPED:
 		if ResourceLoader.exists(path):
 			paths.append(path)
+	paths.sort()
 	return paths
 
 
-func _campaign_folders() -> Array[String]:
-	var names: Array[String] = []
-	var dir := DirAccess.open("res://giveandgo-engine/modules/campaign/levels")
+func _scan(dir_path: String, paths: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
 	if dir == null:
-		return names
+		return
 	for name in dir.get_directories():
-		if FileAccess.file_exists("res://giveandgo-engine/modules/campaign/levels/%s/arena.tres" % name):
-			names.append(name)
-	names.sort()
-	return names
+		if name.begins_with("."):
+			continue
+		_scan(dir_path.path_join(name), paths)
+	if FileAccess.file_exists(dir_path.path_join("arena.tres")):
+		paths.append(dir_path.path_join("arena.tres"))
 
 
 func _spec(rows: Array[String]) -> ArenaSpec:

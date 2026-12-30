@@ -8,24 +8,14 @@ extends Node
 
 const MAIN_MENU_SCENE := "res://giveandgo-engine/modules/lobby/main-menu.tscn"
 const UI_LAYER := 5
+## Fallback configs for the engine's own shared modes; game modes come from
+## the game's ModeCatalog entry (ModeDef.config()).
 const MODES: Dictionary = {
-	&"campaign": {
-		"subtitle": "CAMPAIGN  ·  CO-OP BALL BOUNCING  ·  1–8 PLAYERS",
-		"ready": "Everyone is ready — off to the campaign!",
-		"scene": "res://giveandgo-engine/modules/campaign/campaign.tscn",
-		"min_players": 1,
-	},
 	&"versus": {
 		"subtitle": "VERSUS  ·  FREE-FOR-ALL DUEL  ·  2–8 PLAYERS",
 		"ready": "Everyone is ready — FIGHT!",
 		"scene": "res://giveandgo-engine/modules/lobby/versus/versus.tscn",
 		"min_players": 2,
-	},
-	&"arcade": {
-		"subtitle": "TARGET RUSH  ·  ARCADE SCORE ATTACK  ·  1–8 PLAYERS",
-		"ready": "Everyone is ready — start the round!",
-		"scene": "res://giveandgo-engine/modules/arcade/target-rush.tscn",
-		"min_players": 1,
 	},
 	&"teamshot": {
 		"subtitle": "TEAMSHOT  ·  CO-OP SCORE ATTACK  ·  1–8 PLAYERS",
@@ -103,14 +93,12 @@ func _build() -> void:
 
 
 ## Login config for a mode: the game's ModeCatalog entry wins, the built-in
-## MODES table is the fallback (campaign, versus, arcade, teamshot).
-## Mode the login screen opens with when no mode was chosen: the first entry of
-## the game's mode catalog, or the reference game's Campaign when it is empty.
+## MODES table is the fallback for the shared modes (versus, teamshot).
 static func default_mode() -> StringName:
 	var modes := ModeCatalog.load_default().mode_ids()
 	if not modes.is_empty():
 		return modes[0]
-	return LobbySession.MODE_CAMPAIGN
+	return &"versus"
 
 
 static func config_for(mode_id: StringName) -> Dictionary:
@@ -121,7 +109,7 @@ static func config_for(mode_id: StringName) -> Dictionary:
 			return entry.config()
 		var ordered := mode_catalog.ordered_modes()
 		return ordered[0].config() if not ordered.is_empty() else {}
-	return MODES.get(mode_id, MODES[&"campaign"]) as Dictionary
+	return MODES.get(mode_id, MODES[&"versus"]) as Dictionary
 
 
 static func has_mode(mode_id: StringName) -> bool:

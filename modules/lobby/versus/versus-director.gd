@@ -8,7 +8,7 @@ extends Node
 enum State { WAITING, PLAYING, ROUND_OVER }
 
 const MAIN_MENU_SCENE := "res://giveandgo-engine/modules/lobby/main-menu.tscn"
-const LAB_SCENE_PATH := "res://giveandgo-engine/modules/lab/lab.tscn"
+const LAB_SCENE_SETTING := "giveandgo/lab_scene"
 const DUEL_ARENA_PATH := "res://giveandgo-engine/modules/lobby/versus/duel-court/arena.tres"
 const BALL_SPEC_PATH := "res://giveandgo-engine/modules/balls/specs/match-ball.tres"
 const UI_LAYER := 5
@@ -81,7 +81,7 @@ func _build() -> void:
 	chrome = GameChrome.new()
 	chrome.name = "Chrome"
 	add_child(chrome)
-	chrome.setup(profile, catalog, SECONDARY_LABEL)
+	chrome.setup(profile, catalog, SECONDARY_LABEL if not _lab_scene_path().is_empty() else "")
 	chrome.pause_opened.connect(func() -> void: stage.feedback.pause_opened())
 	chrome.restart_requested.connect(_on_restart_requested)
 	chrome.secondary_requested.connect(_go_to_lab)
@@ -400,8 +400,14 @@ func _on_profile_replaced(new_profile: TuningProfile) -> void:
 		hud.update_board(rules)
 
 
+## Optional sandbox scene the pause menu links to (project setting).
+func _lab_scene_path() -> String:
+	return str(ProjectSettings.get_setting(LAB_SCENE_SETTING, ""))
+
+
 func _go_to_lab() -> void:
-	_go_to_scene(LAB_SCENE_PATH)
+	var lab_scene := _lab_scene_path()
+	_go_to_scene(lab_scene if not lab_scene.is_empty() else MAIN_MENU_SCENE)
 
 
 func _go_to_main_menu() -> void:

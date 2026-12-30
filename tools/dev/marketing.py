@@ -8,20 +8,21 @@ variants with tools/dev/steam-art.gd, writes README.md, capsules/, store/
 press kit. Plain Python 3 (standard library only); capture needs a display
 session and ffmpeg on PATH.
 
-    python tools/dev/marketing.py                  # full kit
-    python tools/dev/marketing.py --only ui        # one group or shot ids (ui, arenas, clips, capsules, variants, store, hires, <id>)
-    python tools/dev/marketing.py --only capsules  # key art, capsules, icon + store text
-    python tools/dev/marketing.py --only store     # only the store text (steam-page.md / .json)
-    python tools/dev/marketing.py --hires          # also capture the selected stills at 1920 x 1080 (stills/hires/<group>/)
-    python tools/dev/marketing.py --pack           # zip the existing kit into presskit/<slug>-press-kit.zip
-    python tools/dev/marketing.py --list           # show the plan
-    python tools/dev/marketing.py --no-clips       # stills + capsules + store, no montage
+    python giveandgo-engine/tools/dev/marketing.py                  # full kit
+    python giveandgo-engine/tools/dev/marketing.py --only ui        # one group or shot ids (ui, arenas, clips, capsules, variants, store, hires, <id>)
+    python giveandgo-engine/tools/dev/marketing.py --only capsules  # key art, capsules, icon + store text
+    python giveandgo-engine/tools/dev/marketing.py --only store     # only the store text (steam-page.md / .json)
+    python giveandgo-engine/tools/dev/marketing.py --hires          # also capture the selected stills at 1920 x 1080 (stills/hires/<group>/)
+    python giveandgo-engine/tools/dev/marketing.py --pack           # zip the existing kit into presskit/<slug>-press-kit.zip
+    python giveandgo-engine/tools/dev/marketing.py --list           # show the plan
+    python giveandgo-engine/tools/dev/marketing.py --no-clips       # stills + capsules + store, no montage
 
 Folder layout (max 10 entries per folder): stills/<group>/, stills/hires/
 <group>/, clips/, capsules/ (9 PNGs + client-icon.ico), capsule-variants/
 (a/b/c key art + main capsule), store/, presskit/<slug>-press-kit.zip,
-showcase*.mp4, README.md. The canvas_items stretch scales the 1280 x 720
-canvas up to 1920 x 1080 for hires captures (capture.gd key `hires=1`).
+showcase*.mp4, README.md. Run from the game project root; the plan lives at
+tools/dev/marketing-plan.json and the captures are scaled to 1920 x 1080 for
+hires stills (capture.gd key `hires=1`).
 """
 from __future__ import annotations
 

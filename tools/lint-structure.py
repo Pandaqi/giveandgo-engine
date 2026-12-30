@@ -196,9 +196,9 @@ def collect_modules():
     return module_files, class_home
 
 
-def check_boundaries(game_allowed, game_nav, class_home):
+def check_boundaries(game_allowed, game_nav):
     violations = []
-    module_files, _homes = collect_modules()
+    module_files, class_home = collect_modules()
     declared_modules = set(ENGINE_ALLOWED) | set(game_allowed) | {"core"}
     for side, module, path in module_files:
         if module not in declared_modules:
@@ -249,7 +249,7 @@ def main():
         sys.exit(1)
     line_violations = check_line_limits()
     folder_violations = check_folder_entries()
-    boundary_violations, class_home = check_boundaries(game_allowed, game_nav, {})
+    boundary_violations, class_home = check_boundaries(game_allowed, game_nav)
     groups = [
         ("Line limit", line_violations),
         ("Folder entries", folder_violations),

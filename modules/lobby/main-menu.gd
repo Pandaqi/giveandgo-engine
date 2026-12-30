@@ -1,14 +1,14 @@
 class_name MainMenu
 extends Node
 ## Main menu of the game (the project's main scene). The play modes come from
-## the game's ModeCatalog (project setting `giveandgo/mode_catalog`, default
-## the Kickback! catalog); the Physics Lab sandbox (when the game has one), the
-## Settings panel and Quit follow. Play modes go to the shared login screen,
-## which hands the chosen seats to the mode scene. Mouse, keyboard and gamepad
-## all work; the menu is the only place before the one shared login screen.
+## the game's ModeCatalog (project setting `giveandgo/mode_catalog`); an
+## optional sandbox scene (project setting `giveandgo/lab_scene`), the Settings
+## panel and Quit follow. Play modes go to the shared login screen, which hands
+## the chosen seats to the mode scene. Mouse, keyboard and gamepad all work;
+## the menu is the only place before the one shared login screen.
 
 const LOGIN_SCENE := "res://giveandgo-engine/modules/lobby/login.tscn"
-const LAB_SCENE := "res://giveandgo-engine/modules/lab/lab.tscn"
+const LAB_SCENE_SETTING := "giveandgo/lab_scene"
 const UI_LAYER := 5
 const LAYOUT_SIZE := Vector2(1280.0, 720.0)
 const COLUMN_WIDTH := 420.0
@@ -38,11 +38,17 @@ func _ready() -> void:
 
 
 ## Catalog modes first (in catalog order), then lab (when present), settings, quit.
+## Optional sandbox scene after the catalog modes (project setting).
+func _lab_scene_path() -> String:
+	return str(ProjectSettings.get_setting(LAB_SCENE_SETTING, ""))
+
+
 func _build_entries() -> void:
 	_entries.clear()
 	for def in mode_catalog.ordered_modes():
 		_entries.append({"id": def.id, "label": def.label(), "note": def.note, "kind": &"mode"})
-	if ResourceLoader.exists(LAB_SCENE):
+	var lab_scene := _lab_scene_path()
+	if not lab_scene.is_empty() and ResourceLoader.exists(lab_scene):
 		_entries.append({"id": &"lab", "label": "PHYSICS LAB", "note": "Sandbox  ·  all balls and monsters", "kind": &"lab"})
 	_entries.append({"id": &"settings", "label": "SETTINGS", "note": "Sound, screen, controls and assists", "kind": &"settings"})
 	_entries.append({"id": &"quit", "label": "QUIT", "note": "Close the game", "kind": &"quit"})
@@ -207,7 +213,7 @@ func activate(id: StringName) -> void:
 			_goto(LOGIN_SCENE)
 		&"lab":
 			LobbySession.clear()
-			_goto(LAB_SCENE)
+			_goto(_lab_scene_path())
 		&"settings":
 			if settings_panel != null:
 				settings_panel.open()
