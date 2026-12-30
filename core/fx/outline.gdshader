@@ -16,8 +16,6 @@ uniform vec4 outline_color : source_color = vec4(0.035, 0.03, 0.06, 1.0);
 uniform int outline_px : hint_range(1, 4) = 2;
 uniform vec4 halo_color : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform int halo_px : hint_range(0, 4) = 0;
-uniform vec4 flash_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
-uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform bool tint_cloth = false;
 uniform int pattern_mode = 0;
 
@@ -46,7 +44,6 @@ void fragment() {
 		} else {
 			rgb = rgb * mod.rgb;
 		}
-		rgb = mix(rgb, flash_color.rgb, flash);
 		COLOR = vec4(rgb, tex.a * mod.a);
 	} else {
 		vec2 px = TEXTURE_PIXEL_SIZE;

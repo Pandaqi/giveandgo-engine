@@ -137,7 +137,8 @@ Name rules for what comes next:
   against spikes, kitchen pests and hazards.
 - **Content:** three kitchens (Mosslight Bistro, Hearthspice Kitchen,
   Moonpetal Patisserie) on the new `kitchen` theme group (vines, lanterns,
-  moonlit windows, shelves, crates, serving windows); 7 ingredients, 6 dishes
+  moonlit windows, shelves, crates, serving windows); 9 ingredients, 10 dishes
+  (three of them two-stage signature dishes)
   (Garden Stew, Hearth Pizza, Starberry Tart, Herb Omelette, Moon Melt,
   Starlight Custard) and the Poison Brew, all authored `BallSpec` data; 5
   customer kinds (regular, VIP, big eater, critic, rival) with patience and
@@ -145,7 +146,7 @@ Name rules for what comes next:
   pest monsters (slime, bat) from the shared enemy cast.
 - **Pass Play:** Foodball's Teamshot ruleset
   (`modules/foodball/data/teamshot.tres`, id `foodball`, title "FOODBALL PASS
-  PLAY") on the three kitchens with the six dish balls. **Pass Play of the
+  PLAY") on the three kitchens with every dish as a ball. **Pass Play of the
   Week** uses the shared seeded weekly mode and local leaderboard.
 - **Where it lives:** the sibling project `foodball/` (a Godot project on the
   same engine submodule, not inside Kickback!). Module
@@ -222,7 +223,7 @@ Kickback!.
   `modules/lobby/tests/test_teamshot.gd`. Capture scene key: `teamshot`.
 - **Foodball Pass Play ruleset:** `modules/foodball/data/teamshot.tres` (in
   the Foodball project): arenas Mosslight Bistro, Hearthspice Kitchen and
-  Moonpetal Patisserie; the six dish balls; enemies slime and bat. Catalog
+  Moonpetal Patisserie; every dish as a ball; enemies slime and bat. Catalog
   rows in `modules/foodball/data/modes.tres`: FOODBALL
   (`modules/foodball/foodball.tscn`), PASS PLAY and PASS PLAY OF THE WEEK
   (`modules/lobby/teamshot/teamshot.tscn` with that ruleset).
@@ -567,7 +568,7 @@ For any new game, mode or major feature in the franchise:
 | 2026-12 | **Steam art + store kit:** `tools/dev/steam-art.gd` draws the Go Crew hero key art and every Steam capsule/library art/page background/icon; `marketing.py` adds `capsules` and `store` groups and writes `store/steam-page.md` + `.json`. |
 | 2026-12 | **Submodule model:** `giveandgo-engine` is a git submodule at the root of every game repo (`giveandgo-engine/`), used directly at `res://giveandgo-engine/...`. Raw copy/sync removed. The engine owns shared modules, tools, the art toolkit + theme builder, dev pipeline and reference data; games own their modes, themes, art generators, catalogs and docs. |
 | 2026-12 | **Name swap:** the food game is **Foodball**; "Pass Play" now names Foodball's Teamshot mode (and "Pass Play of the Week" its seeded weekly row). Tossplay is dropped. |
-| 2026-12 | **Foodball shipped** as the second Give & Go game (sibling project `foodball/`): three kitchens, 7 ingredients, 6 dishes + poison, 5 customer kinds, Pass Play teamshot ruleset, weekly row. |
+| 2026-12 | **Foodball shipped** as the second Give & Go game (sibling project `foodball/`): three kitchens, 9 ingredients, 10 dishes + poison (3 signature dishes), 5 customer kinds, Pass Play teamshot ruleset, weekly row. |
 | 2026-12 | **Outlines + arrow + Foodball identity:** shared pixel-perfect outline shader (`core/fx/outline.gdshader` + `PixelOutline`) on players, monsters, balls/dishes, stations, customers and order icons; fixed right-pointing menu arrow icon; Foodball tickets show recipe cards (ingredients → dish) and Foodball owns its three kitchen themes, recipes and Pass Play catalog. |
 | 2026-12 | **Accessibility pass:** screen shake and flash strength, colour-blind team patterns (stripes, chevrons), large text, toggle aim, swapped gamepad buttons; shared `GameSettings` + settings panel. |
 | 2026-12 | **Game template refresh:** runnable `template/` project (director, authoring stub, Teamshot ruleset stub, marketing plan, contract tests) and the new-game checklist `docs/new-game.md`. |

@@ -251,9 +251,9 @@ contributions. A game ships Teamshot by authoring its own ruleset resource
 in its own `tools/authoring/` (Kickback!: `tools/authoring/author-modes.gd`,
 `kickback/data/teamshot.tres`; Foodball: `author-foodball.gd`,
 `modules/foodball/data/teamshot.tres`). Tests:
-`modules/lobby/tests/test_teamshot.gd`. Kickback! also authors
-`kickback/data/comeback.tres` (boomerang chain, Sun Temple arena; tested in
-`kickback/modules/lab/tests/test_comeback.gd`). A catalog row with
+`modules/lobby/tests/test_teamshot.gd`. A game can ship extra rulesets the
+same way (for example Kickback!'s comeback ruleset,
+`kickback/data/comeback.tres`). A catalog row with
 `weekly = true` opens the seeded weekly mode (`tests/test_weekly.gd`).
 
 ### Shared series layer: catalog, weekly, replay, accessibility
@@ -342,9 +342,8 @@ in its own `tools/authoring/` (Kickback!: `tools/authoring/author-modes.gd`,
 - `ArenaView` bakes the tile grid into one texture and draws it as wrapped
   copies. The look is layered from small tiles, never one big image: a
   640 × 360 painted backdrop (stretched to 1024 × 576), the autotile layer
-  from a 128 × 160 atlas, carved-glyph decor tiles over some interior blocks
-  (Mossy Ruins only; the other themes keep their original decor tiles),
-  deterministic per cell, and animated
+  from a 128 × 160 atlas, optional decor tiles over interior blocks (each
+  theme chooses its own), deterministic per cell, and animated
   accent-coloured fireflies on top. Atlas order: indices 0–15 autotiles by
   4-neighbour mask (N=1, E=2, S=4, W=8), 16 bouncy pad, 17 spikes, 18–19 decor.
 - The engine paints its reference theme (`modules/arenas/themes/reference/duel-court`,
@@ -532,8 +531,8 @@ up-right with P1), `ruleset=res://...tres` and `kitchen=N` (a mode with a
 `tools/dev/capture-scenes.json` and behaviour hooks in
 `tools/dev/capture-game.gd` (`scenes()`, `after_boot(scene_key, root, args)`,
 `advance_flow(...)`, `summary(root, scene_key)`, `goals(root, scene_key)`);
-Kickback! uses them for its campaign, arcade and lab scenes (`start`,
-`level`, `mode`, `unlock`, `map=1|2`, `sweep=1`, `debug=1`). The login still
+a game registers its own scenes and keys there (Kickback!: `start`, `level`,
+`mode`, `unlock`, `map=1|2`, `sweep=1`, `debug=1`). The login still
 joins demo seats on the login screen's own hub; menu and login are UI-only
 scenes without a stage.
 
@@ -545,9 +544,9 @@ goal points supplied by the capture driver (monsters, targets), runs into the
 nearest free ball to kick it with its body or dashes through it to catch it,
 carries it toward the goal and throws it with DASH. Its humanization adds
 reaction gaps, a short hold after a dash-catch and an aim beat before each
-throw (`kickback/modules/campaign/tests/test_humanized_bot.gd`). For targets
-on another tier it plans a BFS route over the same wrapping 2 × 2 air graph
-the arena gate checks (`BotNav.route`), steers to the next waypoint, and
+throw. For targets on another tier it plans a BFS route over the same
+wrapping 2 × 2 air graph the arena gate checks (`BotNav.route`), steers to
+the next waypoint, and
 falls back to the route whenever it gets stuck. It never moves the ball or
 removes monsters. `assist=1` (off by default) only keeps players invulnerable,
 so a tour can still reach later waves; `cheat=1` (off by default) teleports a

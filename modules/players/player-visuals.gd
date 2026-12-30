@@ -64,6 +64,18 @@ var _shadow_far_alpha: float = 0.12
 var _shadow_fade_distance: float = 320.0
 
 
+## Fresh cloth-tint outline material for one crew member: hard dark outline,
+## coloured halo, team colour on the cloth and the team pattern. Also used by
+## the key-art renderer (tools/dev/steam-art.gd), so the crew look has one
+## owner.
+static func crew_material() -> ShaderMaterial:
+	var mat := PixelOutline.unique_material(PixelOutline.WIDTH_DEFAULT, PixelOutline.DEFAULT_COLOR,
+		HALO_PX, Color(1.0, 1.0, 1.0, HALO_ALPHA))
+	mat.set_shader_parameter("tint_cloth", true)
+	mat.set_shader_parameter("pattern_mode", 0)
+	return mat
+
+
 func _init() -> void:
 	_shadow = Sprite2D.new()
 	_shadow.texture = _load_texture(SHADOW_PATH)
@@ -72,10 +84,7 @@ func _init() -> void:
 	_shadow.visible = false
 	add_child(_shadow)
 
-	_material = PixelOutline.unique_material(PixelOutline.WIDTH_DEFAULT, PixelOutline.DEFAULT_COLOR,
-		HALO_PX, Color(1.0, 1.0, 1.0, HALO_ALPHA))
-	_material.set_shader_parameter("tint_cloth", true)
-	_material.set_shader_parameter("pattern_mode", 0)
+	_material = crew_material()
 	_sprite = Sprite2D.new()
 	_sprite.material = _material
 	_sprite.position = Vector2(0.0, SPRITE_Y)

@@ -172,10 +172,7 @@ func _build(vp: SubViewport, lay: Dictionary) -> void:
 	for member: Dictionary in lay["crew"]:
 		var sprite := Sprite2D.new()
 		sprite.texture = _frame_texture(int(member["row"]), int(member["frame"]))
-		var mat := PixelOutline.unique_material(PixelOutline.WIDTH_DEFAULT, PixelOutline.DEFAULT_COLOR,
-			3, Color(1.0, 1.0, 1.0, 0.52))
-		mat.set_shader_parameter("tint_cloth", true)
-		sprite.material = mat
+		sprite.material = PlayerVisuals.crew_material()
 		sprite.modulate = member["color"]
 		sprite.flip_h = bool(member["flip"])
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
