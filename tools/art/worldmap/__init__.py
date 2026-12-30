@@ -18,7 +18,7 @@ import os
 
 from .icons import make_icons
 from .landmarks import make_landmarks
-from .layout import ANCHORS_TILES, OUT_DIR, TILE, _load_layout, _resolve, _save_layout
+from .layout import OUT_DIR, _load_layout, _resolve, _save_layout
 from .props import make_props
 from .tiles import make_tiles
 
@@ -43,6 +43,8 @@ def write_all(root):
     return len(files)
 
 
-def anchors():
-    """Landmark anchors in world pixels (shared with world-map.gd ANCHORS)."""
-    return [(tx * TILE + TILE // 2, ty * TILE + TILE // 2) for tx, ty in ANCHORS_TILES]
+def anchors(root="."):
+    """Landmark anchors in world pixels, read from the saved layout json."""
+    data, _path = _load_layout(root)
+    data = _resolve(data)
+    return [tuple(px) for px in data["anchors_px"]]

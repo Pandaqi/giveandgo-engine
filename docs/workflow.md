@@ -181,9 +181,15 @@ needs ffmpeg for OGG clips), then import, then authoring. The campaign
 world map follows the same rule: `tools/art/worldmap/` writes themed tile,
 prop and landmark spritesheets plus the editable
 `modules/campaign/data/world-map-layout.json` (40 × 80 grid: `1`–`9`, `A`
-biomes, `.` sea, `anchors`); `WorldMap` draws it with three `TileMapLayer`s
-(`Water`, `Ground`, `Decor`) built by `WorldMapTerrain`. Move tiles in the
-JSON, run `python tools/generate-assets.py map`, and the map changes.
+biomes, `.` sea, `anchors` tile pairs); `WorldMap` draws it with three
+`TileMapLayer`s (`Water`, `Ground`, `Decor`) built by `WorldMapTerrain`.
+Move tiles or landmarks in `grid` / `anchors` and run `python
+tools/generate-assets.py map` (it rebuilds `water`, `ground`, `decor` and
+`anchors_px`); `WorldMap` reads the landmark pixels straight from `anchors_px`
+(`WorldMap.anchor_for(index)`), with no hard-coded list, so editing `anchors_px`
+directly also moves sprites, plates, routes, click targets and the camera.
+Both `anchors` tiles and the `anchors_px` pixels that the game reads are in
+the same JSON.
 
 ## Capturing stills, clips and bot tours
 

@@ -1,10 +1,14 @@
 """World map layout: the editable ASCII biome grid and its resolved layers.
 
-modules/campaign/data/world-map-layout.json is the source of truth: 40 rows of
-80 chars ('1'..'9' and 'A' are the ten level biomes, '.' is deep sea) plus the
-ten anchor tiles. _default_grid() paints the starting world (regions, islets,
-bridges, coves); _resolve() turns the grid into water/ground tile ids and decor
-placements (x, y, prop id); _save_layout() writes it back with one row per line.
+modules/campaign/data/world-map-layout.json is the single source of truth:
+40 rows of 80 chars ('1'..'9' and 'A' are the ten level biomes, '.' is deep
+sea), the ten anchor tiles (`anchors`) and the derived `anchors_px` that the
+game reads for landmark sprites, plates, routes and the camera. The constants
+below (REGIONS, ISLETS, BRIDGES, COVES, ANCHORS_TILES) only seed a missing or
+incomplete layout; once the JSON exists, _resolve() rebuilds water/ground,
+decor and anchors_px from the edited grid + anchors, and _save_layout() writes
+it back with one row per line. Re-run `python tools/generate-assets.py map`
+after editing the grid or anchors.
 """
 import json
 import math
@@ -18,10 +22,8 @@ COLS, ROWS = 80, 40
 ATLAS_COLS = 8
 PROPS_COLS, PROPS_ROWS = 8, 3
 LANDMARK, LANDMARK_COUNT = 64, 10
-OUT_DIR = os.path.join("modules", "campaign", "art")
-LAYOUT_PATH = os.path.join("modules", "campaign", "data", "world-map-layout.json")
 LAND_CHARS = "123456789A"
-# Anchor tiles in campaign order: 1 Mossy Ruins .. 10 Desert Caravan.
+# Seed anchor tiles in campaign order: 1 Mossy Ruins .. 10 Desert Caravan.
 ANCHORS_TILES = [(7, 24), (14, 17), (22, 25), (29, 15), (36, 8), (43, 24), (51, 16), (59, 9), (65, 27), (73, 17)]
 # Biome land blobs (biome index, cx, cy, rx, ry) in tile coordinates.
 REGIONS = [(0, 7, 24, 6.0, 4.3), (1, 14, 17, 5.6, 4.2), (2, 22, 25, 6.0, 4.4), (3, 29, 15, 5.6, 4.0), (4, 36, 8, 5.6, 3.8),

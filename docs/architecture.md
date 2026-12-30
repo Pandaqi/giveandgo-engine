@@ -236,9 +236,13 @@ main menu; a loss keeps the same landmark selected).
   sprites, 2 per biome) and `world-map-landmarks.png` (ten 64 × 64 landmark
   sprites). The editable grid lives in
   `modules/campaign/data/world-map-layout.json`: 40 rows × 80 chars (`1`–`9`,
-  `A` = biome, `.` = sea), `anchors` tile pairs, plus resolved `water`,
-  `ground` and `decor` rows — move a few tiles there and the map changes after
-  `python tools/generate-assets.py map`. `WorldMapTerrain`
+  `A` = biome, `.` = sea), `anchors` tile pairs and `anchors_px` landmark
+  pixels, plus resolved `water`, `ground` and `decor` rows. Move tiles in
+  `grid` or landmarks in `anchors` and run `python tools/generate-assets.py
+  map` (it rebuilds the layers and `anchors_px`). `WorldMap` has no hard-coded
+  anchor list: `anchor_for(index)` reads `anchors_px` (or `anchors` tile
+  centres) from the JSON, so sprites, plates, routes, click targets and the
+  camera all follow the layout. `WorldMapTerrain`
   (`ui/world-map-terrain.gd`) builds the `TileSet` in code (two atlas sources)
   and fills three `TileMapLayer`s named `Water`, `Ground` and `Decor` under
   the world node. `WorldMapFx` (`ui/world-map-fx.gd`) draws animated dotted
@@ -583,7 +587,7 @@ the UI art, buttons and icons live under `core/ui/art/`.
   it matches any).
   `tools/check.sh fast` runs lint plus the arena, stage and campaign rule
   tests (~5 s) while iterating; `tools/check.sh full` runs import, authoring,
-  lint and every test before handing work over (218 tests in 35 files).
+  lint and every test before handing work over (219 tests in 35 files).
   `test_arenas.gd` asserts the arena gates on every shipped arena, plus
   accept/reject cases for gaps, gap depth and mirroring; `test_arena_gates.gd`
   covers the two-ended depth gate with asymmetric and mirrored rooms;
