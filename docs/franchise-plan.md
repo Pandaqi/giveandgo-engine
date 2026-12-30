@@ -3,9 +3,11 @@
 This is the constitution, design bible and roadmap of the **Give & Go**
 franchise. It covers every game shipped and planned, the shared framework,
 the names, the rules every game obeys, the visual style, the avatar crew and
-the marketing pipeline. Game-specific plans (`docs/mode-foodball.md`,
-`docs/mode-boomerang.md`, `docs/campaign-plan.md`) hang off this document;
-when they disagree with a shared rule here, this document wins.
+the marketing pipeline. Game-specific plans live in each game repo (for
+example `kickback/docs/campaign-plan.md`, `foodball/docs/foodball-plan.md`
+and `foodball/docs/roadmap.md`) and the shared concept note stays in
+`docs/mode-boomerang.md`. When a game plan disagrees with a shared rule here,
+this document wins.
 
 Status markers: **shipped** (exists in the repository today), **proposed**
 (agreed direction, not built), **idea** (open for discussion).
@@ -154,8 +156,9 @@ Name rules for what comes next:
 - **Role in the franchise:** proves the framework reuse claim: the second
   game is data, art, rules and a HUD on the shared stage, shell and Teamshot
   mode, with a new visual world (bistro interiors blended with nature).
-- **Docs:** `foodball/README.md`, `foodball/docs/foodball.md`. The original
-  design plan stays in [mode-foodball.md](mode-foodball.md).
+- **Docs:** `foodball/README.md`, `foodball/docs/foodball.md`,
+  `foodball/docs/roadmap.md`. The original design plan stays in
+  `foodball/docs/foodball-plan.md` (Foodball repo).
 
 ### 4.3 Comeback! (working concept: Boomerang) — proposed
 
