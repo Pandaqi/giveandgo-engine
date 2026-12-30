@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Keep the towerfall-like-games framework repo and the games that use it in sync.
+"""Keep the giveandgo-engine framework repo and the games that use it in sync.
 
-The framework repo sits inside a game project as `towerfall-like-games/`.
+The framework repo sits inside a game project as `giveandgo-engine/`.
 The list of shared files lives in `framework-files.json` next to this script.
 
 Commands (run from the game project, or through `tools/sync-framework.py`):
@@ -20,7 +20,7 @@ Commands (run from the game project, or through `tools/sync-framework.py`):
 Examples:
     python tools/sync-framework.py push
     python tools/sync-framework.py status
-    python towerfall-like-games/sync_framework.py pull ..\\new-game
+    python giveandgo-engine/sync_framework.py pull ..\\new-game
 """
 import argparse
 import json
@@ -110,7 +110,7 @@ def cmd_push(game_root, manifest):
             print("  drop    %s" % rel)
             removed += 1
     print("push complete: %d new, %d updated, %d removed, %d unchanged" % (copied, updated, removed, unchanged))
-    print("next: review with 'git -C towerfall-like-games status', commit and push the framework repo")
+    print("next: review with 'git -C giveandgo-engine status', commit and push the framework repo")
     return 0
 
 
@@ -173,7 +173,7 @@ def cmd_pull(target, manifest, force):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Sync the towerfall-like-games framework with a game project.")
+    parser = argparse.ArgumentParser(description="Sync the giveandgo-engine framework with a game project.")
     parser.add_argument("command", choices=["push", "pull", "status"])
     parser.add_argument("target", nargs="?", default=None, help="pull: game project folder (default: parent of the framework repo)")
     parser.add_argument("--force", action="store_true", help="pull: overwrite files that already exist")

@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://modules/arenas/themes/crystal-caverns/atlas.png" id="1_s5ah2"]
 [ext_resource type="Texture2D" path="res://modules/arenas/themes/crystal-caverns/background.png" id="2_ha7fq"]
-[ext_resource type="Script" path="res://modules/arenas/themes/tile-theme.gd" id="3_a3osy"]
+[ext_resource type="Script" path="res://core/art/tile-theme.gd" id="3_a3osy"]
 
 [resource]
 script = ExtResource("3_a3osy")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Objective structure gate for towerfall-like-games projects. Run from a project root:
+"""Objective structure gate for giveandgo-engine projects. Run from a project root:
 
     python tools/lint-structure.py
 
@@ -34,7 +34,7 @@ New games declare their own mode modules without touching this file. Create
 `nav_paths` adds modules a module may reference through scene path strings
 only. The keys of both objects are created if missing.
 
-A nested `towerfall-like-games/` folder (the framework checkout inside a game)
+A nested `giveandgo-engine/` folder (the framework checkout inside a game)
 is skipped everywhere. Exits with 0 when every rule holds, 1 otherwise.
 """
 import json
@@ -45,7 +45,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_LINES = 500
 MAX_ENTRIES = 10
-SKIP_DIRS = {"engines", ".godot", ".git", ".freebuff", "__pycache__", "_tmp_preview", "towerfall-like-games"}
+SKIP_DIRS = {"engines", ".godot", ".git", ".freebuff", "__pycache__", "_tmp_preview", "giveandgo-engine"}
 CODE_EXTENSIONS = {".gd", ".py"}
 COUNTED_ROOTS = ["core", "modules", "tools", "docs", "skills"]
 

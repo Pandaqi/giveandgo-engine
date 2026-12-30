@@ -13,17 +13,27 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
   the travel direction, so keep eyes, snouts and leading shapes on the right
   and trailing shapes (tails, wings) on the left.
 - `tools/art/arenas.py`: theme palettes and the shared atlas/decor/bouncy/
-  spike painters; five campaign themes as 4 × 5 autotile atlases plus
-  640 × 360 painted backdrops; arcade arenas; lab arena.
-- `tools/art/mossy.py`: the polished Mossy Ruins reference look (weathered
-  tiles with hanging moss, layered backdrop with moon, ruins, mist, vines).
+  spike painters; ten themes as 4 × 5 autotile atlases plus 640 × 360 painted
+  backdrops; arcade arenas; lab arena.
+- `tools/art/themes_classic.py`: the polished Mossy Ruins reference look
+  (weathered tiles with hanging moss, layered backdrop with moon, ruins, mist,
+  vines) and Sky Citadel (gilt palace tiles, sunset floating islands and
+  citadel towers).
 - `tools/art/themes_extra.py`: to the same standard, Crystal Caverns (crystal
   tiles, cave with glowing crystals), Ember Keep (ember-lit basalt, fortress
   at sunset) and Frozen Spire (snow-capped ice tiles, aurora and spire
-  mountains). `tools/art/sky_theme.py` paints Sky Citadel (gilt palace tiles,
-  sunset floating islands and citadel towers). Every theme has its own solid
-  tile painter and backdrop; runes are carved on a dark plate so they read on
-  any brick.
+  mountains).
+- `tools/art/themes_more.py`: the five newer themes — Sunken Galleon
+  (waterlogged planks, reef backdrop), Clockwork Foundry (brass plates, giant
+  gears), Thornwood Canopy (bark tiles, autumn leaf caps, sunset forest),
+  Neon Rooftops (dark slate with neon trim, rainy skyline) and Desert Caravan
+  (sandstone with turquoise inlay, dunes and pyramids).
+- `tools/art/worldmap/` package: the tiled campaign world map — terrain
+  spritesheet, decor prop spritesheet, 10 landmark sprites, mode/lock/check
+  icons and the editable layout JSON
+  (`modules/campaign/data/world-map-layout.json`).
+- Every theme has its own solid tile painter and backdrop; runes are carved on
+  a dark plate so they read on any brick.
 - Themes and look tuning: `tools/authoring/author-specs.gd` (`ThemeDef`), arena
   layouts in `tools/authoring/arena-campaign.gd` and `author-arenas.gd`,
   `core/tuning/sections/feedback-tune.gd` (colors, particle counts, popups).

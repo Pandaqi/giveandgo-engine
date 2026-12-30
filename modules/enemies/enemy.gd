@@ -97,7 +97,7 @@ func spawn_at(world_position: Vector2, rng: RandomNumberGenerator, enemy_speed_s
 	_kill_tween()
 	global_position = TileMover.depenetrate(grid, grid.wrap_point(world_position), half_extents())
 	previous_position = global_position
-	reset_physics_interpolation()
+	WrapSnap.reset(self)
 	velocity = Vector2.ZERO
 	target_position = global_position
 	speed_scale = maxf(enemy_speed_scale, 0.05)

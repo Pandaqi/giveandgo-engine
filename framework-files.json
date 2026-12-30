@@ -1,6 +1,6 @@
 {
-  "name": "towerfall-like-games",
-  "description": "Shared framework files. 'shared' paths are mirrored between the framework repo and every game that contains it (push: game -> framework, pull: framework -> game). 'framework_only' files live only here and are never overwritten by push. 'pull_extras' are framework-only files that pull copies into a new game.",
+  "name": "giveandgo-engine",
+  "description": "Shared Kickback framework files (repo: Pandaqi/giveandgo-engine). 'shared' paths are mirrored between the framework repo and every game that contains it (push: game -> framework, pull: framework -> game). 'framework_only' files live only here and are never overwritten by push. 'pull_extras' are framework-only files that pull copies into a new game. Before starting work in a game, pull the latest framework checkout and check `sync-framework.py status`; before handing work over, push shared changes, commit and push this repo.",
   "shared": [
     "core",
     "modules/arenas",
@@ -30,7 +30,12 @@
     "tools/art/player_sprites.py",
     "tools/art/arenas.py",
     "tools/dev/arena-draft.gd",
-    "tools/dev/compile-all.gd"
+    "tools/dev/compile-all.gd",
+    "tools/art/themes_classic.py",
+    "tools/art/themes_extra.py",
+    "tools/art/themes_more.py",
+    "tools/art/worldmap",
+    "tools/generate-assets.py"
   ],
   "framework_only": [
     ".gitignore",
@@ -40,11 +45,15 @@
     "docs/new-game.md",
     "template",
     "tools/lint-structure.py",
-    "tools/dev/arena-report.gd"
+    "tools/dev/arena-report.gd",
+    "tools/sync-framework.py"
   ],
   "pull_extras": [
     "tools/lint-structure.py",
-    "docs/new-game.md"
+    "docs/new-game.md",
+    ".gitignore",
+    "tools/sync-framework.py",
+    "tools/author-resources.gd"
   ],
   "template_project": "template/project.godot",
   "ignore_names": [

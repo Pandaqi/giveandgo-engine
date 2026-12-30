@@ -101,18 +101,25 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
 
 ## Starting the next game in the series
 
+- **Framework first:** before any work on a game, update its framework
+checkout (`git -C giveandgo-engine pull --ff-only`) and check
+`python tools/sync-framework.py status`; pull shared files into the game with
+`python giveandgo-engine/sync_framework.py pull . --force` when the framework
+is ahead. Never start or hand off work with the framework out of sync.
 - Read [series-kit.md](series-kit.md): it lists what is reusable as-is, what
-the kit still lacks, the shared `towerfall-like-games` framework repo and the
-step-by-step recipe for a new game. Shipped mode plans live in
-[docs/mode-foodball.md](mode-foodball.md) (Overcooked + Towerfall food
-service) and [docs/mode-boomerang.md](mode-boomerang.md) (throw pathing,
-one-throw combos, catching the return).
-- Shared files (anything matched by `towerfall-like-games/framework-files.json`)
+the kit still lacks, the shared `giveandgo-engine` framework repo
+(`Pandaqi/giveandgo-engine`) and the step-by-step recipe for a new game.
+Shipped mode plans live in [docs/mode-foodball.md](mode-foodball.md)
+(Overcooked + Towerfall food service) and
+[docs/mode-boomerang.md](mode-boomerang.md) (throw pathing, one-throw combos,
+catching the return).
+- Shared files (anything matched by `giveandgo-engine/framework-files.json`)
 are mirrored into the framework repo: after editing them run
 `python tools/sync-framework.py push`, confirm `python tools/sync-framework.py
-status` reports in sync, and commit/push the nested `towerfall-like-games/`
-repo. Never remove `towerfall-like-games/.gdignore`: it keeps Godot from
-importing the nested framework copy.
+status` reports in sync, then `git -C giveandgo-engine add -A && git -C
+giveandgo-engine commit && git -C giveandgo-engine push` before handing work
+over. Never remove `giveandgo-engine/.gdignore`: it keeps Godot from importing
+the nested framework copy.
 - New side modes are linked from the world map as data: add a `ModeLink` to
 `CampaignSpec.links` in `tools/authoring/author-campaign.gd`, register the
 module in `ALLOWED` / `NAV_PATHS` in `tools/lint-structure.py`, and guard the
@@ -152,12 +159,13 @@ order (bonus life, revive, shield, score).
 
 ## Adding a theme or arena look
 
-Themes are drawn in `tools/art/arenas.py` (shared atlas painter),
-`tools/art/mossy.py` (Mossy Ruins), `tools/art/themes_extra.py` (Crystal
-Caverns, Ember Keep, Frozen Spire) and `tools/art/sky_theme.py` (Sky Citadel):
-a 4 × 5 autotile atlas plus a painted 640 × 360 backdrop, described in
-`tools/authoring/author-specs.gd` (`ThemeDef`: accent color, theme
-resource). Mossy
+Themes are drawn in `tools/art/arenas.py` (palettes + shared atlas painter),
+`tools/art/themes_classic.py` (Mossy Ruins, Sky Citadel),
+`tools/art/themes_extra.py` (Crystal Caverns, Ember Keep, Frozen Spire) and
+`tools/art/themes_more.py` (Sunken Galleon, Clockwork Foundry, Thornwood
+Canopy, Neon Rooftops, Desert Caravan): a 4 × 5 autotile atlas plus a painted
+640 × 360 backdrop, described in `tools/authoring/author-specs.gd` (`ThemeDef`:
+accent color, theme resource). `TileTheme` lives in `core/art/tile-theme.gd`. Mossy
 Ruins is the reference standard: layered pixel backdrop with lit windows,
 banners, light shafts, glowing mushrooms and fireflies; weathered tiles with
 moss caps, cast shadows and flowers; carved stone glyph decor (Mossy Ruins
@@ -169,7 +177,13 @@ tilemaps and small atlas sprites. Player sheets live in
 `tools/art/player_sprites.py`; monsters and FX in `tools/art/sprites.py`. The
 generator is idempotent and byte-compares before writing: rebuild only the
 area you touched (`python tools/generate-assets.py themes=mossy-ruins sprites`,
-needs ffmpeg for OGG clips), then import, then authoring.
+needs ffmpeg for OGG clips), then import, then authoring. The campaign
+world map follows the same rule: `tools/art/worldmap/` writes themed tile,
+prop and landmark spritesheets plus the editable
+`modules/campaign/data/world-map-layout.json` (40 × 80 grid: `1`–`9`, `A`
+biomes, `.` sea, `anchors`); `WorldMap` draws it with three `TileMapLayer`s
+(`Water`, `Ground`, `Decor`) built by `WorldMapTerrain`. Move tiles in the
+JSON, run `python tools/generate-assets.py map`, and the map changes.
 
 ## Capturing stills, clips and bot tours
 

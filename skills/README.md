@@ -30,6 +30,14 @@ it points to it.
 
 ## Hard rules that apply to every role
 
+- **Framework first, framework last.** Before starting work, update the
+  framework checkout (`git -C giveandgo-engine pull --ff-only`) and check
+  `python tools/sync-framework.py status`; pull shared files into the game
+  when the framework is ahead (`python giveandgo-engine/sync_framework.py pull
+  . --force`). Before handing work over, push shared changes
+  (`python tools/sync-framework.py push`), confirm `status` is in sync, and
+  commit and push `giveandgo-engine/` so every Give & Go game stays on the
+  latest framework.
 - No code file over 500 lines. No folder with more than 10 entries (files or
   folders). Check with `python tools/lint-structure.py`.
 - Feature-first folders: each module under `modules/` owns its scripts, data,

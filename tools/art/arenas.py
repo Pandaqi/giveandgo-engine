@@ -9,9 +9,9 @@ import os
 import random
 import zlib
 
-from mossy import mossy_background, mossy_solid_tile
+import themes_classic
 import themes_extra
-import sky_theme
+import themes_more
 from raster import Image, rgba, with_alpha, mix, shade, darken, lighten
 
 TILE = 32
@@ -65,13 +65,55 @@ THEMES = {
         "layers": [(rgba(250, 214, 188), 252, 26, 70, 72), (rgba(246, 190, 168), 300, 20, 52, 58), (rgba(255, 232, 210), 336, 10, 26, 84)],
         "sparkle": rgba(255, 246, 208), "style": "sky",
     },
+    "sunken-galleon": {
+        "base": rgba(86, 116, 112), "shade": rgba(44, 72, 78), "light": rgba(146, 172, 158), "mortar": rgba(20, 34, 42),
+        "cap": rgba(64, 168, 152), "cap_hi": rgba(168, 240, 216), "cap_bump": rgba(38, 118, 112),
+        "side": rgba(66, 94, 96), "bottom": rgba(24, 40, 50), "outline": rgba(10, 20, 30),
+        "bouncy": rgba(96, 226, 214), "accent": rgba(126, 236, 218),
+        "sky_top": rgba(6, 28, 46), "sky_bottom": rgba(22, 84, 92), "layers": [],
+        "sparkle": rgba(170, 240, 236), "style": "galleon", "decor": "glyph",
+    },
+    "clockwork-foundry": {
+        "base": rgba(168, 112, 60), "shade": rgba(112, 68, 42), "light": rgba(236, 190, 108), "mortar": rgba(48, 28, 22),
+        "cap": rgba(228, 180, 86), "cap_hi": rgba(255, 238, 170), "cap_bump": rgba(172, 116, 52),
+        "side": rgba(140, 90, 52), "bottom": rgba(54, 32, 26), "outline": rgba(28, 14, 12),
+        "bouncy": rgba(255, 186, 64), "accent": rgba(255, 196, 88),
+        "sky_top": rgba(26, 16, 20), "sky_bottom": rgba(96, 54, 36), "layers": [],
+        "sparkle": rgba(255, 220, 140), "style": "clockwork", "decor": "glyph",
+    },
+    "thornwood-canopy": {
+        "base": rgba(112, 74, 58), "shade": rgba(72, 44, 44), "light": rgba(176, 122, 84), "mortar": rgba(40, 22, 26),
+        "cap": rgba(214, 118, 44), "cap_hi": rgba(255, 198, 92), "cap_bump": rgba(150, 66, 40),
+        "side": rgba(92, 58, 50), "bottom": rgba(42, 24, 30), "outline": rgba(24, 12, 18),
+        "bouncy": rgba(255, 172, 62), "accent": rgba(255, 186, 84),
+        "sky_top": rgba(48, 26, 66), "sky_bottom": rgba(250, 148, 86), "layers": [],
+        "sparkle": rgba(255, 226, 160), "style": "canopy", "decor": "glyph",
+    },
+    "neon-rooftops": {
+        "base": rgba(46, 48, 86), "shade": rgba(26, 26, 56), "light": rgba(98, 92, 150), "mortar": rgba(12, 10, 30),
+        "cap": rgba(255, 72, 168), "cap_hi": rgba(128, 250, 255), "cap_bump": rgba(150, 60, 190),
+        "side": rgba(36, 36, 72), "bottom": rgba(14, 12, 36), "outline": rgba(6, 6, 20),
+        "bouncy": rgba(255, 86, 188), "accent": rgba(102, 238, 255),
+        "sky_top": rgba(6, 4, 24), "sky_bottom": rgba(46, 26, 96), "layers": [],
+        "sparkle": rgba(144, 240, 255), "style": "neon", "decor": "glyph",
+    },
+    "desert-caravan": {
+        "base": rgba(212, 164, 86), "shade": rgba(158, 106, 58), "light": rgba(252, 220, 150), "mortar": rgba(92, 56, 36),
+        "cap": rgba(246, 208, 128), "cap_hi": rgba(255, 244, 196), "cap_bump": rgba(206, 150, 76),
+        "side": rgba(186, 134, 70), "bottom": rgba(112, 68, 44), "outline": rgba(48, 28, 22),
+        "bouncy": rgba(64, 210, 204), "accent": rgba(76, 220, 208),
+        "sky_top": rgba(18, 92, 120), "sky_bottom": rgba(255, 178, 112), "layers": [],
+        "sparkle": rgba(255, 240, 190), "style": "sandstone", "decor": "glyph",
+    },
 }
 
 
 def _solid_tile(theme, mask, seed):
     style = theme.get("style", "mossy")
     if style == "mossy":
-        return mossy_solid_tile(theme, mask, seed)
+        return themes_classic.mossy_solid_tile(theme, mask, seed)
+    if style in themes_more.TILE_STYLES:
+        return themes_more.new_solid_tile(theme, mask, seed, style)
     return themes_extra.themed_solid_tile(theme, mask, seed, style)
 
 
@@ -276,9 +318,12 @@ def _draw_layer(img, color, base_y, h_min, h_max, col_w, rng, outline_col=None):
 def build_background(theme_name):
     theme = THEMES[theme_name]
     if theme_name == "mossy-ruins":
-        return mossy_background(theme)
+        return themes_classic.mossy_background(theme)
     extra = {"crystal-caverns": themes_extra.crystal_background, "ember-keep": themes_extra.ember_background,
-             "frozen-spire": themes_extra.frozen_background, "sky-citadel": sky_theme.sky_background}
+             "frozen-spire": themes_extra.frozen_background, "sky-citadel": themes_classic.sky_background,
+             "sunken-galleon": themes_more.sunken_background, "clockwork-foundry": themes_more.clockwork_background,
+             "thornwood-canopy": themes_more.canopy_background, "neon-rooftops": themes_more.neon_background,
+             "desert-caravan": themes_more.desert_background}
     if theme_name in extra:
         return extra[theme_name](theme)
     rng = random.Random(theme_name)

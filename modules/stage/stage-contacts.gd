@@ -277,7 +277,7 @@ func clamp_balls() -> void:
 		var clamped := stage.grid.wrap_point(ball.global_position)
 		if clamped.distance_squared_to(ball.global_position) > 0.01:
 			ball.global_position = clamped
-			ball.reset_physics_interpolation()
+			WrapSnap.reset(ball)
 
 
 func on_goal_triggered(goal: Goal, spec: GoalSpec, slot: int) -> void:

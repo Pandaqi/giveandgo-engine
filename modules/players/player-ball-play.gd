@@ -22,6 +22,14 @@ var move_locked: bool = false
 var _throw_needs_release: bool = false
 ## Smoothed raw aim before aim assist (keyboard 8-way keys sweep through angles).
 var _raw_aim: Vector2 = Vector2.RIGHT
+## Skill-tempo timers: perfect catch and pass reception throw boosts.
+var _tempo: PlayerTempo = PlayerTempo.new()
+## Buffered GRAB press: retried while it is live, so a ball arriving right
+## after the press is still caught.
+var _grab_buffer_left: float = 0.0
+## Buffered THROW press (separate throw button): a catch landing while it is
+## live throws at once.
+var _throw_buffer_left: float = 0.0
 
 
 func _init(owner_player: Player) -> void:
@@ -37,6 +45,9 @@ func begin_tick(delta: float = 0.0) -> void:
 		return
 	var intent := player.intent
 	_prune_held()
+	_tempo.tick(delta)
+	_grab_buffer_left = maxf(0.0, _grab_buffer_left - delta)
+	_throw_buffer_left = maxf(0.0, _throw_buffer_left - delta)
 	# 360 degree aim: pointer (mouse), right stick (gamepad), 8-way movement
 	# keys, or the last aim direction when there is no aim input at all.
 	var stick_active := intent.has_aim_stick and intent.stick_vector().length() >= AimMath.STICK_DEADZONE
@@ -61,10 +72,18 @@ func begin_tick(delta: float = 0.0) -> void:
 		aim_direction = assisted(aim_direction, false)
 	player._aim_direction = aim_direction
 	# GRAB button (3- and 4-button setups): pick up a free ball in reach. It
-	# also works while holding, adding another ball to the stack.
+	# also works while holding, adding another ball to the stack. A press that
+	# found nothing is buffered for `throw_buffer_time` and retried each tick.
 	if intent.grab_pressed:
-		_try_grab(tune)
+		if not _try_grab(tune):
+			_grab_buffer_left = tune.throw_buffer_time
+	elif not player._holding and _grab_buffer_left > 0.0:
+		if _try_grab(tune):
+			_grab_buffer_left = 0.0
 	if not player._holding:
+		# Buffer a separate THROW press made just before the catch lands.
+		if intent.throw_pressed and not intent.dash_is_throw and tune.throw_buffer_time > 0.0:
+			_throw_buffer_left = tune.throw_buffer_time
 		aiming = false
 		move_locked = false
 		player.place_hold_anchors(aim_direction, tune.hold_aim_shift)
@@ -121,6 +140,9 @@ func cancel_aim() -> void:
 	aiming = false
 	move_locked = false
 	_throw_needs_release = false
+	_tempo.reset()
+	_grab_buffer_left = 0.0
+	_throw_buffer_left = 0.0
 
 
 ## Called when a dash starts. If the dash began empty-handed, releasing the
@@ -196,29 +218,42 @@ func _try_grab(tune: PlayerTune) -> bool:
 
 ## One dash catches at most one ball: the nearest free ball the player's
 ## swept path touched this tick (or touches during the post-dash grace),
-## with a short look-ahead so fast same-direction balls are caught too.
+## with a short look-ahead so fast same-direction balls are caught too. A
+## catch in the final part of the grace window is a perfect catch (arms a
+## faster next throw). A fast ball (volley_min_speed or more) is volleyed
+## instead: redirected with the player's momentum and left free.
 func _try_dash_catch(tune: PlayerTune) -> bool:
-	if not player.has_room_for_ball():
-		return false
 	var grid := player.grid
 	var lead: float = tune.grab_lead_time
 	var move: Vector2 = grid.nearest_delta(player._prev_position, player.global_position)
+	var late_grace := player._dash_left <= 0.0 and player._dash_grace_left > 0.0 and tune.dash_catch_grace > 0.0 \
+		and player._dash_grace_left <= tune.dash_catch_grace * tune.perfect_catch_fraction
+	var can_catch := player.has_room_for_ball()
 	var best: Ball = null
 	var best_distance := INF
+	var volleyed := false
 	for ball in player.balls:
-		if not _is_catchable(ball):
+		if ball == null or not is_instance_valid(ball) or ball.tune == null or not ball.is_free():
 			continue
 		var reach: float = tune.body_radius + ball.radius() + tune.catch_slack
 		var to_ball: Vector2 = grid.nearest_delta(player._prev_position, ball.global_position) + ball.velocity * lead
 		var distance: float = SegmentMath.wrapped_sweep_distance(move, to_ball)
 		if distance > reach:
 			continue
+		if _is_volley(ball, tune):
+			if _do_volley(ball, tune, reach):
+				volleyed = true
+			continue
+		if not can_catch or not _is_catchable(ball):
+			continue
 		if distance < best_distance:
 			best = ball
 			best_distance = distance
-	if best == null:
-		return false
-	return catch_ball(best)
+	if best != null:
+		if late_grace:
+			_tempo.on_perfect_catch(tune)
+		return catch_ball(best)
+	return volleyed
 
 
 func _is_catchable(ball: Ball) -> bool:
@@ -244,7 +279,22 @@ func catch_ball(ball: Ball) -> bool:
 	if player._visuals != null:
 		player._visuals.on_catch()
 	player.caught_ball.emit(player.slot, ball.global_position)
+	# A THROW press buffered just before the catch fires straight away.
+	if _throw_buffer_left > 0.0:
+		_throw_buffer_left = 0.0
+		throw_held()
 	return true
+
+
+## Clean pass received from a teammate: refill the dash and arm the pass
+## throw boost (PlayerTune Tempo group).
+func on_pass_received() -> void:
+	var tune := player.tune
+	if tune == null:
+		return
+	_tempo.on_pass_received(tune)
+	player._dash_cd_left = 0.0
+	player._dashes_left = maxi(player._dashes_left, tune.max_air_dashes)
 
 
 ## Automatic kick: every free ball whose circle touches the player body (or
@@ -260,15 +310,58 @@ func _body_kick(tune: PlayerTune) -> void:
 		if SegmentMath.wrapped_sweep_distance(move, to_ball) > reach + KICK_SLOP:
 			continue
 		var ball_position := ball.global_position
+		var ball_speed := ball.velocity.length()
 		var bounced := ball.try_body_bounce(
 			player.global_position, player.velocity, player.slot, reach,
 			tune.body_kick_push, tune.body_kick_restitution, tune.body_kick_cooldown
 		)
 		if bounced:
+			# Airborne volley: a fast ball is redirected harder off the body.
+			if _can_volley_speed(ball_speed, tune) and not player.is_on_floor_state():
+				_apply_volley_boost(ball, tune)
 			player.did_kick = true
 			if player._visuals != null:
 				player._visuals.on_kick(player.facing, 0.6)
 			player.kicked_ball.emit(player.slot, ball_position)
+
+
+func _can_volley_speed(speed: float, tune: PlayerTune) -> bool:
+	return tune.volley_min_speed > 0.0 and speed >= tune.volley_min_speed
+
+
+## A fast free ball touched while dashing or airborne is a volley, not a
+## catch or a plain body kick.
+func _is_volley(ball: Ball, tune: PlayerTune) -> bool:
+	if not _can_volley_speed(ball.velocity.length(), tune):
+		return false
+	return player.in_dash_window() or not player.is_on_floor_state()
+
+
+## Volley: bounce the ball off the body with the player's momentum, then add
+## the volley speed boost (clamped to the ball's top speed).
+func _do_volley(ball: Ball, tune: PlayerTune, reach: float) -> bool:
+	var ball_position := ball.global_position
+	var bounced := ball.try_body_bounce(
+		player.global_position, player.velocity, player.slot, reach,
+		tune.body_kick_push, tune.body_kick_restitution, tune.body_kick_cooldown
+	)
+	if not bounced:
+		return false
+	_apply_volley_boost(ball, tune)
+	player.did_kick = true
+	if player._visuals != null:
+		player._visuals.on_kick(player.facing, 0.8)
+	player.kicked_ball.emit(player.slot, ball_position)
+	return true
+
+
+func _apply_volley_boost(ball: Ball, tune: PlayerTune) -> void:
+	if ball.velocity.length_squared() < 0.01 or tune.volley_boost <= 1.0:
+		return
+	var boosted := ball.velocity * tune.volley_boost
+	if ball.spec != null and ball.tune != null:
+		boosted = boosted.limit_length(ball.spec.max_speed(ball.tune))
+	ball.velocity = boosted
 
 
 func _is_held(ball: Ball) -> bool:
@@ -326,7 +419,8 @@ func throw_held() -> void:
 		return
 	var tune := player.tune
 	var throw_dir := assisted(player._aim_direction, true)
-	var base_launch := KickMath.launch_velocity(throw_dir, tune.throw_up_bias, tune.throw_speed, player.velocity, tune.throw_velocity_inherit)
+	var throw_speed := tune.throw_speed * _tempo.throw_speed_scale(tune)
+	var base_launch := KickMath.launch_velocity(throw_dir, tune.throw_up_bias, throw_speed, player.velocity, tune.throw_velocity_inherit)
 	var launch := ball.launch_velocity(base_launch)
 	var anchor := ball.anchor_node()
 	var position := TileMover.wrap_point(player.grid, anchor.global_position)
@@ -335,6 +429,7 @@ func throw_held() -> void:
 	player.sync_holding()
 	_place_held_balls()
 	if released:
+		_tempo.consume_throw()
 		player.did_throw = true
 		if player._visuals != null:
 			player._visuals.on_throw()

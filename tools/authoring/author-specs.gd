@@ -29,6 +29,11 @@ static func _theme_defs() -> Array[ThemeDef]:
 		ThemeDef.new("ember-keep", "Ember Keep", Color(1.0, 0.68, 0.35, 1.0)),
 		ThemeDef.new("frozen-spire", "Frozen Spire", Color(0.72, 0.9, 1.0, 1.0)),
 		ThemeDef.new("sky-citadel", "Sky Citadel", Color(1.0, 0.86, 0.55, 1.0)),
+		ThemeDef.new("sunken-galleon", "Sunken Galleon", Color(0.49, 0.93, 0.85, 1.0)),
+		ThemeDef.new("clockwork-foundry", "Clockwork Foundry", Color(1.0, 0.77, 0.35, 1.0)),
+		ThemeDef.new("thornwood-canopy", "Thornwood Canopy", Color(1.0, 0.58, 0.28, 1.0)),
+		ThemeDef.new("neon-rooftops", "Neon Rooftops", Color(1.0, 0.36, 0.72, 1.0)),
+		ThemeDef.new("desert-caravan", "Desert Caravan", Color(0.35, 0.88, 0.82, 1.0)),
 	]
 
 

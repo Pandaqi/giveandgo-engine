@@ -79,7 +79,6 @@ var _dash_dir: Vector2 = Vector2.RIGHT
 var _wall_stick_left: float = 0.0
 var _blink_delta: float = 0.0
 var _prev_position: Vector2 = Vector2.ZERO
-
 func setup(player_slot: int, player_tune: PlayerTune, ball_physics_tune: BallTune) -> void:
 	slot = player_slot
 	tune = player_tune
@@ -153,6 +152,10 @@ func set_balls(ball_list: Array[Ball]) -> void:
 ## Takes a free ball straight into the player's hands (tests, powerups).
 func take_ball(ball: Ball) -> bool:
 	return _ball_play.catch_ball(ball)
+## Clean pass received: refills the dash and boosts the next throw.
+func grant_pass_tempo() -> void:
+	if _ball_play != null:
+		_ball_play.on_pass_received()
 func half_extents() -> Vector2:
 	if tune == null:
 		return GameSizes.PLAYER_SIZE * 0.5

@@ -11,7 +11,8 @@ cheap, and the exact steps for building the next one.
 | --- | --- | --- |
 | Tile arena, wrapping gaps, carving + mirroring, arena gate rules | `modules/arenas/` (`ArenaSpec`, `ArenaRules`, `MapBuilder`), `tools/authoring/arena-gates.gd` | as-is; add a campaign arena entry in `arena-campaign.gd` (or build one in `author-arenas.gd`) |
 | Actors, ball physics, body kicks, swept contacts, catch, 360° aim/throw, stomp, respawn | `modules/players/`, `modules/balls/`, `modules/stage/` | as-is |
-| Enemies + behaviours (slime, bat, shellback, spitter, grub, mole, crow, wisp, pod) | `modules/enemies/` | as-is; add a behaviour script + `EnemySpec` for new foes (optional `try_dodge` / `on_defeated` hooks, special-move fields in `EnemySpec`) |
+| Enemies + behaviours (slime, bat, shellback, spitter, grub, mole, crow, wisp, pod) | `modules/enemies/` | as-is; data-driven specs + behaviour scripts: add a behaviour script, register it in `EnemyBehaviors` and fill an `EnemySpec` (mobility category, special-move fields, optional `try_dodge` / `on_defeated` hooks) |
+| 10 arena themes (tiles + backdrops) and the tiled world-map toolkit | `modules/arenas/themes/`, `tools/art/{arenas,themes_classic,themes_extra,themes_more,worldmap}`, `tools/art/worldmap/` | as-is: five of the themes (Sunken Galleon, Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert Caravan) are spare reference looks no other game uses yet; the world-map generator and layout JSON show how to build a layered tilemap world |
 | Gates/boons (speed, ward, extra ball) | `modules/goals/` | as-is; add a `GoalSpec` + small rule hook for new boons |
 | Shared stage, feedback, camera, hit-stop, audio, input hub, debug | `modules/stage/game-stage.gd`, `core/{input,fx,audio,tuning}/` | as-is |
 | Mode shell: pause menu, join cards, results panel, debug/tuning chrome | `core/ui/{pause-menu,join-cards,results-panel}.gd`, `modules/stage/game-chrome.gd` | as-is |
@@ -26,34 +27,43 @@ cheap, and the exact steps for building the next one.
 
 ## Shared framework repository
 
-The reusable part of this project lives in its own GitHub repo,
-`Pandaqi/towerfall-like-games`, checked out inside the game as
-`towerfall-like-games/` (a nested git repo ignored by the game's git and
-lint, with `.gdignore` so Godot does not import it). `framework-files.json`
-lists the shared paths (`core/`, the shared modules, authoring tools, art
-toolkit, skills and shared docs); `tools/sync-framework.py` wraps the
-framework's `sync_framework.py`:
+The franchise is **Give & Go** (the first game is *Kickback!*; the name is the
+pass-and-move play: give the ball, then go). Its reusable part lives in its own
+GitHub repo, **`Pandaqi/giveandgo-engine`**,
+checked out inside the game as `giveandgo-engine/` (a nested git repo ignored
+by the game's git and lint, with `.gdignore` so Godot does not import it).
+`framework-files.json` lists the shared paths (`core/`, the shared modules
+and all 10 arena themes, authoring tools, the full art toolkit including
+theme painters and the tiled world-map generator, `generate-assets.py`,
+skills and shared docs); `tools/sync-framework.py` wraps the framework's
+`sync_framework.py`:
 
 ```bash
 python tools/sync-framework.py status   # list differences; exit 1 when out of sync
 python tools/sync-framework.py push     # game shared files -> framework (mirror)
-python towerfall-like-games/sync_framework.py pull ..\\new-game --project
+python giveandgo-engine/sync_framework.py pull ..\\new-game --project
 ```
 
 A new game clones the framework into its folder and pulls it in:
 
 ```bash
-git clone https://github.com/Pandaqi/towerfall-like-games.git my-game/towerfall-like-games
+git clone https://github.com/Pandaqi/giveandgo-engine.git my-game/giveandgo-engine
 cd my-game
-python towerfall-like-games/sync_framework.py pull . --project
+python giveandgo-engine/sync_framework.py pull . --project
 ```
 
-`pull` copies the shared files plus `tools/lint-structure.py` and
-`docs/new-game.md` (existing files are skipped unless `--force`);
+`pull` copies the shared files plus `tools/lint-structure.py`,
+`docs/new-game.md`, `.gitignore`, `tools/sync-framework.py` and
+`tools/author-resources.gd` (existing files are skipped unless `--force`);
 `--project` drops `template/project.godot` in place when the project has
 none. `.import` files are not synced (Godot regenerates them per project).
-After changing a shared file in the game, run `push`, then commit and push
-`towerfall-like-games/`.
+
+**Every agent working on a game starts by updating the framework:**
+`git -C giveandgo-engine pull --ff-only`, then `python tools/sync-framework.py
+status` (and `python giveandgo-engine/sync_framework.py pull . --force` if the
+framework is ahead). After changing a shared file in the game, run `push`,
+confirm `status` is in sync, then commit and push `giveandgo-engine/` before
+handing work over.
 
 ## What was improved in this pass
 

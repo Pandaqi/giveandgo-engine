@@ -118,6 +118,25 @@ enum Look { COMPACT, CLASSIC }
 @export_range(0.0, 1.5, 0.01) var throw_up_bias: float = 0.18
 @export_range(0.0, 1.0, 0.01) var throw_velocity_inherit: float = 0.5
 
+@export_group("Tempo")
+## Final share of the post-dash catch grace that counts as a perfect catch.
+@export_range(0.05, 1.0, 0.01) var perfect_catch_fraction: float = 0.35
+## Seconds after a perfect catch during which the next throw is faster.
+@export_range(0.1, 5.0, 0.05) var perfect_catch_window: float = 1.5
+## Throw launch speed multiplier after a perfect catch.
+@export_range(1.0, 2.0, 0.01) var perfect_throw_speed_scale: float = 1.2
+## A free ball at least this fast (px/s) is volleyed (redirected, not caught)
+## when a dashing or airborne player runs into it.
+@export_range(100.0, 1000.0, 10.0) var volley_min_speed: float = 420.0
+## Volley redirect speed boost.
+@export_range(1.0, 2.0, 0.01) var volley_boost: float = 1.15
+## Seconds a pass reception arms the receiver's boosted next throw.
+@export_range(0.1, 5.0, 0.05) var pass_throw_window: float = 1.5
+## Throw launch speed multiplier after receiving a clean pass.
+@export_range(1.0, 2.0, 0.01) var pass_throw_speed_scale: float = 1.15
+## Seconds a GRAB or THROW press is remembered while it cannot fire yet.
+@export_range(0.0, 0.5, 0.005) var throw_buffer_time: float = 0.12
+
 @export_group("Aim Smoothing")
 ## Keyboard aiming turns at this speed (degrees per second) toward the pressed
 ## 8-way direction, so a well-timed release aims between directions.

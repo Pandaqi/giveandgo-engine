@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://modules/arenas/themes/mossy-ruins/atlas.png" id="1_j00fa"]
 [ext_resource type="Texture2D" path="res://modules/arenas/themes/mossy-ruins/background.png" id="2_onn7c"]
-[ext_resource type="Script" path="res://modules/arenas/themes/tile-theme.gd" id="3_ub02y"]
+[ext_resource type="Script" path="res://core/art/tile-theme.gd" id="3_ub02y"]
 
 [resource]
 script = ExtResource("3_ub02y")
