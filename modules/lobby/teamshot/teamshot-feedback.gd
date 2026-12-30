@@ -34,12 +34,12 @@ static func defeat_feedback(stage: GameStage, profile: TuningProfile, hud: Teams
 static func clear_field(stage: GameStage) -> void:
 	if stage == null:
 		return
-	for enemy in stage.enemies.duplicate():
+	for enemy: Enemy in stage.enemies.duplicate():
 		if enemy != null and is_instance_valid(enemy):
 			enemy.deactivate()
 			enemy.queue_free()
 	stage.enemies.clear()
-	for shot in stage.shots.duplicate():
+	for shot: EnemyShot in stage.shots.duplicate():
 		stage.remove_shot(shot)
 
 

@@ -75,6 +75,9 @@ func test_classic_preset_disables_new_movement() -> void:
 func test_extra_sections_append_to_the_profile() -> void:
 	var profile := TuningStore.load_default()
 	profile.ensure_valid()
+	# Shipped profiles may already carry mode sections (for example TeamshotTune);
+	# clear them so this test measures the append logic only.
+	profile.extra_sections.clear()
 	var base_count := profile.get_sections().size()
 	var extra := BallTune.new()
 	profile.extra_sections = [extra, null]

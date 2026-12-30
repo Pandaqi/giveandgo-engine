@@ -113,7 +113,7 @@ func _specs() -> Array[Dictionary]:
 		{"file": "library-logo-1280x720.png", "kind": "logo", "w": 1280, "h": 720},
 		{"file": "page-background-1438x810.png", "kind": "page_bg", "w": 1438, "h": 810},
 	]
-	for icon_size in [256, 64, 48, 32, 16]:
+	for icon_size: int in [256, 64, 48, 32, 16]:
 		specs.append({"file": "client-icon-%d.png" % icon_size, "kind": "icon", "w": icon_size, "h": icon_size})
 	return specs
 
@@ -145,7 +145,7 @@ func _build(vp: SubViewport, lay: Dictionary) -> void:
 	art.add_child(back)
 	var shader := Shader.new()
 	shader.code = PlayerVisuals.OUTLINE_SHADER
-	for member in lay["crew"]:
+	for member: Dictionary in lay["crew"]:
 		var sprite := Sprite2D.new()
 		sprite.texture = _frame_texture(int(member["row"]), int(member["frame"]))
 		var mat := ShaderMaterial.new()
@@ -436,22 +436,22 @@ func _paint(canvas: CanvasItem, lay: Dictionary, front: bool) -> void:
 			canvas.draw_rect(Rect2(0.0, 0.0, float(lay["w"]), float(lay["h"])), BACKDROP, true)
 		if bool(lay["halftone"]):
 			_halftone(canvas, float(lay["w"]), float(lay["h"]), float(lay["step"]), lay["dots"])
-		for burst in lay["bursts"]:
+		for burst: Dictionary in lay["bursts"]:
 			if _burst_tex != null:
 				var d: float = burst["d"]
 				canvas.draw_set_transform(burst["pos"], burst["rot"], Vector2.ONE)
 				canvas.draw_texture_rect(_burst_tex, Rect2(-d * 0.5, -d * 0.5, d, d), false, burst["color"])
-		for strip in lay["checkers"]:
+		for strip: Dictionary in lay["checkers"]:
 			_checker_strip(canvas, strip)
-	for star in lay["stars"]:
+	for star: Dictionary in lay["stars"]:
 		if bool(star["front"]) == front:
 			canvas.draw_set_transform(star["pos"], star["rot"], Vector2.ONE)
 			var size: float = star["size"]
 			canvas.draw_rect(Rect2(-size * 0.5, -size * 0.5, size, size), star["color"], true)
 	if front:
-		for ribbon in lay["ribbons"]:
+		for ribbon: Dictionary in lay["ribbons"]:
 			_ribbon_draw(canvas, ribbon)
-		for text in lay["texts"]:
+		for text: Dictionary in lay["texts"]:
 			_text_draw(canvas, text)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

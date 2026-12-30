@@ -313,7 +313,7 @@ func _check_threats() -> void:
 	if stage.grid == null:
 		return
 	TeamshotHazards.track_safe_spots(stage.grid, stage.players, _safe_spots)
-	for slot in rules.order.duplicate():
+	for slot: int in rules.order.duplicate():
 		if state != State.PLAYING:
 			return
 		var player := stage.players.get(slot) as Player

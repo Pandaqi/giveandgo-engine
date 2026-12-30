@@ -140,13 +140,13 @@ func _update_lives(lives_left: int, max_lives: int) -> void:
 
 func _update_members(members: Array) -> void:
 	var signature := ""
-	for member_value in members:
+	for member_value: Dictionary in members:
 		var member: Dictionary = member_value
 		signature += "%d:%d:%s|" % [int(member.get("slot", 0)), int(member.get("character", 0)), (member.get("color", Color.WHITE) as Color).to_html()]
 	if signature != _member_signature:
 		_member_signature = signature
 		_rebuild_members(members)
-	for member_value in members:
+	for member_value: Dictionary in members:
 		var member: Dictionary = member_value
 		var row: Dictionary = _member_rows.get(int(member.get("slot", -1)), {})
 		var points_label := row.get("points") as Label
@@ -157,7 +157,7 @@ func _update_members(members: Array) -> void:
 func _rebuild_members(members: Array) -> void:
 	UiKit.clear_children(_team_box)
 	_member_rows = {}
-	for member_value in members:
+	for member_value: Dictionary in members:
 		var member: Dictionary = member_value
 		var slot := int(member.get("slot", 0))
 		var color: Color = member.get("color", Color.WHITE)

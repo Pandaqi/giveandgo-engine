@@ -24,7 +24,7 @@ var last_touch_time: float = -100000.0
 
 func begin(slots: Array, shared_lives: int) -> void:
 	order = []
-	for slot_value in slots:
+	for slot_value: int in slots:
 		var slot := int(slot_value)
 		if not order.has(slot):
 			order.append(slot)
