@@ -6,7 +6,7 @@ extends Resource
 ## says WHAT appears. Author one per game (see tools/authoring/author-specs.gd).
 
 @export var id: StringName = &"teamshot"
-@export var title: String = "KICKBACK! TEAMSHOT"
+@export var title: String = "TEAMSHOT"
 @export var subtitle: String = "Teamshot  —  co-op score attack"
 ## ArenaSpec files, picked at random each round (never the same one twice).
 @export var arena_paths: Array[String] = []

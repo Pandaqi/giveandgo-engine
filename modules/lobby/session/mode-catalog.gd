@@ -11,7 +11,7 @@ extends Resource
 const SETTING := "giveandgo/mode_catalog"
 const DEFAULT_PATH := "res://giveandgo-engine/modules/lobby/session/data/modes.tres"
 
-@export var game_title: String = "KICKBACK!"
+@export var game_title: String = ""
 @export var game_subtitle: String = "LOCAL MULTIPLAYER  ·  BALL BOUNCING ACTION"
 @export var sticker_text: String = "LOCAL MAYHEM!"
 @export var modes: Array[ModeDef] = []

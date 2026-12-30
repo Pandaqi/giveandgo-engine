@@ -254,7 +254,7 @@ func _wide(w: float, h: float) -> Dictionary:
 	_ball(lay, cx - 2 * u, 860 * u, 2.6 * u, -0.25)
 	_ribbon(lay, "GIVE & GO", 180 * u, 86 * u, int(46 * u), CYAN, -4.0)
 	_ribbon(lay, str(_args.get("players", "1–8 PLAYERS")), w - 200 * u, 82 * u, int(40 * u), PINK, 4.0)
-	_text(lay, str(_args.get("title", "KICKBACK!")), int(228 * u), cx, 332 * u, YELLOW, 22.0 * u)
+	_text(lay, str(_args.get("title", "GIVE & GO")), int(228 * u), cx, 332 * u, YELLOW, 22.0 * u)
 	_text(lay, str(_args.get("tagline", "LOCAL CO-OP PARTY BRAWLER  ·  5 MODES")), int(52 * u), cx, 425 * u, CREAM, 9.0 * u)
 	_ribbon(lay, str(_args.get("sticker", "GRAB  ·  PASS  ·  POP!")), cx, h - 66 * u, int(56 * u), YELLOW, -1.5)
 	_stars(lay, 16, 7, 60 * u, 110 * u, w - 60 * u, h - 80 * u, 26.0 * u)
@@ -269,7 +269,7 @@ func _small(w: float, h: float) -> Dictionary:
 	_burst(lay, 424, 28, 90, Color(PINK, 0.32), 10.0)
 	_checker(lay, Vector2(0, 0), Vector2(w, 8), YELLOW, 1.0)
 	_checker(lay, Vector2(0, h - 8), Vector2(w, 8), PINK, 1.0)
-	_text(lay, str(_args.get("title", "KICKBACK!")), 62, 231, 96, YELLOW, 9.0)
+	_text(lay, str(_args.get("title", "GIVE & GO")), 62, 231, 96, YELLOW, 9.0)
 	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 20, 231, 132, CREAM, 4.0)
 	_stars(lay, 5, 5, 16, 30, 446, 146, 9.0)
 	return lay
@@ -284,7 +284,7 @@ func _header(w: float, h: float) -> Dictionary:
 	_checker(lay, Vector2(0, 0), Vector2(w, 8), YELLOW, 1.0)
 	_checker(lay, Vector2(0, h - 8), Vector2(w, 8), PINK, 1.0)
 	_crew_group(lay, [124.0, 206.0, 288.0, 370.0], [204.0, 197.0, 204.0, 197.0], 2.0, [false, false, true, true])
-	_text(lay, str(_args.get("title", "KICKBACK!")), 54, 230, 62, YELLOW, 8.0)
+	_text(lay, str(_args.get("title", "GIVE & GO")), 54, 230, 62, YELLOW, 8.0)
 	_ribbon(lay, str(_args.get("players", "1–8 PLAYERS")), 230, 86, 18, CREAM, -1.5)
 	_stars(lay, 6, 3, 14, 26, 446, 190, 8.0)
 	return lay
@@ -299,7 +299,7 @@ func _vertical(w: float, h: float) -> Dictionary:
 	_checker(lay, Vector2(0, 0), Vector2(w, 10), YELLOW, 1.25)
 	_checker(lay, Vector2(0, h - 10), Vector2(w, 10), PINK, 1.25)
 	_ribbon(lay, "GIVE & GO", 74, 40, 20, CYAN, -4.0)
-	_text(lay, str(_args.get("title", "KICKBACK!")), 52, 187, 104, YELLOW, 8.0)
+	_text(lay, str(_args.get("title", "GIVE & GO")), 52, 187, 104, YELLOW, 8.0)
 	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 18, 187, 134, CREAM, 4.0)
 	_crew(lay, 0, 105, 258, 3.5, false)
 	_crew(lay, 1, 272, 262, 3.5, false)
@@ -321,7 +321,7 @@ func _library(w: float, h: float) -> Dictionary:
 	_checker(lay, Vector2(0, h - 18), Vector2(w, 18), PINK, 2.25)
 	_ribbon(lay, "GIVE & GO", 104, 58, 27, CYAN, -4.0)
 	_ribbon(lay, str(_args.get("players", "1–8 PLAYERS")), 506, 58, 22, PINK, 4.0)
-	_text(lay, str(_args.get("title", "KICKBACK!")), 86, 300, 164, YELLOW, 13.0)
+	_text(lay, str(_args.get("title", "GIVE & GO")), 86, 300, 164, YELLOW, 13.0)
 	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 24, 300, 202, CREAM, 6.0)
 	_crew(lay, 0, 170, 446, 5.2, false)
 	_crew(lay, 1, 430, 456, 5.2, false)
@@ -359,7 +359,7 @@ func _logo(w: float, h: float) -> Dictionary:
 	lay["halftone"] = false
 	_burst(lay, 640, 372, 620, YELLOW, 15.0)
 	_burst(lay, 640, 372, 400, Color(PINK, 0.94), -12.0)
-	_text(lay, str(_args.get("title", "KICKBACK!")), 168, 640, 408, YELLOW, 18.0)
+	_text(lay, str(_args.get("title", "GIVE & GO")), 168, 640, 408, YELLOW, 18.0)
 	_text(lay, str(_args.get("short", "CO-OP PARTY BRAWLER")), 40, 640, 472, CREAM, 8.0)
 	return lay
 

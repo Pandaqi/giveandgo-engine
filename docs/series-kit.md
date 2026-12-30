@@ -54,7 +54,7 @@ Games use the submodule directly at `res://giveandgo-engine/...`; there is no
 copy, mirror or sync script. The engine holds `core/`, the shared modules
 (`arenas`, `balls`, `enemies`, `goals`, `lobby`, `players`, `stage`),
 authoring helpers, the art toolkit and generic theme builder, the Go Crew
-generator, the tiled world-map generator, the shared generator and dev
+generator (Kickback! owns the tiled world-map generator in `kickback/tools/art/worldmap/`), the shared generator and dev
 pipeline (`capture`, bots, `marketing.py`, `steam-art`, arena tools), checks,
 skills, docs, the template and the reference data (input catalog, reference
 profile + presets, reference cast specs, Duel Court arena + theme).

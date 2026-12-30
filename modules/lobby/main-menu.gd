@@ -89,7 +89,7 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(column)
-	var title := mode_catalog.game_title if not mode_catalog.game_title.is_empty() else "KICKBACK!"
+	var title := mode_catalog.game_title if not mode_catalog.game_title.is_empty() else "GIVE & GO"
 	column.add_child(UiKit.heading(title, profile.ui.title_size + 14, profile.ui.accent, HORIZONTAL_ALIGNMENT_CENTER, 14))
 	var subtitle_text := mode_catalog.game_subtitle if not mode_catalog.game_subtitle.is_empty() else "LOCAL MULTIPLAYER  ·  BALL BOUNCING ACTION"
 	var subtitle := UiKit.label_as(subtitle_text, "bold", profile.ui.body_size - 6, profile.ui.text, HORIZONTAL_ALIGNMENT_CENTER)

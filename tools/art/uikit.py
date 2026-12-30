@@ -385,15 +385,19 @@ def _icon_arrow():
     for x, y0, y1 in spans:
         for y in range(y0, y1 + 1):
             img.set(x, y, WHITE)
+    solid = set()
     for y in range(16):
         for x in range(16):
             if img.get(x, y)[3] != 0:
-                continue
-            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                nx, ny = x + dx, y + dy
-                if 0 <= nx < 16 and 0 <= ny < 16 and img.get(nx, ny)[3] != 0:
-                    img.set(x, y, DARK)
-                    break
+                solid.add((x, y))
+    ring = set()
+    for x, y in solid:
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < 16 and 0 <= ny < 16 and (nx, ny) not in solid:
+                ring.add((nx, ny))
+    for x, y in ring:
+        img.set(x, y, DARK)
     return img
 
 
