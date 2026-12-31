@@ -7,8 +7,10 @@ extends RefCounted
 ## across wrap seams, the catch and perfect catch, and one hit per target per
 ## throw. `step()` returns an event dictionary; no node is touched here.
 
-const MIN_HOME_SPEED := 380.0
-const MAX_HOME_SPEED := 940.0
+## Homing speed limits in planar units per second. 2D games keep the pixel
+## defaults; the 3D game scales them to metres (see unit_scale users).
+var min_home_speed: float = 380.0
+var max_home_speed: float = 940.0
 
 var pos: Vector2 = Vector2.ZERO
 var vel: Vector2 = Vector2.ZERO
@@ -71,7 +73,7 @@ func recall() -> bool:
 		return false
 	homing = true
 	elapsed = maxf(elapsed, return_delay)
-	home_speed = clampf(vel.length() * 0.6, MIN_HOME_SPEED, MAX_HOME_SPEED)
+	home_speed = clampf(vel.length() * 0.6, min_home_speed, max_home_speed)
 	return true
 
 
@@ -93,7 +95,7 @@ func step(delta: float, targets: Dictionary = {}) -> Dictionary:
 	elapsed += delta
 	if not homing and elapsed >= return_delay:
 		homing = true
-		home_speed = clampf(vel.length() * 0.6, MIN_HOME_SPEED, MAX_HOME_SPEED)
+		home_speed = clampf(vel.length() * 0.6, min_home_speed, max_home_speed)
 	if homing:
 		var offset := BoomerangMath.wrap_delta(pos, owner_pos, wrap_size)
 		var distance := offset.length()
@@ -109,7 +111,7 @@ func step(delta: float, targets: Dictionary = {}) -> Dictionary:
 			elapsed = 0.0
 			home_speed = 0.0
 			return {"caught": true, "perfect": perfect, "homing": false, "hits": new_hits}
-		home_speed = BoomerangMath.homing_speed(home_speed, return_accel, delta, MAX_HOME_SPEED)
+		home_speed = BoomerangMath.homing_speed(home_speed, return_accel, delta, max_home_speed)
 		vel = offset / maxf(distance, 0.001) * home_speed
 	pos = BoomerangMath.wrap_point(pos + vel * delta, wrap_size)
 	for id: int in targets.keys():
