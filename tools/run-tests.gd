@@ -4,10 +4,10 @@ extends SceneTree
 ## `test_*` method on a fresh instance and exits 0 only when all pass.
 ##
 ## Run all tests:
-##   ./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
+##   ../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
 ## Run one or more files or folders (substring filters after `--`; a file
 ## runs when it matches any of them):
-##   ./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd -- test_arenas test_campaign_rules
+##   ../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd -- test_arenas test_campaign_rules
 
 const SCAN_ROOTS: Array[String] = ["res://giveandgo-engine/core", "res://giveandgo-engine/modules", "res://modules"]
 

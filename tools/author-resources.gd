@@ -6,8 +6,8 @@ extends SceneTree
 ## reference cast specs, Duel Court arena + theme) is only re-authored with the
 ## `--engine` user argument, so a game run never touches the engine submodule.
 ## Run it headless from the game project root:
-##   ./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
-##   ./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd -- --engine
+##   ../engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
+##   ../engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd -- --engine
 
 const EngineEntry := preload("res://giveandgo-engine/tools/authoring/author-entry.gd")
 const GAME_ENTRY_PATHS: Array[String] = ["res://tools/authoring/author-entry.gd"]

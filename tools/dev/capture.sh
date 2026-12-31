@@ -23,7 +23,11 @@ shift 2 || true
 
 ENGINE="$(cd "$(dirname "$0")/../.." && pwd)"
 ROOT="$(pwd)"
-GODOT="$ROOT/engines/godot-v4.8.exe"
+if [ -x "$ROOT/../engines/godot-v4.8.exe" ]; then
+    GODOT="$ROOT/../engines/godot-v4.8.exe"
+else
+    GODOT="$ROOT/engines/godot-v4.8.exe"
+fi
 OUT_REL="docs/media"
 EXTRA=()
 for arg in "$@"; do

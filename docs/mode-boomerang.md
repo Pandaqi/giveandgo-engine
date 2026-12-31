@@ -1,19 +1,22 @@
 # Mode plan: Boomerang (throw pathing, one-throw combos, the return catch)
 
-> **Status (Dec 2026): 2D prototype only, full game unbuilt.** What ships
-today: the `BoomerangBallBehavior` rule, one boomerang `BallSpec` used in the
-Lab, and the Kickback! "Comeback!" Teamshot chain (`data/comeback.tres`, Sun
-Temple arena, boomerang pass combos). There is no boomerang mode, no
-`TrialDirector`, no authored trials, no 2.5D art pass and no `boomerang3d/`
-project yet. Next step is Phase 0 (framework gaps 1-5 below). The new engine
-`placement` and `pathing` modules do not change these gaps; trial solvability
-can reuse `PathGrid` once `TrialSpec` exists.
->
-> This document plans the boomerang game on the Kickback! core: it names what
-already ships that can be reused, what must be added to the shared framework,
-how the 2D core becomes a 2.5D presentation, and how a separate 3D build (in
-the spirit of Boomerang Fu) is made. Things marked **proposed** do not exist
-in the repository today.
+> **Status (Dec 2026): Phase 0 done, full game unbuilt.** The shared core now
+> ships in the engine: `modules/boomerang/` (`BoomerangMath` planar wrap,
+> aim, homing and perfect-catch math; `BoomerangFlight` dimension-agnostic
+> throw, return, early recall, wrap homing, catch, perfect catch and one hit
+> per target per throw; `BoomerangEvents` event table) with
+> `tests/test_boomerang.gd`. Framework hooks also ship: `Ball.hits_this_throw`,
+> `Ball.register_hit`, `GameStage.report_ball_hit` + `ball_hit_target`,
+> `BallBehavior.recall`, `BoomerangBallBehavior.recall`,
+> `time_to_catch` and `is_perfect_catch`, and the empty-hand recall press in
+> `PlayerBallPlay`. The sibling project `boomerang/` holds everything that is
+> game-only: a shared `BoomerangSession`, a playable **2.5D layered diorama**
+> view and a playable **3D floating-island** view of the same session, tests
+> for the session and both views, Phase 0 screenshots in `docs/media/`, and
+> the look and asset plan in `boomerang/docs/look-and-assets.md`. Next step
+> is Phase 1 (`BoomerangSpec` fields, `TrialSpec`, one trial arena, score
+> targets). Things marked **proposed** below are still plans; the 2D core
+> design section is the design target.
 
 ## High concept
 

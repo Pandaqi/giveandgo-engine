@@ -86,12 +86,12 @@ Run from the game project root (`giveandgo-engine/` is the submodule):
 ```bash
 python giveandgo-engine/tools/generate-assets.py        # engine-owned art + audio (writes inside the submodule)
 python tools/generate-assets.py                         # the game's own art
-./engines/godot-v4.8.exe --headless --path . --import
-./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
+../engines/godot-v4.8.exe --headless --path . --import
+../engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
 #   add `-- --engine` to re-author the engine's reference data (maintainers)
 python giveandgo-engine/tools/lint-structure.py
 python giveandgo-engine/tools/check-warnings.py
-./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
+../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
 python giveandgo-engine/tools/dev/marketing.py          # media kit from the game plan
 ```
 

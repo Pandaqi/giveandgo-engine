@@ -20,7 +20,7 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
 2. Edit the default value there, not in a `.tres` file and not in game code.
 3. Regenerate resources and check:
    ```bash
-   ./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd
+   ../engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd
    bash tools/check.sh fast    # lint + arena/stage/campaign rule tests (~5 s)
    bash tools/check.sh full    # import + author + lint + every test (before handing over)
    ```
@@ -91,7 +91,7 @@ Kickback! is developed in a circle of roles. Every role has a skill file in
    targeter probe time budget scales with the arena diagonal and fly speed).
    Quick
    check:
-   `./engines/godot-v4.8.exe --headless --path . --script res://tools/dev/arena-report.gd`
+   `../engines/godot-v4.8.exe --headless --path . --script res://tools/dev/arena-report.gd`
    (rules, clearance, openness and grown checks for every shipped arena; pass
    `probe=1` for monster probes and arena `.tres` paths after `--` to check
    other files). The report finds campaign arenas from the level folders, so

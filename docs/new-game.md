@@ -59,7 +59,7 @@ Read `README.md` for the full table and `architecture.md` for module rules.
   your arenas, themes (`AuthorThemes.save_themes`), Teamshot ruleset, mode
   catalog and default tuning profile (based on the engine reference profile).
   Run it through the engine:
-  `./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd`.
+  `../engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd`.
 - **Your own art:** a `tools/generate-assets.py` importing the engine's art
   modules from `giveandgo-engine/tools/art/` and writing only your game's
   themes/sheets (see Kickback!'s `tools/art/themes/` and Foodball's
@@ -79,11 +79,11 @@ Read `README.md` for the full table and `architecture.md` for module rules.
 ## 3. Checks and workflow
 
 ```bash
-./engines/godot-v4.8.exe --headless --path . --import
-./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
+../engines/godot-v4.8.exe --headless --path . --import
+../engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
 python giveandgo-engine/tools/lint-structure.py
 python giveandgo-engine/tools/check-warnings.py
-./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
+../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
 python giveandgo-engine/tools/dev/marketing.py     # media kit from your plan
 ```
 

@@ -39,7 +39,7 @@ func _rows() -> Array[String]:
 	for gap_row in range(8, 10):
 		rows[gap_row] = "." + rows[gap_row].substr(1, COLS - 2) + "."
 	# Four small platform groups per row, spread over both halves.
-	for row: int in [1, 2, 4, 6, 9, 11, 13, 15]:
+	for row: int in [2, 4, 6, 7, 9, 11, 13, 15]:
 		var line: Array[String] = []
 		for col in COLS:
 			line.append(rows[row][col])
