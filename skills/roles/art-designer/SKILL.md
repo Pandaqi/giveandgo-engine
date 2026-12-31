@@ -64,7 +64,7 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
 ## Workflow
 1. Change the generator.
 2. `python tools/generate-assets.py`
-3. `./engines/godot-v4.8.exe --headless --path . --import`
+3. `../engines/godot-v4.8.exe --headless --path . --import`
 4. Never create large single-image backgrounds: compose scenes from layered
    pixel shapes, tile layers and small atlas/spritesheet images. Campaign UI
    has no panels: corner lives (skin + coloured hearts), the wave banner and
@@ -73,7 +73,7 @@ silhouettes, one clear accent per theme, and gameplay that reads at a glance.
    capture the real screen with `tools/dev/capture.sh still ...` and view it.
    Save a still or clip of each major art change under `docs/media/`.
 5. If gameplay colors or spec colors changed:
-   `./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd`
+   `../engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd`
 
 Never edit generated PNGs by hand; the next generator run overwrites them.
 

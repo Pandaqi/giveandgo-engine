@@ -64,4 +64,4 @@ it points to it.
 - Commits are small batches with a short sentence that says why, and no AI or
   bot attribution footer.
 - Headless tests must stay green:
-  `./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd`
+  `../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd`

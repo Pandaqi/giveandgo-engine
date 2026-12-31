@@ -26,11 +26,11 @@ a copy: a game repo contains `giveandgo-engine/` as a submodule and uses it at
    generate art and run the checks:
 
    ```bash
-   ./engines/godot-v4.8.exe --headless --path . --import
-   ./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
+   ../engines/godot-v4.8.exe --headless --path . --import
+   ../engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
    python giveandgo-engine/tools/lint-structure.py
    python giveandgo-engine/tools/check-warnings.py
-   ./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
+   ../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://giveandgo-engine/tools/run-tests.gd
    ```
 
 Files in this template:

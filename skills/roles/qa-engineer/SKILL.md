@@ -14,12 +14,12 @@ bash tools/check.sh fast
 # Full check before handing work over: import + regenerate resources + lint + every test
 bash tools/check.sh full
 
-./engines/godot-v4.8.exe --headless --path . --quit-after 5
+../engines/godot-v4.8.exe --headless --path . --quit-after 5
 ```
 
 Run one or more test files or folders with substring filters after `--`:
 ```bash
-./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd -- test_arenas test_campaign_rules
+../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd -- test_arenas test_campaign_rules
 ```
 
 ## What is covered by tests
@@ -88,7 +88,7 @@ never moves the ball or removes monsters. `assist=1` and `cheat=1` are off by de
 recordings so hits and respawns are real (see
 `docs/media/clips/campaign-level1.mp4`).
 **Import before you capture:** after regenerating art or adding classes, run
-`./engines/godot-v4.8.exe --headless --path . --import` first. The running
+`../engines/godot-v4.8.exe --headless --path . --import` first. The running
 game samples the imported texture; a stale import (for example after the
 player sheet grew from one row to four) blanks the new sprite rows in stills
 and clips without any error.

@@ -17,9 +17,9 @@ procedural, short and readable.
 ## Workflow
 1. Change the synth in `tools/art/audio.py`.
 2. `python tools/generate-assets.py` (needs `ffmpeg` on PATH)
-3. `./engines/godot-v4.8.exe --headless --path . --import`
+3. `../engines/godot-v4.8.exe --headless --path . --import`
 4. To change volume or pitch feel, edit `tools/authoring/steps/author-tuning.gd` and
-   re-run `./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd`.
+   re-run `../engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd`.
 
 ## Checklist
 - [ ] New event has a clip constant in `Sfx`, a file in `clips/`, a call from

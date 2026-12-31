@@ -64,9 +64,9 @@ submodule pointer is committed in the game (`git add giveandgo-engine`).
 | --- | --- | --- |
 | Structure lint | `python tools/lint-structure.py` | exit 0 |
 | Asset regeneration | `python tools/generate-assets.py` then `--import` | exit 0, no errors |
-| Data authoring | `./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd` | "authoring: all resources saved" |
-| Headless tests | `./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd` | "0 failed" |
-| Boot check | `./engines/godot-v4.8.exe --headless --path . --quit-after 5` | no script errors |
+| Data authoring | `../engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd` | "authoring: all resources saved" |
+| Headless tests | `../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd` | "0 failed" |
+| Boot check | `../engines/godot-v4.8.exe --headless --path . --quit-after 5` | no script errors |
 | Dev media | `bash tools/dev/capture.sh still <name> scene=...` | PNG/MP4 saved, viewed, kept in `docs/media/` |
 
 If a gate fails, the role that produced the change fixes it before the loop

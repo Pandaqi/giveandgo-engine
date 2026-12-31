@@ -51,7 +51,7 @@ level's new monster or mechanic.
 Do not hand-edit generated `.tres` files. Edit the authoring script, then run:
 
 ```bash
-./engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd
+../engines/godot-v4.8.exe --headless --path . --script res://tools/author-resources.gd
 ```
 
 ## Map legend

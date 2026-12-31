@@ -55,6 +55,6 @@ Read `docs/architecture.md` first. Short version:
 ## Gates before handoff
 ```bash
 python tools/lint-structure.py
-./engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd
-./engines/godot-v4.8.exe --headless --path . --quit-after 5
+../engines/godot-v4.8.exe --headless --path . --fixed-fps 60 --script res://tools/run-tests.gd
+../engines/godot-v4.8.exe --headless --path . --quit-after 5
 ```

@@ -2,7 +2,7 @@ extends RefCounted
 ## Authors the template game's data: the game arena (checked against the
 ## shared arena gates), the Teamshot ruleset stub, the default tuning profile
 ## and the mode catalog. Run it through the shared starter runner:
-##   ./engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
+##   ../engines/godot-v4.8.exe --headless --path . --script res://giveandgo-engine/tools/author-resources.gd
 ## Rename `mygame` to your game id here, in project.godot, in
 ## tools/framework.json and in the module folder.
 
