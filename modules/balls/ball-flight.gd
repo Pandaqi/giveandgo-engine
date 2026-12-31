@@ -6,8 +6,6 @@ extends RefCounted
 
 var ball: Ball
 var clock: float = 0.0
-var pass_slot: int = -1
-var pass_time: float = -1000.0
 var untouched: float = 0.0
 var shrink_left: float = 0.0
 var hunt_left: float = 0.0
@@ -21,8 +19,6 @@ func _init(owner_ball: Ball) -> void:
 
 
 func reset() -> void:
-	pass_slot = -1
-	pass_time = -1000.0
 	untouched = 0.0
 	shrink_left = 0.0
 	clear_shot()
@@ -35,17 +31,13 @@ func clear_shot() -> void:
 	hunt_targets = []
 
 
-## A touch by a different player than the last one within the pass window is
-## a pass and grows the ball one tier; self touches never grow it.
-func register_touch(slot: int) -> void:
-	if slot < 0 or ball.tune == null:
+## A clean pass landed (Ball decides what a clean pass is: player to player
+## with no rest in between). It grows the ball one tier.
+func register_pass() -> void:
+	if ball == null or ball.tune == null:
 		return
 	touch_still()
-	if slot != pass_slot:
-		if pass_slot >= 0 and clock - pass_time <= ball.tune.pass_window:
-			ball.grow()
-		pass_slot = slot
-	pass_time = clock
+	ball.grow()
 
 
 func touch_still() -> void:

@@ -6,14 +6,14 @@ extends RefCounted
 
 ## A teammate pass: a ring on the ball, a soft tick and a PASS! pop, rising in
 ## pitch with the current chain.
-static func pass_feedback(stage: GameStage, profile: TuningProfile, picks: PlayerPicks, slot: int, ball: Ball, multiplier: int) -> void:
-	if stage == null or ball == null or not is_instance_valid(ball) or profile == null:
+static func pass_feedback(stage: GameStage, profile: TuningProfile, picks: PlayerPicks, slot: int, position: Vector2, multiplier: int) -> void:
+	if stage == null or profile == null:
 		return
 	var color := picks.color_of(slot) if picks != null and picks.has_slot(slot) else profile.player.color_for_slot(slot)
-	stage.feedback.ring(ball.global_position, color, 22.0, 0.22)
+	stage.feedback.ring(position, color, 22.0, 0.22)
 	stage.audio.play(Sfx.TARGET, profile.feedback.sfx_target_db - 8.0, 0.9 + 0.05 * float(multiplier))
 	if stage.feedback.popups_enabled:
-		stage.feedback.popup(ball.global_position + Vector2(0.0, -28.0), "PASS!", color)
+		stage.feedback.popup(position + Vector2(0.0, -28.0), "PASS!", color)
 
 
 ## A defeated monster: +points pop and the chain badge when the payout had a

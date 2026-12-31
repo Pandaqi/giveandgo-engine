@@ -1,13 +1,16 @@
 class_name PopStyle
 extends RefCounted
-## Signature "Pop Ticket" motif for every game in the series: an ink-dark
-## field, a sharp eight-point pop star behind titles, the looping Give & Go
-## pass arrow, two-row checker strips along screen and panel edges, slanted
-## sticker tags and short fades between scenes. The same checker tops the
-## bouncy pads inside the arenas. The old flower/cloud burst is gone: every
-## mark is angular and sits on the pixel grid. Every helper is safe when the
-## texture is missing (it simply skips), and off-screen logic never depends
-## on the animation state.
+## Shared "Pass Ticket" visual language for every Give & Go game:
+##  - finish-line bands: two checker rows that fade into dither, over ink
+##    rules, framing the top and bottom of menus, HUDs, panels and the loading
+##    screen (the in-arena bouncy pads use the same checker/dither top);
+##  - the ball seal (burst.png) behind titles, a bold bottle-cap badge;
+##  - the twin-chevron pass mark (pass_loop.png): two bold chevrons pointing
+##    forward (>>), the Give & Go emblem;
+##  - slanted ticket stickers and a short ink-fade loading screen with finish
+##    bands, the pass mark and a tiling dither field.
+## Every helper is safe when a texture is missing (it simply skips), and
+## off-screen logic never depends on the animation state.
 
 const INK := Color(0.05, 0.05, 0.12, 1.0)
 const POP_YELLOW := Color(1.0, 0.82, 0.25, 1.0)
@@ -19,6 +22,8 @@ const HALFTONE := Color(0.11, 0.14, 0.27, 0.55)
 const BURST_PATH := "res://giveandgo-engine/core/ui/art/burst.png"
 const PASS_LOOP_PATH := "res://giveandgo-engine/core/ui/art/icons/pass_loop.png"
 const CHECKER_PATH := "res://giveandgo-engine/core/ui/art/checker_band.png"
+const FINISH_BAND_PATH := "res://giveandgo-engine/core/ui/art/icons/finish_band.png"
+const FINISH_BAND_SIZE := Vector2(1280.0, 24.0)
 const BURST_SPIN := 0.35
 
 static var _textures: Dictionary = {}
@@ -51,16 +56,15 @@ static func add_halftone(parent: Control, color: Color = HALFTONE, area: Vector2
 				parent.add_child(dot)
 
 
-## The shared Give & Go pass loop: a bold circular return arrow behind titles
-## and key art. Static (no rotation, no arbitrary scale) so it stays on the
-## pixel grid; mirror it with `flip_h` to point the other way. Returns the
-## node (or null when the art is missing).
+## The Give & Go pass mark: two bold chevrons pointing forward (>>). Static
+## on the pixel grid; mirror it with `flip_h` for the other side so both
+## point at the middle. Returns the node (or null when the art is missing).
 static func add_pass_loop(parent: Control, center: Vector2, size: float, color: Color, flip_h: bool = false) -> TextureRect:
 	var tex := texture(PASS_LOOP_PATH)
 	if parent == null or tex == null:
 		return null
 	var node := TextureRect.new()
-	node.name = "PassLoop"
+	node.name = "PassMark"
 	node.texture = tex
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -74,15 +78,15 @@ static func add_pass_loop(parent: Control, center: Vector2, size: float, color: 
 	return node
 
 
-## Sharp eight-point pop star behind a title, tinted with the screen accent.
-## Kept static on the pixel grid: pixel art is never rotated. `spin_speed` is
+## The ball seal badge behind a title, tinted with the screen accent. Kept
+## static on the pixel grid: pixel art is never rotated. `spin_speed` is
 ## accepted for old callers but no longer used. Returns the node (or null).
 static func add_burst(parent: Control, center: Vector2, diameter: float, color: Color, _spin_speed: float = BURST_SPIN) -> TextureRect:
 	var tex := texture(BURST_PATH)
 	if parent == null or tex == null:
 		return null
 	var node := TextureRect.new()
-	node.name = "PopBurst"
+	node.name = "BallSeal"
 	node.texture = tex
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.stretch_mode = TextureRect.STRETCH_SCALE
@@ -94,6 +98,35 @@ static func add_burst(parent: Control, center: Vector2, diameter: float, color: 
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(node)
 	return node
+
+
+## One finish-line band: two checker rows fading into dither over ink rules.
+## Stretches across `width` and sits at `top_left`. Set `flipped` for the
+## bottom edge of a screen so the dither fades inward.
+static func add_finish_band(parent: Control, top_left: Vector2, width: float, color: Color, height: float = 24.0, flipped: bool = false) -> TextureRect:
+	var tex := texture(FINISH_BAND_PATH)
+	if parent == null or tex == null:
+		return null
+	var node := TextureRect.new()
+	node.name = "FinishBand"
+	node.texture = tex
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.stretch_mode = TextureRect.STRETCH_SCALE
+	node.size = Vector2(width, height)
+	node.custom_minimum_size = Vector2(width, height)
+	node.position = top_left
+	node.modulate = color
+	node.flip_v = flipped
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	return node
+
+
+## Top and bottom finish-line bands of a whole screen or panel.
+static func add_finish_edges(parent: Control, area_size: Vector2, top_color: Color, bottom_color: Color, band: float = 24.0) -> void:
+	add_finish_band(parent, Vector2.ZERO, area_size.x, top_color, band, false)
+	add_finish_band(parent, Vector2(0.0, area_size.y - band), area_size.x, bottom_color, band, true)
 
 
 ## Tileable two-row checker band, the motif's edge stripe. Works both on a
@@ -145,10 +178,10 @@ static func pop_in(node: CanvasItem, delay: float = 0.0) -> void:
 	tween.tween_property(node, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-## Short ink fade with a checker sweep between screens. Fire and forget; the
-## layer lives on the tree root so it survives the scene swap. The next scene
-## is loaded on a worker thread while the ink cover fades in, so the loading
-## screen keeps moving smoothly instead of stalling on disk I/O.
+## Loading screen between scenes: ink cover, finish-line bands sweeping in at
+## top and bottom, the twin-chevron pass mark and a short LOADING label. Fire
+## and forget; the layer lives on the tree root so it survives the scene swap.
+## The next scene loads on a worker thread while the cover is fully opaque.
 static func change_scene(tree: SceneTree, path: String) -> void:
 	if tree == null or path.is_empty() or not ResourceLoader.exists(path) or _changing:
 		return
@@ -164,20 +197,55 @@ static func change_scene(tree: SceneTree, path: String) -> void:
 	cover.mouse_filter = Control.MOUSE_FILTER_STOP
 	cover.modulate.a = 0.0
 	layer.add_child(cover)
-	var band := TextureRect.new()
-	band.texture = texture(CHECKER_PATH)
-	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	band.stretch_mode = TextureRect.STRETCH_TILE
-	band.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	band.modulate = Color(POP_YELLOW, 0.0)
-	band.position = Vector2(0.0, 348.0)
-	band.size = Vector2(1280.0, 24.0)
-	layer.add_child(band)
+	var top_band := TextureRect.new()
+	top_band.texture = texture(FINISH_BAND_PATH)
+	top_band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	top_band.stretch_mode = TextureRect.STRETCH_SCALE
+	top_band.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	top_band.modulate = Color(POP_YELLOW, 0.0)
+	top_band.position = Vector2(0.0, 0.0)
+	top_band.size = Vector2(1280.0, 32.0)
+	top_band.pivot_offset = Vector2(640.0, 16.0)
+	layer.add_child(top_band)
+	var bottom_band := TextureRect.new()
+	bottom_band.texture = texture(FINISH_BAND_PATH)
+	bottom_band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bottom_band.stretch_mode = TextureRect.STRETCH_SCALE
+	bottom_band.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bottom_band.modulate = Color(POP_PINK, 0.0)
+	bottom_band.position = Vector2(0.0, 688.0)
+	bottom_band.size = Vector2(1280.0, 32.0)
+	bottom_band.flip_v = true
+	bottom_band.pivot_offset = Vector2(640.0, 16.0)
+	layer.add_child(bottom_band)
+	var mark := TextureRect.new()
+	mark.texture = texture(PASS_LOOP_PATH)
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mark.modulate = Color(POP_CYAN, 0.0)
+	mark.size = Vector2(160.0, 160.0)
+	mark.position = Vector2(560.0, 244.0)
+	mark.pivot_offset = Vector2(80.0, 80.0)
+	layer.add_child(mark)
+	var caption := Label.new()
+	caption.text = "LOADING"
+	caption.modulate = Color(CREAM, 0.0)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.add_theme_font_size_override("font_size", 28)
+	caption.position = Vector2(0.0, 430.0)
+	caption.size = Vector2(1280.0, 40.0)
+	layer.add_child(caption)
 	var tween := layer.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(cover, "modulate:a", 1.0, 0.16)
-	tween.tween_property(band, "modulate:a", 1.0, 0.16)
-	tween.tween_property(band, "scale:x", 1.0, 0.16).from(0.0)
+	tween.tween_property(top_band, "modulate:a", 1.0, 0.16)
+	tween.tween_property(bottom_band, "modulate:a", 1.0, 0.16)
+	tween.tween_property(top_band, "scale:x", 1.0, 0.22).from(0.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(bottom_band, "scale:x", 1.0, 0.22).from(0.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(mark, "modulate:a", 1.0, 0.2)
+	tween.tween_property(mark, "scale", Vector2.ONE, 0.24).from(Vector2(0.6, 0.6)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(caption, "modulate:a", 1.0, 0.2)
 	await tween.finished
 	var packed: PackedScene = null
 	if threaded == OK:
@@ -196,7 +264,10 @@ static func change_scene(tree: SceneTree, path: String) -> void:
 	var out := layer.create_tween()
 	out.set_parallel(true)
 	out.tween_property(cover, "modulate:a", 0.0, 0.2)
-	out.tween_property(band, "modulate:a", 0.0, 0.2)
+	out.tween_property(top_band, "modulate:a", 0.0, 0.2)
+	out.tween_property(bottom_band, "modulate:a", 0.0, 0.2)
+	out.tween_property(mark, "modulate:a", 0.0, 0.2)
+	out.tween_property(caption, "modulate:a", 0.0, 0.2)
 	await out.finished
 	layer.queue_free()
 	_changing = false

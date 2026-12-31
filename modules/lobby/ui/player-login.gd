@@ -151,11 +151,10 @@ func refresh(hub: InputHub, slots: Array, can_ready: bool) -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	PopStyle.add_halftone(self)
-	PopStyle.add_burst(self, Vector2(640.0, 88.0), 180.0, Color(_ui.accent, 0.28))
-	PopStyle.add_pass_loop(self, Vector2(96.0, 606.0), 120.0, Color(PopStyle.POP_PINK, 0.3))
-	PopStyle.add_pass_loop(self, Vector2(1184.0, 606.0), 120.0, Color(PopStyle.POP_CYAN, 0.3), true)
-	PopStyle.add_checker_strip(self, Vector2(0.0, 0.0), LAYOUT_SIZE.x, _ui.accent)
-	PopStyle.add_checker_strip(self, Vector2(0.0, LAYOUT_SIZE.y - 8.0), LAYOUT_SIZE.x, PopStyle.POP_YELLOW)
+	PopStyle.add_burst(self, Vector2(640.0, 88.0), 190.0, Color(_ui.accent, 0.3))
+	PopStyle.add_pass_loop(self, Vector2(96.0, 592.0), 120.0, Color(PopStyle.POP_PINK, 0.38))
+	PopStyle.add_pass_loop(self, Vector2(1184.0, 592.0), 120.0, Color(PopStyle.POP_CYAN, 0.38), true)
+	PopStyle.add_finish_edges(self, LAYOUT_SIZE, _ui.accent, PopStyle.POP_YELLOW, 24.0)
 	PopStyle.add_sticker(self, _ui, sticker_text, Vector2(34.0, 38.0), PopStyle.POP_PINK, -5.0)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE

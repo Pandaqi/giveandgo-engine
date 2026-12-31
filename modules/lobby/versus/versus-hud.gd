@@ -35,7 +35,8 @@ func update_board(rules: VersusRules) -> void:
 	if _ui == null or rules == null:
 		return
 	UiKit.clear_children(self)
-	PopStyle.add_checker_strip(self, Vector2(0.0, 0.0), LAYOUT_SIZE.x, _ui.accent)
+	PopStyle.add_finish_band(self, Vector2(0.0, 0.0), LAYOUT_SIZE.x, _ui.accent, 16.0)
+	PopStyle.add_finish_band(self, Vector2(0.0, LAYOUT_SIZE.y - 16.0), LAYOUT_SIZE.x, PopStyle.POP_YELLOW, 16.0, true)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 28)

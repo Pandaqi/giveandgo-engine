@@ -2,8 +2,9 @@
 
 Pure standard library. Outputs:
 - core/ui/art/          panel, seat card, signpost plate, ribbon, speech bubble
-                        and its tail, sharp pop star and the pass loop mark
-                        (tintable pure-white detail pixels)
+                        and its tail, the ball seal, the twin-chevron pass
+                        mark and the finish-line dither band (tintable
+                        pure-white detail pixels)
 - core/ui/art/buttons/  indigo and gold button states
 - core/ui/art/icons/    keycap, checkbox, spinner arrows, marker arrow, spark
 
@@ -14,7 +15,7 @@ import math
 import os
 
 from raster import Image, rgba, with_alpha, darken, lighten
-from uikit_marks import burst, pass_loop
+from uikit_marks import burst, finish_band, pass_loop
 
 OUT_DIR = os.path.join("core", "ui", "art")
 BUTTON_DIR = os.path.join(OUT_DIR, "buttons")
@@ -470,5 +471,6 @@ def write_all(root):
         "icon_arrow.png": _icon_arrow(),
         "icon_spark.png": _icon_spark(),
         "pass_loop.png": pass_loop(),
+        "finish_band.png": finish_band(),
     })
     return count

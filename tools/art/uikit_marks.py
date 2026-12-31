@@ -1,9 +1,15 @@
-"""Shared Give & Go pop marks: the sharp pop star and the pass loop.
+"""Shared Give & Go marks: the ball seal, the twin-chevron pass mark and the
+finish-line band.
 
-Pure standard library. Drawn from hard pixel polygons so both marks sit on
-the pixel grid with no blurry anti-aliasing or rounded petals:
-- burst(): sharp eight-point pop star (pure white + ink rim, tinted at runtime)
-- pass_loop(): bold circular return arrow, the Give & Go series mark
+The series language is "Pass Ticket": hard pixel graphics built from two
+emblems and two edge patterns, all pure white (tinted at runtime) with ink
+details:
+- burst(): the ball seal, a bottle-cap badge with rivets and dither shading
+  (replaces the old spiky star behind titles)
+- pass_loop(): the pass mark, two bold chevrons passing a ball toward each
+  other (replaces the old looping replay arrow)
+- finish_band(): the finish-line band, two checker rows fading into dither
+  over ink rules; tops and bottoms of menus, HUDs and the loading screen
 """
 import math
 
@@ -11,6 +17,8 @@ from raster import Image
 
 DARK = (5, 6, 14, 242)
 WHITE = (255, 255, 255, 255)
+CLEAR = (255, 255, 255, 0)
+BAND_W, BAND_H = 1280, 24
 
 
 def _polygon(img, points, col):
@@ -54,48 +62,90 @@ def _ink_ring(img, edge=1):
 
 
 def burst():
-    """Sharp eight-point pop star (pure white with ink outline, tinted at runtime).
+    """The ball seal (pure white with ink outline, tinted at runtime).
 
-    Straight, angular comic spikes on a hard pixel grid: the Give & Go hit mark.
-    No rounded petals or cloud bumps.
+    A bold bottle-cap badge: hard white disc, ink rim, ring of rivets, dither
+    crescent shading and a centre ball dot. Replaces the old eight-point spike
+    star behind titles.
     """
     img = Image(64, 64)
-    points = []
-    for i in range(16):
-        ang = -math.pi / 2.0 + i * math.tau / 16.0
-        radius = 29.0 if i % 2 == 0 else 12.5
-        points.append((31.5 + math.cos(ang) * radius, 31.5 + math.sin(ang) * radius))
-    _polygon(img, points, WHITE)
+    cx = cy = 31.5
+    for y in range(64):
+        for x in range(64):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            d = math.hypot(dx, dy)
+            if d > 26.5:
+                continue
+            col = WHITE
+            if 18.0 <= d <= 20.0:
+                col = DARK
+            elif 10.0 < d < 17.0 and dx > 0.0 and dy > 0.0 and (x + y) % 2 == 0:
+                col = DARK
+            elif d <= 4.5:
+                col = DARK
+            img.set(x, y, col)
+    for i in range(8):
+        ang = i * math.tau / 8.0 + math.pi / 8.0
+        bx = int(round(cx + math.cos(ang) * 23.2 - 0.5))
+        by = int(round(cy + math.sin(ang) * 23.2 - 0.5))
+        for ox, oy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            if 0 <= bx + ox < 64 and 0 <= by + oy < 64:
+                img.set(bx + ox, by + oy, DARK)
     _ink_ring(img, 1)
     return img
 
 
 def pass_loop():
-    """The Give & Go pass loop: one bold circular return arrow (pure white,
-    tinted at runtime). The loop is the shared series mark: give the object,
-    follow it, get it back. Drawn hard-edged so it sits on the pixel grid."""
-    img = Image(48, 48)
-    cx, cy = 23.5, 23.5
-    gap_half = math.radians(34.0)
-    start, end = gap_half, math.tau - gap_half
-    r_in, r_out = 12.5, 18.5
-    for y in range(48):
-        for x in range(48):
-            dx, dy = x + 0.5 - cx, y + 0.5 - cy
-            dist = math.hypot(dx, dy)
-            if r_in <= dist <= r_out:
-                ang = math.atan2(dy, dx) % math.tau
-                if start <= ang <= end:
-                    img.set(x, y, WHITE)
-    # Arrow head at the upper end of the gap, pointing clockwise (down-right).
-    ang = -gap_half
-    mid = (r_in + r_out) * 0.5
-    px, py = cx + math.cos(ang) * mid, cy + math.sin(ang) * mid
-    radial = (math.cos(ang), math.sin(ang))
-    tangent = (-math.sin(ang), math.cos(ang))
-    tip = (px + tangent[0] * 8.5, py + tangent[1] * 8.5)
-    base_a = (px + radial[0] * 7.5 - tangent[0] * 1.0, py + radial[1] * 7.5 - tangent[1] * 1.0)
-    base_b = (px - radial[0] * 7.5 - tangent[0] * 1.0, py - radial[1] * 7.5 - tangent[1] * 1.0)
-    _polygon(img, [tip, base_a, base_b], WHITE)
+    """The pass mark (pure white with ink outline, tinted at runtime).
+
+    Two bold chevrons pointing forward (>>): pass it on in one hard graphic.
+    Flip it on the right side so both marks point at the middle of the screen.
+    """
+    img = Image(64, 64)
+    for y in range(64):
+        for x in range(64):
+            hit = False
+            for cx in (20.0, 42.0):
+                dx = (cx + 14.0) - (x + 0.5)
+                if 0.0 <= dx <= 28.0 and abs(abs((y + 0.5) - 32.0) - dx * 0.95) <= 6.0:
+                    hit = True
+            if hit:
+                img.set(x, y, WHITE)
     _ink_ring(img, 1)
+    return img
+
+
+def finish_band():
+    """The finish-line band: two checker rows fading into dither over ink
+    rules, 1280 x 24, pure white checks and dither on transparent so the
+    backdrop shows through. Tinted at runtime; flip it for the bottom edge."""
+    img = Image(BAND_W, BAND_H)
+    for y in range(BAND_H):
+        img.hline(0, y, BAND_W, CLEAR)
+    # Ink rules framing the checker rows and the dither fade.
+    for y in (0, 1, 10, 11, 22, 23):
+        img.hline(0, y, BAND_W, DARK)
+    # Finish-line checker: two rows of 8 px checks.
+    for row in range(2):
+        for x in range(BAND_W):
+            block = (x // 8) % 2
+            if block != row:
+                img.fill_rect(x, 2 + row * 4, 1, 4, WHITE)
+    # Dither fade: checker -> half-step dither -> quarter dither -> dots.
+    for row in range(10):
+        y = 12 + row
+        for x in range(BAND_W):
+            keep = False
+            if row < 2:
+                keep = ((x // 4) + (x // 2)) % 2 == 0
+            elif row < 4:
+                keep = ((x // 4) % 2) == 0
+            elif row < 6:
+                keep = ((x // 2) % 2) == 0
+            elif row < 8:
+                keep = (x % 4) == 0
+            else:
+                keep = (x % 8) == 0
+            if keep:
+                img.set(x, y, WHITE)
     return img

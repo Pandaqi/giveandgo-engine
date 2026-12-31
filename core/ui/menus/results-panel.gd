@@ -162,9 +162,8 @@ func _build(data: Dictionary) -> void:
 		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(band)
 
-	PopStyle.add_burst(self, Vector2(RESULT_SIZE.x * 0.5, 244.0), 330.0, Color(title_color, 0.16))
-	PopStyle.add_checker_strip(self, Vector2(0.0, 0.0), RESULT_SIZE.x, accent)
-	PopStyle.add_checker_strip(self, Vector2(0.0, RESULT_SIZE.y - 8.0), RESULT_SIZE.x, PopStyle.POP_YELLOW)
+	PopStyle.add_burst(self, Vector2(RESULT_SIZE.x * 0.5, 244.0), 330.0, Color(title_color, 0.18))
+	PopStyle.add_finish_edges(self, RESULT_SIZE, accent, PopStyle.POP_YELLOW, 24.0)
 	var center := CenterContainer.new()
 	center.size = RESULT_SIZE
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE

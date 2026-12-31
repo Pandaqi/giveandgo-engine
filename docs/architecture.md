@@ -464,17 +464,30 @@ renders a row of keycap panels + a one-word action; the login screen,
 the games' tutorial and world-map hints and the menus all use it so on-screen explanations are
 icon-first.
 
-**Pop Ticket motif.** `PopStyle` (`core/ui/pop-style.gd`) carries the bold
-series look shared by every game: the unrotated sharp 8-point star seal
-behind each screen title (`core/ui/art/burst.png`), the pass-loop mark
-(`core/ui/art/icons/pass_loop.png`, `PopStyle.add_pass_loop`), two-row
-checker perforation bands on screen edges (`core/ui/art/checker_band.png`),
-level ribbon stickers, a soft halftone backdrop and short ink-and-checker
-fades between screens (`PopStyle.change_scene`). Main menu, shared login,
-pause menu, results panel and the HUDs call it; `tools/art/arenas.py` paints
-the same checker top on every bouncy pad atlas tile, and `tools/art/uikit.py`
-with `tools/art/uikit_marks.py` generates the star seal, pass loop and
-checker textures. Nothing in the motif is rotated.
+**Pass Ticket motif.** `PopStyle` (`core/ui/pop-style.gd`) carries the bold
+series look shared by every game: finish-line bands (two checker rows fading
+into dither, `core/ui/art/finish_band.png`, `add_finish_band` /
+`add_finish_edges`) on screen edges, HUDs and the loading transition; the
+bottle-cap ball seal behind titles (`core/ui/art/burst.png`); the
+twin-chevron pass mark (`core/ui/art/icons/pass_loop.png`,
+`PopStyle.add_pass_loop`); level ribbon stickers; a soft halftone backdrop;
+and a loading scene with ink cover, finish bands and the mark
+(`PopStyle.change_scene`). Main menu, shared login, pause menu, results
+panel and the HUDs call it; `tools/art/arenas.py` paints the same checker/
+dither top on every bouncy pad atlas tile, and `tools/art/uikit.py` with
+`tools/art/uikit_marks.py` generates the seal, pass mark and finish-band
+textures. Nothing in the motif is rotated.
+
+**Engine placement, pathing and player gating.** `modules/placement/` holds
+`PlacementRule`, `PlacementSolver` and `PlacementSet` (constraints such as
+needs floor/support/wall/ceiling/open, solving a position, and live move,
+drag and change signals). `modules/pathing/` holds dynamic `PathGrid` +
+`PathFollower` (jumps, hops, drops, retarget, pause, interrupt) and static
+`PathRoute` + `RouteFollower`. `core/settings/player-gate.gd` (`PlayerGate`)
+reads a feature's `min_players` so modes can turn a feature on only for the
+current crew size. `Ball` tracks clean passes (`clean_pass_from`,
+`clean_passes`, `pass_made`, `drop_pass()`): a pass counts only when the ball
+travels from one player to another without resting or falling still.
 
 Game UI art lives in each game (Kickback!'s mode icons and world-map art in
 `kickback/modules/campaign/art/`, Foodball's dish/customer/station sheets in

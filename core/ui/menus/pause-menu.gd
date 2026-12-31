@@ -289,9 +289,8 @@ func _rebuild() -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 
-	PopStyle.add_burst(self, Vector2(MENU_SIZE.x * 0.5, 250.0), 280.0, Color(_ui.accent, 0.16))
-	PopStyle.add_checker_strip(self, Vector2(0.0, 0.0), MENU_SIZE.x, _ui.accent)
-	PopStyle.add_checker_strip(self, Vector2(0.0, MENU_SIZE.y - 8.0), MENU_SIZE.x, PopStyle.POP_YELLOW)
+	PopStyle.add_burst(self, Vector2(MENU_SIZE.x * 0.5, 250.0), 280.0, Color(_ui.accent, 0.18))
+	PopStyle.add_finish_edges(self, MENU_SIZE, _ui.accent, PopStyle.POP_YELLOW, 24.0)
 	var center := CenterContainer.new()
 	center.size = MENU_SIZE
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE

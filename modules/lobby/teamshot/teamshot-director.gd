@@ -56,17 +56,16 @@ var results_lock_left: float = 0.0
 
 var _keys := MenuKeys.new()
 var _next_spawn_at: float = 0.0
-var _ball_touch: Dictionary = {}
+## Balls whose `pass_made` signal is already connected this round.
+var _hooked_balls: Dictionary = {}
 var _safe_spots: Dictionary = {}
 var _respawn_spots: Dictionary = {}
 var _join_grace: Dictionary = {}
-
 
 func _ready() -> void:
 	TeamshotSetup.load_data(self)
 	TeamshotSetup.build_tree(self)
 	_start_from_session()
-
 
 ## Restores the seats and picks from the shared login screen and starts the
 ## round straight away; with nobody joined (direct launch) it waits for the
@@ -80,7 +79,6 @@ func _start_from_session() -> void:
 	else:
 		_enter_waiting()
 
-
 func _reset_round_state() -> void:
 	rules.begin([], tune.shared_lives, ruleset.chain_rule if ruleset != null else &"pass")
 	time_left = tune.round_time
@@ -91,10 +89,9 @@ func _reset_round_state() -> void:
 	results_lock_left = 0.0
 	_next_spawn_at = tune.initial_spawn_delay
 	_join_grace.clear()
-	_ball_touch.clear()
+	_hooked_balls.clear()
 	_safe_spots.clear()
 	_respawn_spots.clear()
-
 
 func _next_arena() -> ArenaSpec:
 	if arenas.is_empty():
@@ -108,11 +105,9 @@ func _next_arena() -> ArenaSpec:
 		candidate = (candidate + 1) % arenas.size()
 	return arenas[candidate]
 
-
 func _show_arena(arena: ArenaSpec) -> void:
 	arena_index = arenas.find(arena)
 	stage.set_arena(arena if arena != null else ArenaSpec.new())
-
 
 func _enter_waiting() -> void:
 	state = State.WAITING
@@ -131,7 +126,6 @@ func _enter_waiting() -> void:
 	hud.close()
 	chrome.set_pausable(false)
 	_sync_rules()
-
 
 func start_round() -> bool:
 	if stage.input_hub.joined_count() <= 0:
@@ -267,21 +261,27 @@ func _tick_round_over(delta: float) -> void:
 
 # --- Passes, scoring and monster pacing ------------------------------------
 
-## Polls each ball's last toucher; a touch by another teammate inside the pass
-## window is a pass and raises the team chain.
+## Connects each ball's clean-pass signal once. A pass is reported by the
+## Ball only when it truly travelled from one teammate to another without
+## coming to rest in between; a ball lying around is never a pass.
 func _track_passes() -> void:
 	for ball in stage.balls:
 		if ball == null or not is_instance_valid(ball):
 			continue
 		var id := ball.get_instance_id()
-		var seen := int(_ball_touch.get(id, -2))
-		var slot := ball.last_touch_slot
-		if slot == seen:
+		if _hooked_balls.has(id):
 			continue
-		_ball_touch[id] = slot
-		if slot < 0 or not rules.register_touch(slot, tune.max_multiplier, tune.pass_window):
-			continue
-		TeamshotFeedback.pass_feedback(stage, profile, picks, slot, ball, rules.multiplier(tune.max_multiplier))
+		_hooked_balls[id] = true
+		if not ball.pass_made.is_connected(_on_ball_pass):
+			ball.pass_made.connect(_on_ball_pass)
+
+
+func _on_ball_pass(from_slot: int, to_slot: int, position: Vector2) -> void:
+	if state != State.PLAYING:
+		return
+	if not rules.register_pass(from_slot, to_slot, tune.max_multiplier):
+		return
+	TeamshotFeedback.pass_feedback(stage, profile, picks, to_slot, position, rules.multiplier(tune.max_multiplier))
 
 
 func _on_enemy_defeated(enemy: Enemy, slot: int, position: Vector2) -> void:

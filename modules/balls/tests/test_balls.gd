@@ -292,14 +292,37 @@ func test_passes_grow_the_ball_and_untouched_balls_shrink() -> void:
 	var ball := _make_ball(null, _room_grid())
 	ball.reset_at(Vector2(80.0, 56.0))
 	var flight := ball._flight
-	flight.register_touch(0)
-	flight.register_touch(0)
-	assert_eq(ball.grow_level, 0, "a player touching their own ball never grows it")
-	flight.register_touch(1)
+	var made: Array = []
+	ball.pass_made.connect(func(from_slot: int, to_slot: int, _position: Vector2) -> void: made.append([from_slot, to_slot]))
+	assert_true(ball.try_kick(Vector2(300.0, 0.0), 0, 0.01), "player A kicks the ball")
+	assert_eq(ball.clean_pass_from, 0, "the kicked ball carries a live pass from A")
+	assert_true(ball.try_body_bounce(Vector2(70.0, 56.0), Vector2.ZERO, 1, 30.0, 1.0, 0.5, 0.01), "player B touches the ball")
+	assert_eq(made, [[0, 1]] as Array, "a clean pass from A to B is reported once")
+	assert_eq(ball.clean_passes, 1, "the pass counter rises")
+	assert_eq(ball.last_pass_from, 0, "the passer is remembered")
 	assert_eq(ball.grow_level, 1, "a pass between two players grows the ball one tier")
+	ball.drop_pass()
+	assert_eq(ball.clean_passes, 0, "a ball that rests or is dropped resets the clean pass chain")
+	assert_eq(ball.clean_pass_from, -1, "no live pass remains after a drop")
+	var resting := _make_ball(null, _room_grid())
+	resting.reset_at(Vector2(80.0, 56.0))
+	var rest_made: Array = []
+	resting.pass_made.connect(func(_from_slot: int, _to_slot: int, _position: Vector2) -> void: rest_made.append(true))
+	assert_true(resting.try_kick(Vector2(300.0, 0.0), 0, 0.01))
+	resting.drop_pass()
+	assert_true(resting.try_body_bounce(Vector2(70.0, 56.0), Vector2.ZERO, 1, 30.0, 1.0, 0.5, 0.01), "player B touches the ball after it came to rest")
+	assert_eq(rest_made.size(), 0, "a ball that came to rest is no pass")
+	assert_eq(resting.clean_passes, 0)
+	assert_eq(resting.grow_level, 0, "a resting ball never grows from a late touch")
+	var grown := _make_ball(null, _room_grid())
+	grown.reset_at(Vector2(80.0, 56.0))
+	var grown_flight := grown._flight
 	for index in 12:
-		flight.register_touch(index % 2)
-	assert_eq(ball.grow_level, ball.max_grow_level(), "growth stops at the largest of the five size tiers")
+		grown_flight.register_pass()
+	assert_eq(grown.grow_level, grown.max_grow_level(), "growth stops at the largest of the five size tiers")
+	var untouched_ball := grown
+	flight = grown_flight
+	ball = untouched_ball
 	var max_level := ball.max_grow_level()
 	flight.tick_free(ball.tune.shrink_grace * 0.5)
 	assert_eq(ball.grow_level, max_level, "a free ball keeps its size during the shrink grace time")

@@ -135,11 +135,10 @@ func _build_backdrop(root: Control) -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(backdrop)
 	PopStyle.add_halftone(root)
-	PopStyle.add_burst(root, Vector2(640.0, 118.0), 230.0, Color(profile.ui.accent, 0.3))
-	PopStyle.add_pass_loop(root, Vector2(146.0, 606.0), 150.0, Color(PopStyle.POP_PINK, 0.34))
-	PopStyle.add_pass_loop(root, Vector2(1134.0, 606.0), 150.0, Color(PopStyle.POP_CYAN, 0.34), true)
-	PopStyle.add_checker_strip(root, Vector2(0.0, 0.0), LAYOUT_SIZE.x, profile.ui.accent)
-	PopStyle.add_checker_strip(root, Vector2(0.0, LAYOUT_SIZE.y - 8.0), LAYOUT_SIZE.x, PopStyle.POP_YELLOW)
+	PopStyle.add_burst(root, Vector2(640.0, 118.0), 240.0, Color(PopStyle.POP_PINK, 0.85))
+	PopStyle.add_pass_loop(root, Vector2(146.0, 580.0), 140.0, Color(PopStyle.POP_PINK, 0.42))
+	PopStyle.add_pass_loop(root, Vector2(1134.0, 580.0), 140.0, Color(PopStyle.POP_CYAN, 0.42), true)
+	PopStyle.add_finish_edges(root, LAYOUT_SIZE, profile.ui.accent, PopStyle.POP_YELLOW, 24.0)
 	var sticker := mode_catalog.sticker_text if not mode_catalog.sticker_text.is_empty() else "LOCAL MAYHEM!"
 	PopStyle.add_sticker(root, profile.ui, sticker, Vector2(38.0, 46.0), PopStyle.POP_YELLOW, -5.0)
 

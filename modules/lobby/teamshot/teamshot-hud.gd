@@ -206,7 +206,8 @@ func _rebuild() -> void:
 		return
 	UiKit.clear_children(self)
 	UiKit.apply_theme(self, _ui)
-	PopStyle.add_checker_strip(self, Vector2(0.0, LAYOUT_SIZE.y - 8.0), LAYOUT_SIZE.x, _ui.accent)
+	PopStyle.add_finish_band(self, Vector2(0.0, 0.0), LAYOUT_SIZE.x, _ui.accent, 16.0)
+	PopStyle.add_finish_band(self, Vector2(0.0, LAYOUT_SIZE.y - 16.0), LAYOUT_SIZE.x, PopStyle.POP_YELLOW, 16.0, true)
 	_popup_layer = Control.new()
 	_popup_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_popup_layer.set_anchors_preset(Control.PRESET_FULL_RECT)

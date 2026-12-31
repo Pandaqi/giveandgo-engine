@@ -96,6 +96,22 @@ func register_touch(slot: int, max_multiplier: int, pass_window: float) -> bool:
 	return was_pass
 
 
+## Records a clean pass from one teammate to another. Unlike `register_touch`
+## this never uses a time window: the Ball only reports a pass when the ball
+## travelled from the passer to the receiver without resting in between.
+func register_pass(from_slot: int, to_slot: int, max_multiplier: int) -> bool:
+	if from_slot < 0 or to_slot < 0 or from_slot == to_slot:
+		return false
+	if not order.has(from_slot) or not order.has(to_slot):
+		return false
+	pass_chain = mini(pass_chain + 1, maxi(max_multiplier - 1, 0))
+	passes += 1
+	passes_by[from_slot] = int(passes_by.get(from_slot, 0)) + 1
+	last_touch_slot = to_slot
+	last_touch_time = time
+	return true
+
+
 func multiplier(max_multiplier: int) -> int:
 	return 1 + clampi(pass_chain, 0, maxi(max_multiplier - 1, 0))
 

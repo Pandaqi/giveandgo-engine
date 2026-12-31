@@ -209,7 +209,7 @@ def run_steam_art(plan: dict) -> bool:
 
 def run_variants(plan: dict) -> bool:
     """Render the A/B capsule test set (key art + main capsule) for a, b and c."""
-    print("[variants] capsule A/B variants (a = shipped, b = seasonal, c = crew swap)", flush=True)
+    print("[variants] capsule A/B variants (a = Ticket Band, b = Big Type, c = Ticket Stub)", flush=True)
     folder = output_dir(plan) / VARIANTS_DIR
     folder.mkdir(parents=True, exist_ok=True)
     ok = True
@@ -354,11 +354,11 @@ def write_readme(plan: dict, shots: list[dict], montage: list[Path]) -> Path:
     if any((base / r["file"]).exists() for r in capsules):
         lines += ["## Steam key art, capsules and icon", "", "| File | Size | Use |", "| --- | --- | --- |"]
         lines += [f"| `{r['file']}` | {dim_text(r, 'ico')} | {r['use']} |" for r in capsules if (base / r["file"]).exists()]
-        lines += ["", "The crew are the real Go Crew sheet with the in-game outline shader and team colours; the rest is the Pop Ticket style.", ""]
+        lines += ["", "The gameplay stills are clean real arena captures with the real cooks and customers inside the world; the rest is the Pass Ticket style.", ""]
     variants = sorted((base / VARIANTS_DIR).glob("*.png")) if (base / VARIANTS_DIR).is_dir() else []
     if variants:
         lines += ["## Capsule A/B variants", "",
-                  "A/B test set rendered by `steam-art.gd`: a = the shipped look, b = a warm seasonal harvest palette, c = a cool midnight palette with a swapped crew.", "",
+                  "A/B test set rendered by `steam-art.gd` from real in-arena stills: a = Ticket Band (shipped), b = Big Type (giant centred title, warm palette), c = Ticket Stub (cream ticket strip, cool palette).", "",
                   "| File | Size |", "| --- | --- |"]
         lines += [f"| `{p.relative_to(base).as_posix()}` | {png_size(p)[0]} x {png_size(p)[1]} |" for p in variants] + [""]
     if (base / STORE_DIR / "steam-page.md").exists():
@@ -386,7 +386,7 @@ def press_text(plan: dict) -> str:
     facts = [f"- Players: {store.get('players', '')}", f"- Languages: {store.get('languages', 'English')}",
              f"- Genres: {', '.join(str(x) for x in store.get('genres', []))}", f"- Tags: {', '.join(str(x) for x in store.get('tags', []))}"]
     assets = ["- capsules/: hero key art (1920 x 1080), every Steam capsule size, library hero, library logo, page background, client icon",
-              "- capsule-variants/: A/B test key art and main capsules (a = shipped, b = seasonal palette, c = crew swap)",
+              "- capsule-variants/: A/B test key art and main capsules (a = Ticket Band, b = Big Type, c = Ticket Stub)",
               "- stills/: 1280 x 720 screenshots; stills/hires/: 1920 x 1080 screenshots",
               "- clips/ and showcase*.mp4: gameplay clips and the showcase trailer (16:9, vertical, square)",
               "- store/: copy-paste Steam store page and the same copy as JSON", "- README.md: every file with its suggested caption"]

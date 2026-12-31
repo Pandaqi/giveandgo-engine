@@ -60,6 +60,8 @@ ENGINE_ALLOWED = {
     "enemies": {"balls", "arenas"},
     "stage": {"arenas", "players", "balls", "enemies", "goals"},
     "lobby": {"stage", "arenas", "players", "balls", "enemies"},
+    "placement": {"arenas"},
+    "pathing": {"arenas"},
 }
 ENGINE_NAV_PATHS = {}
 FRAMEWORK_CONFIGS = (os.path.join("tools", "framework.json"), os.path.join("tools", "authoring", "framework.json"))

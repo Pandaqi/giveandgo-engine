@@ -35,7 +35,7 @@ capture helper: a display session for Godot and `ffmpeg` on `PATH`.
 | --- | --- |
 | `tools/dev/marketing-plan.json` | The per-game plan: output folder, title, posting notes, and the list of shots |
 | `tools/dev/marketing.py` | Runs every shot through `capture.sh`, builds the montage with `ffmpeg`, runs `steam-art.gd` (required art + variants), writes the store text and `README.md`, and packs the press-kit zip |
-| `tools/dev/steam-art.gd` | Renders the hero key art, every Steam capsule/library art, logo, page background and client icons: ONE full-bleed real arena still per piece (from `stills=<folder>`), one or two Go Crew cooks passing a ball, the game name, short line and players ribbon, plus the shared star seal, pass-loop mark and checker strips; no collage of screenshot slices; `variant=a\|b\|c` renders the A/B test set |
+| `tools/dev/steam-art.gd` | Renders the hero key art, every Steam capsule/library art, logo, page background and client icons: ONE clean real arena still per piece (from `stills=<folder>`, captured with `clean=1` so the real cooks, customers and dishes stay inside the arena world at world scale), integer zoom, no pasted sprites, the game name, short line and players ribbon, plus Pass Ticket finish-line bands, the ball seal and twin-chevron pass mark; `variant=a\|b\|c` renders the A/B test set (Ticket Band, Big Type, Ticket Stub) |
 | `tools/dev/capture.sh` / `capture.gd` | Shared still/clip driver (real game scenes, real input hub, demo bot); `hires=1` saves 1920 × 1080 stills |
 | `tools/dev/bot-pilot.gd` / `bot-nav.gd` | Demo bot that plays during recordings so clips show real gameplay |
 
@@ -107,11 +107,12 @@ All of these are shared framework files. A new game keeps the same
 - `variants` group: `python tools/dev/marketing.py --only variants` renders
   the A/B capsule test set into `capsule-variants/` (so `capsules/` stays at
   10 entries): `keyart-1920x1080-a.png`, `-b.png`, `-c.png` and
-  `main-capsule-616x353-a.png`, `-b.png`, `-c.png`. `a` is the shipped look,
-  `b` is a warm seasonal harvest palette and `c` is a cool midnight palette
-  with a swapped crew (Chef, Robot, Astronaut, Viking). The required A caps
-  in `capsules/` stay unchanged. `steam-art.gd` takes `variant=a|b|c` and
-  writes the raw key art + 616 × 353 main capsule for that variant.
+  `main-capsule-616x353-a.png`, `-b.png`, `-c.png`. `a` is Ticket Band (the
+  shipped layout: low title ticket over the arena floor), `b` is Big Type
+  (giant centred title, warm palette) and `c` is Ticket Stub (cream ticket
+  strip with ink title, cool palette). The required A caps in `capsules/`
+  stay unchanged. `steam-art.gd` takes `variant=a|b|c` and writes the raw key
+  art + 616 × 353 main capsule for that variant.
 
 Capture notes:
 
@@ -144,7 +145,7 @@ docs/media/marketing/
   showcase-vertical.mp4      the same montage, 1080 x 1920, blurred-fill layout
   showcase-square.mp4        the same montage, 1080 x 1080, blurred-fill layout
   capsules/*.png, *.ico      key art, every Steam capsule size, library art, logo, page bg, icon
-  capsule-variants/*.png     A/B test key art and main capsule (a shipped, b seasonal, c crew swap)
+  capsule-variants/*.png     A/B test key art and main capsule (a Ticket Band, b Big Type, c Ticket Stub)
   store/steam-page.md        steam upload copy: short/long description, features, tags, checklist
   store/steam-page.json      the same fields as data for scripts or upload tools
   store/community-icon-184x184.png  Steam Community icon

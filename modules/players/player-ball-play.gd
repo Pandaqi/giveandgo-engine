@@ -282,6 +282,7 @@ func _is_catchable(ball: Ball) -> bool:
 func catch_ball(ball: Ball) -> bool:
 	if not player.has_room_for_ball():
 		return false
+	var passer := ball.pass_source_for(player.slot)
 	var anchor := player.hold_anchor_for(0)
 	if not ball.try_attach(anchor, player.slot):
 		return false
@@ -295,6 +296,8 @@ func catch_ball(ball: Ball) -> bool:
 	if player._visuals != null:
 		player._visuals.on_catch()
 	player.caught_ball.emit(player.slot, ball.global_position)
+	if passer >= 0:
+		on_pass_received()
 	# A THROW press buffered just before the catch fires straight away.
 	if _throw_buffer_left > 0.0:
 		_throw_buffer_left = 0.0

@@ -1,10 +1,19 @@
 # Mode plan: Boomerang (throw pathing, one-throw combos, the return catch)
 
-This document plans the boomerang game on the Kickback! core. Nothing here is
-built yet: it names what already ships that can be reused, what must be added
-to the shared framework, how the 2D core becomes a 2.5D presentation, and how
-a separate 3D build (in the spirit of Boomerang Fu) is made. Things marked
-**proposed** do not exist in the repository today.
+> **Status (Dec 2026): 2D prototype only, full game unbuilt.** What ships
+today: the `BoomerangBallBehavior` rule, one boomerang `BallSpec` used in the
+Lab, and the Kickback! "Comeback!" Teamshot chain (`data/comeback.tres`, Sun
+Temple arena, boomerang pass combos). There is no boomerang mode, no
+`TrialDirector`, no authored trials, no 2.5D art pass and no `boomerang3d/`
+project yet. Next step is Phase 0 (framework gaps 1-5 below). The new engine
+`placement` and `pathing` modules do not change these gaps; trial solvability
+can reuse `PathGrid` once `TrialSpec` exists.
+>
+> This document plans the boomerang game on the Kickback! core: it names what
+already ships that can be reused, what must be added to the shared framework,
+how the 2D core becomes a 2.5D presentation, and how a separate 3D build (in
+the spirit of Boomerang Fu) is made. Things marked **proposed** do not exist
+in the repository today.
 
 ## High concept
 
@@ -34,8 +43,8 @@ and **the catch** (timing the return to keep the chain alive).
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Boomerang flight rule | `modules/balls/behaviors/boomerang-ball-behavior.gd` (`BoomerangBallBehavior`) | Ships as a reference behavior: after `BallSpec.return_delay` seconds of flight the ball homes back to `return_owner` with `return_accel`; catch within `CATCH_RADIUS` (30 px) calls `ball.return_to_owner()`; a full-handed owner keeps it orbiting; the owner's body does not kick a ball that is homing to them |
-| Behavior registry | `BallBehaviors.create` (`&"boomerang"` / `&"standard"`) | Ships; there is **no shipped boomerang `BallSpec` `.tres`** yet (specs are match, heavy, blaze) |
+| Boomerang flight rule | `modules/balls/behaviors/boomerang-ball-behavior.gd` (`BoomerangBallBehavior`) | Ships: after `BallSpec.return_delay` seconds of flight the ball homes back to `return_owner` with `return_accel`; catch within `CATCH_RADIUS` (30 px) calls `ball.return_to_owner()`; a full-handed owner keeps it orbiting; the owner's body does not kick a ball that is homing to them |
+| Behavior registry | `BallBehaviors.create` (`&"boomerang"` / `&"standard"`) | Ships; one boomerang `BallSpec` ships for the Lab and the Comeback! Teamshot chain (`data/comeback.tres`); no trial specs yet |
 | 360° aim, hold/release throw, aim assist, curve + corner assist | `PlayerBallPlay`, `AimMath`, `AimAssist`, `BallFlight` | Ships |
 | Bounce count, throw origin, throw slot | `Ball.bounce_count`, `throw_origin`, `throw_slot`, `bounced` signal | Ships |
 | Arena grid, wraps, gates, pads, timed spikes | `modules/arenas/` + `tools/authoring/arena-gates.gd` | Ships |

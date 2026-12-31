@@ -9,6 +9,10 @@ signal bounced(normal: Vector2, impact_speed: float, surface: int, position: Vec
 signal ground_touched(impact_speed: float)
 signal pad_boosted(position: Vector2)
 signal size_changed(level: int)
+## A clean pass: the ball travelled from one player to another player without
+## coming to rest in between. `from_slot` threw or kicked it, `to_slot` caught
+## or touched it.
+signal pass_made(from_slot: int, to_slot: int, position: Vector2)
 
 enum State { FREE, HELD }
 
@@ -19,12 +23,22 @@ const POSITION_CORRECTION_MAX := 10.0
 ## (a bank); rolling or resting contact stays below it.
 const BANK_MIN_IMPACT := 150.0
 const CORNER_STEP := 2.0
+## A free ball slower than this on the ground, or stuck to a wall, has come to
+## rest: a later touch by another player is then not a pass.
+const PASS_STILL_SPEED := 24.0
 
 var tune: BallTune
 var spec: BallSpec
 var state: State = State.FREE
 ## Growth tier: 0 = smallest start size, up to tune.max_level().
 var grow_level: int = 0
+## Slot of the player who currently owns the live pass (held or in flight),
+## or -1 when the ball is at rest / dropped so no pass can count.
+var clean_pass_from: int = -1
+## Clean passes this ball has received since it last reset.
+var clean_passes: int = 0
+## Slot of the player who sent the last clean pass (-1 = none yet).
+var last_pass_from: int = -1
 var last_touch_slot: int = -1
 ## Slot that last kicked or threw the ball. Survives the catch, so a player
 ## catching their own ball back can be told apart from a teammate's ball.
@@ -48,8 +62,6 @@ var _ignore_left: float = 0.0
 var _bump_cooldown: PackedFloat32Array = PackedFloat32Array()
 var _visuals: BallVisuals
 var _flight: BallFlight
-
-
 func setup(ball_tune: BallTune, ball_spec: BallSpec = null, arena_grid: ArenaGrid = null) -> void:
 	tune = ball_tune
 	spec = ball_spec if ball_spec != null else BallSpec.new()
@@ -64,42 +76,29 @@ func setup(ball_tune: BallTune, ball_spec: BallSpec = null, arena_grid: ArenaGri
 	_visuals.set_size_level(grow_level)
 	add_child(_visuals)
 	_bind_behavior()
-
-
 func apply_tune(ball_tune: BallTune) -> void:
 	tune = ball_tune
 	grow_level = clampi(grow_level, 0, max_grow_level())
 	if _visuals != null:
 		_visuals.setup(tune, spec)
 		_visuals.set_size_level(grow_level)
-
-
 func apply_spec(ball_spec: BallSpec) -> void:
 	spec = ball_spec
 	if _visuals != null:
 		_visuals.setup(tune, spec)
 		_visuals.set_size_level(grow_level)
 	_bind_behavior()
-
-
 func bind_arena(arena_grid: ArenaGrid) -> void:
 	grid = arena_grid
-
-
 func radius() -> float:
 	if spec == null or tune == null:
 		return GameSizes.BALL_RADIUS
 	return spec.radius(tune) * tune.size_scale(grow_level)
-
-
 func half_extents() -> Vector2:
 	var r := radius()
 	return Vector2(r, r)
-
-
 func max_grow_level() -> int:
 	return tune.max_level() if tune != null else 4
-
 
 ## Moves the ball to a growth tier (clamped) and updates art + physics radius.
 func set_grow_level(level: int, announce: bool = true) -> void:
@@ -111,28 +110,17 @@ func set_grow_level(level: int, announce: bool = true) -> void:
 		_visuals.set_size_level(grow_level)
 	if announce:
 		size_changed.emit(grow_level)
-
-
 func grow() -> void:
 	set_grow_level(grow_level + 1)
-
-
 func wrapped(point: Vector2) -> Vector2:
 	return _wrapped(point)
-
-
 func set_heat(chain_multiplier: int) -> void:
 	if _visuals != null:
 		_visuals.set_heat(chain_multiplier)
-
-
 func speed() -> float:
 	return velocity.length()
-
-
 func is_free() -> bool:
 	return state == State.FREE
-
 
 func is_held() -> bool:
 	return state == State.HELD
@@ -140,19 +128,15 @@ func is_held() -> bool:
 func is_stuck() -> bool:
 	return behavior != null and behavior.is_stuck()
 
-
 func anchor_node() -> Node2D:
 	return _anchor
-
 
 func is_held_by(anchor: Node2D) -> bool:
 	return state == State.HELD and _anchor == anchor
 
-
 ## Moves a held ball to another hold anchor (multi-ball stacks re-seat balls).
 func reanchor(anchor: Node2D) -> void:
 	if state == State.HELD: _anchor = anchor
-
 
 func can_be_caught_by(slot: int) -> bool:
 	return state == State.FREE and not (_ignore_slot == slot and _ignore_left > 0.0)
@@ -164,13 +148,12 @@ func power_scale() -> float:
 func launch_velocity(impulse: Vector2) -> Vector2:
 	return impulse * power_scale()
 
-
 func try_kick(impulse: Vector2, slot: int, lockout_time: float) -> bool:
 	if state != State.FREE:
 		return false
 	velocity = impulse * power_scale()
 	last_touch_slot = slot
-	_flight.register_touch(slot)
+	_note_touch(slot)
 	_begin_shot(slot, null)
 	_ignore_slot = slot
 	_ignore_left = lockout_time
@@ -178,7 +161,6 @@ func try_kick(impulse: Vector2, slot: int, lockout_time: float) -> bool:
 	is_grounded = false
 	_visuals.on_kick(impulse)
 	return true
-
 
 func try_attach(anchor: Node2D, slot: int) -> bool:
 	if not can_be_caught_by(slot):
@@ -188,14 +170,13 @@ func try_attach(anchor: Node2D, slot: int) -> bool:
 	velocity = Vector2.ZERO
 	is_grounded = false
 	last_touch_slot = slot
-	_flight.register_touch(slot)
+	_note_touch(slot)
 	_clear_shot()
 	global_position = _wrapped(anchor.global_position)
 	WrapSnap.reset(self)
 	previous_position = global_position
 	_visuals.on_catch()
 	return true
-
 
 func try_release(anchor: Node2D, launch: Vector2, slot: int, lockout_time: float, thrower: Node2D = null, assist: float = 0.0, targets: Array[Vector2] = []) -> bool:
 	if state != State.HELD or _anchor != anchor:
@@ -216,7 +197,6 @@ func try_release(anchor: Node2D, launch: Vector2, slot: int, lockout_time: float
 	_visuals.on_kick(launch)
 	return true
 
-
 ## Releases the ball without a throw (player downed or removed).
 func force_release(anchor: Node2D, launch: Vector2 = Vector2.ZERO) -> void:
 	if state != State.HELD or _anchor != anchor:
@@ -230,8 +210,8 @@ func force_release(anchor: Node2D, launch: Vector2 = Vector2.ZERO) -> void:
 	_ignore_slot = -1
 	_ignore_left = 0.0
 	_clear_shot()
+	drop_pass()
 	is_grounded = false
-
 
 ## Automatic body kick: a free ball touching a player's round body bounces
 ## off along the contact normal. `reach` is body radius + ball radius. It
@@ -267,12 +247,11 @@ func try_body_bounce(
 		global_position = _wrapped(TileMover.depenetrate(grid, global_position, half_extents(), true))
 	_set_bump_cooldown(slot, cooldown)
 	last_touch_slot = slot
-	_flight.register_touch(slot)
+	_note_touch(slot)
 	_begin_shot(slot, null)
 	is_grounded = false
 	_visuals.on_kick(velocity)
 	return true
-
 
 ## Enemy swat: pushes the ball away without giving the swatter credit.
 func apply_deflection(source_position: Vector2, push_speed: float, retain: float, upward: float, min_separate_distance: float) -> void:
@@ -289,10 +268,10 @@ func apply_deflection(source_position: Vector2, push_speed: float, retain: float
 	if grid != null:
 		global_position = _wrapped(TileMover.depenetrate(grid, global_position, half_extents(), true))
 	_clear_shot()
+	drop_pass()
 	is_grounded = false
 	_visuals.on_bounce(push_speed)
 	_visuals.on_kick(velocity)
-
 
 func reset_at(at: Vector2) -> void:
 	state = State.FREE
@@ -305,6 +284,9 @@ func reset_at(at: Vector2) -> void:
 	previous_position = global_position
 	velocity = Vector2.ZERO
 	last_touch_slot = -1
+	clean_pass_from = -1
+	clean_passes = 0
+	last_pass_from = -1
 	grow_level = 0
 	_flight.reset()
 	_clear_shot()
@@ -313,14 +295,41 @@ func reset_at(at: Vector2) -> void:
 		_visuals.set_size_level(grow_level)
 		_visuals.on_pop()
 
-
 func _bind_behavior() -> void:
 	behavior = BallBehaviors.create(spec.behavior if spec != null else &"standard")
 	behavior.setup(self)
 
+## Ends the live pass and its chain: the ball came to rest, stuck to a wall,
+## was dropped or deflected. A later touch by another player is no pass and
+## the clean pass count starts again from zero.
+func drop_pass() -> void:
+	clean_pass_from = -1
+	clean_passes = 0
+
+## Slot that sent a live pass to `slot`, or -1 when this touch is no pass.
+func pass_source_for(slot: int) -> int:
+	if clean_pass_from >= 0 and clean_pass_from != slot:
+		return clean_pass_from
+	return -1
+
+## Records a player touch for pass tracking: a touch by another player while
+## `slot` still owns a live pass is a clean pass (emitted once, grows the
+## ball one tier and starts a new flight from the receiver).
+func _note_touch(slot: int) -> void:
+	if slot < 0:
+		clean_pass_from = -1
+		return
+	if clean_pass_from >= 0 and clean_pass_from != slot:
+		var from_slot := clean_pass_from
+		clean_passes += 1
+		last_pass_from = from_slot
+		_flight.register_pass()
+		pass_made.emit(from_slot, slot, global_position)
+	clean_pass_from = slot
 
 ## Starts a new shot credit for `slot` from the ball's current position.
 func _begin_shot(slot: int, owner_node: Node2D) -> void:
+	clean_pass_from = slot
 	throw_slot = slot
 	last_throw_slot = slot
 	throw_origin = global_position
@@ -328,7 +337,6 @@ func _begin_shot(slot: int, owner_node: Node2D) -> void:
 	return_owner = owner_node
 	if behavior != null:
 		behavior.on_flight_started(self)
-
 
 ## Hands a returning ball (boomerang) back to its owner. A Player with room
 ## catches it; a downed, respawning or frozen owner lets it go; full hands
@@ -346,7 +354,6 @@ func return_to_owner() -> bool:
 		return bool(owner_node.call(&"take_ball", self))
 	return try_attach(owner_node, maxi(throw_slot, 0))
 
-
 ## True when `slot` is the player this shot is returning to: their body must
 ## not kick the ball away from its own catch.
 func _returning_to_slot(slot: int) -> bool:
@@ -355,7 +362,6 @@ func _returning_to_slot(slot: int) -> bool:
 	if not return_owner.has_method(&"take_ball"):
 		return false
 	return int(return_owner.get(&"slot")) == slot
-
 
 ## Drops the shot credit (caught, swatted or reset).
 func _clear_shot() -> void:
@@ -367,18 +373,15 @@ func _clear_shot() -> void:
 	if behavior != null:
 		behavior.on_flight_started(self)
 
-
 func _wrapped(point: Vector2) -> Vector2:
 	if grid == null:
 		return point
 	return grid.wrap_point(point)
 
-
 ## True when moving from `before` to `after` crossed a wrap seam (a jump of
 ## more than half the arena on a wrapping axis).
 func wrap_jumped(before: Vector2, after: Vector2) -> bool:
 	return grid != null and SegmentMath.wrap_jumped(before, after, grid.size(), grid.wrap_x, grid.wrap_y)
-
 
 func _physics_process(delta: float) -> void:
 	if tune == null or spec == null:
@@ -401,6 +404,10 @@ func _physics_process(delta: float) -> void:
 		_visuals.tick(global_position, Vector2.ZERO, true, delta)
 		return
 	_flight.tick_free(delta)
+	if clean_pass_from >= 0 and (is_stuck() or (is_grounded and velocity.length() <= PASS_STILL_SPEED)):
+		# A ball lying still (or glued to a wall) can no longer be passed:
+		# the flight from the last player ended before the next touch.
+		drop_pass()
 	velocity.y = minf(velocity.y + spec.gravity(tune) * delta, tune.max_fall_speed)
 	if is_grounded:
 		velocity.x = move_toward(velocity.x, 0.0, tune.roll_friction * delta)
@@ -418,7 +425,6 @@ func _physics_process(delta: float) -> void:
 	var wrap_x := grid != null and grid.wrap_x
 	var wrap_y := grid != null and grid.wrap_y
 	_visuals.tick(global_position, velocity, false, delta, wrap_size, wrap_x, wrap_y)
-
 
 func _move_and_bounce(delta: float) -> void:
 	if grid == null:
@@ -474,7 +480,6 @@ func _move_and_bounce(delta: float) -> void:
 	if is_grounded and not was_grounded:
 		ground_touched.emit(max_impact)
 
-
 func _tick_timers(delta: float) -> void:
 	_ignore_left = maxf(0.0, _ignore_left - delta)
 	if _ignore_left <= 0.0:
@@ -482,10 +487,8 @@ func _tick_timers(delta: float) -> void:
 	for index in MAX_SLOTS:
 		_bump_cooldown[index] = maxf(0.0, _bump_cooldown[index] - delta)
 
-
 func _set_bump_cooldown(slot: int, amount: float) -> void:
 	if slot >= 0 and slot < MAX_SLOTS: _bump_cooldown[slot] = maxf(_bump_cooldown[slot], amount)
-
 
 func debug_circles() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []

@@ -28,7 +28,7 @@ checklist now lives in the framework-only `docs/new-game.md` and the runnable
 | Mode shell: pause menu, join cards, results panel, debug/tuning chrome | `core/ui/{pause-menu,join-cards,results-panel}.gd`, `modules/stage/game-chrome.gd` | as-is |
 | Main menu, one shared login screen, session hand-off, versus + teamshot modes | `modules/lobby/` (`MainMenu`, `LoginScreen`, `LobbySession`, `VersusRules`, `teamshot/`) | as-is; add an entry in `MainMenu.ENTRIES` and reuse the login + `LobbySession` for a new play mode; Teamshot only needs ruleset data |
 | Screen + HUD look (panels, cards, plates, ribbons, bubbles, buttons, keycaps, icons, fonts) | `core/ui/ui-kit.gd`, `core/ui/ui-theme.gd`, `core/ui/art/` | as-is; restyle only the new mode's HUD |
-| Series motif: sharp 8-point star seal, pass-loop mark, checker perforation bands, stickers, halftone, scene fades, checker bouncy pads | `core/ui/pop-style.gd`, `tools/art/uikit.py`, `tools/art/uikit_marks.py`, `tools/art/arenas.py` | as-is for every game in the series; call `PopStyle` from each new screen (the old flower/cloud puff is gone; nothing rotates) |
+| Series motif (Pass Ticket): finish-line checker/dither bands (`finish_band.png`), bottle-cap ball seal, twin-chevron pass mark, stickers, halftone, loading fades, checker bouncy pads | `core/ui/pop-style.gd`, `tools/art/uikit.py`, `tools/art/uikit_marks.py`, `tools/art/arenas.py` | as-is for every game in the series; call `PopStyle` from each new screen (`add_finish_edges`, `add_finish_band`, `add_pass_loop`, `add_burst`); nothing rotates |
 | Tuning sections, presets, live panel | `core/tuning/` | as-is; a mode adds its numbers via `TuningProfile.extra_sections` |
 | Ball types and ball behaviour | `modules/balls/ball-spec.gd`, `behaviors/` | data + registry: a new flight rule is one `BallBehavior` script |
 | Flow / skill meter | `core/math/flow-meter.gd`, `modules/campaign/flow/flow-rules.gd` | meter as-is; copy the rules table for new skill events |
@@ -77,14 +77,16 @@ per game (Kickback! keeps a full example plan).
 ## What was improved in this pass
 
 - **Shared Give & Go identity.** The flower/cloud puff is replaced by the
-  **sharp 8-point star seal** and the **pass-loop mark** (a circular return
-  arrow built from `tools/art/uikit_marks.py` and `PopStyle.add_pass_loop`);
-  banners are level, `PopStyle.add_burst` no longer rotates, and the main
-  menu and login both carry pass loops. Marketing art (`steam-art.gd`) is one
-  simple hero: ONE full-bleed real arena still per piece, one or two Go Crew
-  cooks passing a ball, the game name plus a short line and players ribbon,
-  the shared seal, loop and checker strips, and nothing else. No collage of
-  screenshot slices; nothing rotates; integer scales only on one pixel grid.
+  **Pass Ticket** language: finish-line bands (two checker rows fading into
+  dither) at the top and bottom of screens, HUDs, loading transitions and
+  capsules; the **ball seal** (bottle-cap badge) behind titles; the
+  **twin-chevron pass mark** (`>>`, mirrored on the right) built from
+  `tools/art/uikit_marks.py` and `PopStyle`; banners are level and nothing
+  rotates. Marketing art (`steam-art.gd`) frames ONE clean real in-arena
+  still per piece (real cooks, 1x1 customers and dishes inside the arena,
+  integer zoom, no pasted sprites) with title, short line, players ribbon,
+  finish bands, ball seal and pass mark; layouts a (Ticket Band), b (Big
+  Type) and c (Ticket Stub).
 - **Thicker, brighter outlines.** `PixelOutline` defaults to a 4 px ink rim,
   5 px for actors, and `important_material(accent, width)` adds a bright 3 px
   halo: players and customers pop out of the arena at a glance (team-colour
@@ -98,9 +100,14 @@ per game (Kickback! keeps a full example plan).
   hook for new surface rules.
 - **Data-driven customers and progression in Foodball.** Eight customer
   rows with `pair`, `exact_only`, `no_poison` and penalty scale fields, a
-  recipe book saved in `user://foodball-recipe-book.cfg`, a six-step tutorial
-  plus one-rule-per-arrival hints, and three unique non-mirrored arenas with
-  tables, chairs, door gaps and kitchen markers.
+  recipe book saved in `user://foodball-recipe-book.cfg`, one new mechanic
+  per kitchen (per-kitchen tutorial step ids, rule hints per arrival), 32 px
+  1x1 tile customers, kitchen pests and three unique non-mirrored arenas
+  with tables, chairs, door gaps, pests and kitchen markers checked by the
+  engine placement rules. Shared engine pieces added with it: `modules/placement/`
+  (rules, solver, live `PlacementSet`), `modules/pathing/` (`PathGrid` +
+  `PathFollower`, `PathRoute` + `RouteFollower`), `PlayerGate` (`min_players`
+  gating) and clean-pass tracking on `Ball`.
 - **Mode links are data.** `ModeLink` (`modules/campaign/specs/mode-link.gd`,
   `title` + `scene_path`) lives in `CampaignSpec.links`. `WorldMap` no longer
   knows arcade or lab; it emits `link_requested(scene_path)` and the director
@@ -218,9 +225,9 @@ already ships, so it is a mode folder + link entry + arena.
 - Keep files under 500 lines and folders under 10 entries; put helpers in
   their own small scripts.
 - Use `UiKit` styles; do not hand-roll `StyleBoxFlat` colours in a screen.
-  Reuse the Pop Ticket motif through `PopStyle` (sharp star seal, pass loop,
-  checker strips, sticker, `pop_in`, `change_scene`) so every screen of every
-  game stays recognisable.
+  Reuse the Pass Ticket motif through `PopStyle` (finish-line bands, ball
+  seal, twin-chevron pass mark, sticker, `pop_in`, `change_scene`) so every
+  screen of every game stays recognisable.
 - Play modes go through the shared `MainMenu` and `LoginScreen`; never add a
   second login or lobby screen inside a mode.
 - New navigation edge: add the scene path to `NAV_PATHS` and guard the load

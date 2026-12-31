@@ -1,6 +1,6 @@
 {
   "modules": {
-    "mygame": ["stage", "arenas", "players", "balls", "enemies", "goals", "lobby"]
+    "mygame": ["stage", "arenas", "players", "balls", "enemies", "goals", "lobby", "placement", "pathing"]
   },
   "nav_paths": {
     "mygame": ["lobby"]

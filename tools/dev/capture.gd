@@ -15,6 +15,8 @@ extends SceneTree
 ##             the game's default)
 ##   kitchen=N (any mode with a start_kitchen_index property, e.g. Foodball:
 ##             open that kitchen index first)
+##   clean=1|0 (hide the HUD, hints, pause chrome and results panel: a pure
+##             arena still with the real players in the world, for key art)
 ##   level=0..4  mode=0..2  players=1|2  (start arguments for game scenes)
 ##   seconds=4.0  boot=0.6  stills=1.0,2.5  name=shot  out=<folder>  clip=1|0
 ##   aim=SECONDS (bot keeps the throw button held this long, to still the aim arc)
@@ -62,6 +64,7 @@ var _game: Variant = null
 var _over_since: float = 0.0
 var _sweep_age: Dictionary = {}
 var _hires: bool = false
+var _clean_root: Node = null
 
 
 func _initialize() -> void:
@@ -247,6 +250,7 @@ func _run() -> void:
 			scene_root.call("start_round")
 		elif scene_root.has_method("start_match"):
 			scene_root.call("start_match")
+	_clean_root = scene_root if _arg("clean", "0") == "1" else null
 	if _arg("aimpose", "0") == "1" and stage != null:
 		_pose_aim(stage)
 	var tuning_mode := _arg("tuning", "0")
@@ -285,6 +289,8 @@ func _run() -> void:
 		DirAccess.make_dir_recursive_absolute(frames_dir)
 	while elapsed < seconds:
 		await process_frame
+		if _clean_root != null:
+			_hide_chrome(_clean_root)
 		var delta := root.get_process_delta_time()
 		elapsed += delta
 		if exporting:
@@ -421,6 +427,13 @@ func _wait(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
 	await create_timer(seconds).timeout
+
+
+func _hide_chrome(scene_root: Node) -> void:
+	for prop: String in ["hud", "hints", "chrome", "results"]:
+		var v: Variant = scene_root.get(prop)
+		if v is CanvasItem: (v as CanvasItem).visible = false
+		elif v is CanvasLayer: (v as CanvasLayer).visible = false
 
 
 func _save_still(out_dir: String, shot_name: String, index: int, total: int) -> void:

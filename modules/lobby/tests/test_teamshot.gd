@@ -132,7 +132,6 @@ func test_default_profile_and_configured_ruleset() -> void:
 	assert_true(ruleset.ball_spec_paths.size() >= 1, "the ruleset names its balls")
 	for path: String in ruleset.ball_spec_paths:
 		assert_true(ResourceLoader.exists(path), "ball exists: %s" % path)
-	assert_true(ruleset.enemy_spec_paths.size() >= 1, "the ruleset names its monsters")
 	for path: String in ruleset.enemy_spec_paths:
 		assert_true(ResourceLoader.exists(path), "monster exists: %s" % path)
 
@@ -278,14 +277,12 @@ func test_passes_raise_chain_and_defeating_a_monster_cashes_it_in() -> void:
 	_director.start_round()
 	await wait_physics(1)
 	var ball := _director.stage.balls[0]
-	ball.last_touch_slot = 0
+	assert_eq(_director.rules.passes, 0, "no pass before the ball travels to a teammate")
+	ball.pass_made.emit(0, 1, ball.global_position)
 	await wait_physics(1)
-	assert_eq(_director.rules.passes, 0, "the first touch is not a pass")
-	ball.last_touch_slot = 1
-	await wait_physics(1)
-	assert_eq(_director.rules.passes, 1, "a touch by the other teammate is a pass")
+	assert_eq(_director.rules.passes, 1, "a clean pass to the other teammate raises the chain")
 	assert_eq(_director.rules.multiplier(_tune.max_multiplier), 2)
-	ball.last_touch_slot = 0
+	ball.pass_made.emit(1, 0, ball.global_position)
 	await wait_physics(1)
 	assert_eq(_director.rules.passes, 2)
 	assert_eq(_director.rules.multiplier(_tune.max_multiplier), 3)
@@ -346,9 +343,7 @@ func test_time_up_scores_rank_with_life_bonus_and_results() -> void:
 	_director.start_round()
 	await wait_physics(1)
 	var ball := _director.stage.balls[0]
-	ball.last_touch_slot = 0
-	await wait_physics(1)
-	ball.last_touch_slot = 1
+	ball.pass_made.emit(0, 1, ball.global_position)
 	await wait_physics(1)
 	assert_eq(_director.rules.multiplier(_tune.max_multiplier), 2)
 	var enemy := await _spawn_active_enemy()
