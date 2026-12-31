@@ -8,8 +8,8 @@ extends RefCounted
 var _rows: Dictionary = {}
 
 
-func add(id: StringName, title: String, points: int = 0, charge: float = 0.0) -> BoomerangEvents:
-	_rows[id] = {"title": title, "points": points, "charge": charge}
+func add(id: StringName, event_title: String, base_points: int = 0, flow_charge: float = 0.0) -> BoomerangEvents:
+	_rows[id] = {"title": event_title, "points": base_points, "charge": flow_charge}
 	return self
 
 

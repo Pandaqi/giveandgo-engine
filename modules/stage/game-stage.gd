@@ -236,10 +236,10 @@ func spawn_item(spec: BallSpec, at: Vector2, velocity: Vector2 = Vector2.ZERO) -
 
 ## Scores a target hit for the current throw: the ball counts one hit per
 ## target id per throw, then `ball_hit_target` fires for the mode.
-func report_ball_hit(ball: Ball, target_id: int, position: Vector2) -> bool:
+func report_ball_hit(ball: Ball, target_id: int, at: Vector2) -> bool:
 	if ball == null or not ball.register_hit(target_id):
 		return false
-	ball_hit_target.emit(ball, target_id, position)
+	ball_hit_target.emit(ball, target_id, at)
 	return true
 
 ## Registers (or replaces) a circular delivery zone triggered by free balls.

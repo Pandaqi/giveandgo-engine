@@ -19,7 +19,7 @@ static func ribbon(canvas: CanvasItem, bold: Font, ribbon_data: Dictionary) -> v
 	var center: Vector2 = ribbon_data["pos"] as Vector2
 	var color: Color = ribbon_data["color"] as Color
 	var rect := Rect2(center - box * 0.5, box)
-	var notch := round(minf(box.y * 0.32, 10.0))
+	var notch: float = roundf(minf(box.y * 0.32, 10.0))
 	# Soft drop shadow below the banner.
 	canvas.draw_colored_polygon(_points(rect.position + Vector2(4.0, 4.0), box, notch), Color(0.0, 0.0, 0.0, 0.36))
 	# Ink border grown by 3.5 px around the same swallowtail shape.

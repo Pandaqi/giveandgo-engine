@@ -83,12 +83,12 @@ func test_gate_rejects_floor_rows_thick_walls_and_solid_blocks() -> void:
 	var thick_issues := ArenaBalance.problems(_spec(thick), ArenaGrid.from_spec(_spec(thick)))
 	assert_true(_has_message(thick_issues, "thick wall slab"), "a second solid border row is rejected: %s" % str(thick_issues))
 	# One interior row filled like a solid floor line.
-	var floor := _rows()
+	var floor_rows := _rows()
 	var floor_line: Array[String] = []
 	for col in COLS:
 		floor_line.append("#" if col > 0 and col < COLS - 1 else ".")
-	floor[12] = "".join(floor_line)
-	var floor_issues := ArenaBalance.problems(_spec(floor), ArenaGrid.from_spec(_spec(floor)))
+	floor_rows[12] = "".join(floor_line)
+	var floor_issues := ArenaBalance.problems(_spec(floor_rows), ArenaGrid.from_spec(_spec(floor_rows)))
 	assert_true(_has_message(floor_issues, "one row holds"), "a full floor row is rejected: %s" % str(floor_issues))
 	# A 3x3 solid block inside the play space.
 	var block := _rows()

@@ -42,8 +42,8 @@ static func report(spec: ArenaSpec, grid: ArenaGrid) -> Dictionary:
 	if spec == null or grid == null or spec.columns < 5 or spec.rows < 5:
 		return {"interior_fill": 0.0, "quadrants": quadrants, "quadrant_spread": 0.0,
 			"row_max": 0.0, "column_max": 0.0, "second_layer_max": 0.0, "solid_blocks": 0}
-	var half_col := spec.columns / 2
-	var half_row := spec.rows / 2
+	var half_col := int(float(spec.columns) * 0.5)
+	var half_row := int(float(spec.rows) * 0.5)
 	var counts: Array[int] = [0, 0, 0, 0]
 	var totals: Array[int] = [0, 0, 0, 0]
 	var interior_filled := 0
