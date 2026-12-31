@@ -18,8 +18,10 @@
 > models, FX and HUD), the shared `BoomerangSession` with its **2.5D layered
 > diorama** and old 3D diorama views, tests for all of it, screenshots and an
 > 8 s clip in `docs/media/`, and plans in `boomerang/docs/roadmap.md` and
-> `boomerang/docs/look-and-assets.md`. Next: make the perfect catch a skill
-> check, a second arena, gamepad/local play, audio, then Phase 1
+> `boomerang/docs/look-and-assets.md`. A catch inside the perfect band is
+> only perfect with an active catch press (`BoomerangFlight.step(...)
+> active_catch`: THROW or DASH just before the return); a plain return is a
+> normal catch. Next: a second arena, gamepad/local play, audio, then Phase 1
 > (`BoomerangSpec` fields, `TrialSpec`, one trial arena, score targets).
 > Things marked **proposed** below are still plans; the 2D core design
 > section is the design target.
