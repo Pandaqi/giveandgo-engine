@@ -12,12 +12,12 @@ func _from_planar(point: Vector2) -> Vector3:
 	return Vector3(point.x, 0.0, point.y)
 
 
-func _run_throw(flight: BoomerangFlight, targets: Dictionary, frames: int) -> Dictionary:
+func _run_throw(flight: BoomerangFlight, targets: Dictionary, frames: int, active_catch: bool = false) -> Dictionary:
 	var caught_at := -1
 	var perfect := false
 	var hits: Array[int] = []
 	for frame in frames:
-		var events := flight.step(1.0 / 60.0, targets)
+		var events := flight.step(1.0 / 60.0, targets, active_catch)
 		for hit: int in events["hits"]:
 			hits.append(hit)
 		if bool(events["caught"]):
@@ -102,11 +102,22 @@ func test_perfect_catch_window() -> void:
 	assert_false(BoomerangMath.in_perfect_window(150.0, 20.0, 400.0, 0.16), "150 px is too early for perfect")
 	var perfect_result := {"caught": false, "perfect": false}
 	for _frame in 60:
-		perfect_result = flight.step(1.0 / 60.0)
+		perfect_result = flight.step(1.0 / 60.0, {}, true)
 		if bool(perfect_result["caught"]):
 			break
 	assert_true(bool(perfect_result["caught"]), "the throw is caught")
-	assert_true(bool(perfect_result["perfect"]), "a catch inside the timed band is perfect")
+	assert_true(bool(perfect_result["perfect"]), "a catch inside the timed band with an active catch press is perfect")
+	flight.launch(Vector2.RIGHT)
+	flight.home_speed = 400.0
+	flight.homing = true
+	flight.pos = Vector2(230.0, 100.0)
+	var plain_result := {"caught": false, "perfect": false}
+	for _frame in 60:
+		plain_result = flight.step(1.0 / 60.0)
+		if bool(plain_result["caught"]):
+			break
+	assert_true(bool(plain_result["caught"]), "a plain homing return is still caught")
+	assert_false(bool(plain_result["perfect"]), "a plain homing return without an active catch press is not perfect")
 	flight.launch(Vector2.RIGHT)
 	flight.home_speed = 400.0
 	flight.homing = true

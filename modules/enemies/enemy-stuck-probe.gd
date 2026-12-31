@@ -140,7 +140,7 @@ static func _engine_fingerprint() -> String:
 			paths.append(path)
 	paths.sort()
 	for path in paths:
-		parts.append("%s:%s" % [path.get_file(), FileAccess.get_md5(path)])
+		parts.append("%s:%s" % [path, FileAccess.get_md5(path)])
 	_engine_stamp = str("|".join(parts).md5_text())
 	return _engine_stamp
 

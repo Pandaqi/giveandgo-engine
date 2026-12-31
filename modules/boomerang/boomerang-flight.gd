@@ -5,7 +5,10 @@ extends RefCounted
 ## metres) step this class and only draw its `pos` in their own space. It owns
 ## the rules: outbound flight, timed or called return, homing acceleration
 ## across wrap seams, the catch and perfect catch, and one hit per target per
-## throw. `step()` returns an event dictionary; no node is touched here.
+## throw. A catch inside the timed perfect band is only perfect when the
+## owner made an active catch attempt (`active_catch`: a THROW or DASH press
+## in the last moments of the return); a plain return is a normal catch.
+## `step()` returns an event dictionary; no node is touched here.
 
 ## Homing speed limits in planar units per second. 2D games keep the pixel
 ## defaults; the 3D game scales them to metres (see unit_scale users).
@@ -86,9 +89,11 @@ func time_to_catch() -> float:
 
 
 ## Advances the flight by `delta` seconds. `targets` maps an int target id to
-## its planar position. Returns `{caught, perfect, homing, hits}` where `hits`
-## holds target ids touched for the first time in this throw.
-func step(delta: float, targets: Dictionary = {}) -> Dictionary:
+## its planar position. `active_catch` is true while the owner is making an
+## active catch attempt (pressed THROW or DASH just now). Returns
+## `{caught, perfect, homing, hits}` where `hits` holds target ids touched for
+## the first time in this throw.
+func step(delta: float, targets: Dictionary = {}, active_catch: bool = false) -> Dictionary:
 	var new_hits: Array[int] = []
 	if held:
 		return {"caught": false, "perfect": false, "homing": false, "hits": new_hits}
@@ -102,7 +107,7 @@ func step(delta: float, targets: Dictionary = {}) -> Dictionary:
 		if BoomerangMath.in_perfect_window(distance, catch_radius, home_speed, perfect_window):
 			_perfect_band = true
 		if BoomerangMath.in_catch_range(distance, catch_radius):
-			var perfect := _perfect_band
+			var perfect := _perfect_band and active_catch
 			_perfect_band = false
 			pos = owner_pos
 			vel = Vector2.ZERO

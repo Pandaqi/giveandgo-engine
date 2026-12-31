@@ -138,7 +138,9 @@ static func _grow_once(spec: ArenaSpec) -> ArenaSpec:
 ## Everything `_grow_once` reads from the input arena, packed into a digest.
 static func _grow_key(spec: ArenaSpec) -> String:
 	var parts := PackedStringArray([
-		str(spec.tight), str(spec.columns), str(spec.rows), str(spec.base_columns), str(spec.tile_size),
+		str(spec.tight), str(spec.columns), str(spec.rows), str(spec.base_columns), str(spec.base_rows), str(spec.tile_size),
+		str(spec.wrap_horizontal), str(spec.wrap_vertical), str(spec.mirrored), str(spec.balanced),
+		str(spec.timed_spike_period), str(spec.timed_spike_on_time),
 		"|".join(spec.solid_rows), str(spec.player_spawns), str(spec.ball_spawns), str(spec.enemy_spawns),
 		str(spec.target_spots), str(spec.markers), str(spec.column_map), str(spec.row_map),
 	])
