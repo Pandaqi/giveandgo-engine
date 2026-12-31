@@ -253,8 +253,8 @@ func _try_dash_catch(tune: PlayerTune) -> bool:
 	var grid := player.grid
 	var lead: float = tune.grab_lead_time
 	var move: Vector2 = grid.nearest_delta(player._prev_position, player.global_position)
-	var late_grace := player._dash_left <= 0.0 and player._dash_grace_left > 0.0 and tune.dash_catch_grace > 0.0 \
-		and player._dash_grace_left <= tune.dash_catch_grace * tune.perfect_catch_fraction
+	var late_grace := player.motion.dash_left <= 0.0 and player.motion.dash_grace_left > 0.0 and tune.dash_catch_grace > 0.0 \
+		and player.motion.dash_grace_left <= tune.dash_catch_grace * tune.perfect_catch_fraction
 	var can_catch := player.has_room_for_ball()
 	var best: Ball = null
 	var best_distance := INF
@@ -323,8 +323,8 @@ func on_pass_received() -> void:
 	if tune == null:
 		return
 	_tempo.on_pass_received(tune)
-	player._dash_cd_left = 0.0
-	player._dashes_left = maxi(player._dashes_left, tune.max_air_dashes)
+	player.motion.dash_cd_left = 0.0
+	player.motion.dashes_left = maxi(player.motion.dashes_left, tune.max_air_dashes)
 
 
 ## Automatic kick: every free ball whose circle touches the player body (or

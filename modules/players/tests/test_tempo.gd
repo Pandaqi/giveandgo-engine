@@ -91,8 +91,8 @@ func test_perfect_catch_boosts_the_next_throw() -> void:
 	var ball: Ball = late[1] as Ball
 	var profile: TuningProfile = late[3] as TuningProfile
 	ball.reset_at(player.global_position + Vector2(30.0, -2.0))
-	player._dash_left = 0.0
-	player._dash_grace_left = profile.player.dash_catch_grace * 0.2
+	player.motion.dash_left = 0.0
+	player.motion.dash_grace_left = profile.player.dash_catch_grace * 0.2
 	_step(player, 1)
 	assert_true(player.is_holding(), "the late-grace dash-catch caught the ball")
 	assert_true(player._ball_play._tempo.perfect_throw_left > 0.0, "a catch in the last part of the grace window is a perfect catch")
@@ -109,8 +109,8 @@ func test_early_grace_catch_is_not_perfect() -> void:
 	var ball: Ball = early[1] as Ball
 	var profile: TuningProfile = early[3] as TuningProfile
 	ball.reset_at(player.global_position + Vector2(30.0, -2.0))
-	player._dash_left = 0.0
-	player._dash_grace_left = profile.player.dash_catch_grace
+	player.motion.dash_left = 0.0
+	player.motion.dash_grace_left = profile.player.dash_catch_grace
 	_step(player, 1)
 	assert_true(player.is_holding(), "an early-grace catch still catches the ball")
 	assert_true(player._ball_play._tempo.perfect_throw_left <= 0.0, "a catch at the start of the grace window is not a perfect catch")
@@ -144,11 +144,11 @@ func test_pass_reception_refills_dash_and_boosts_next_throw() -> void:
 	var player: Player = scene[0] as Player
 	var ball: Ball = scene[1] as Ball
 	var profile: TuningProfile = scene[3] as TuningProfile
-	player._dash_cd_left = 0.25
-	player._dashes_left = 0
+	player.motion.dash_cd_left = 0.25
+	player.motion.dashes_left = 0
 	player.grant_pass_tempo()
-	assert_almost(player._dash_cd_left, 0.0, 0.001, "a received pass refills the dash cooldown")
-	assert_eq(player._dashes_left, profile.player.max_air_dashes, "a received pass restores the air dash")
+	assert_almost(player.motion.dash_cd_left, 0.0, 0.001, "a received pass refills the dash cooldown")
+	assert_eq(player.motion.dashes_left, profile.player.max_air_dashes, "a received pass restores the air dash")
 	assert_true(player._ball_play._tempo.pass_throw_left > 0.0, "a received pass arms the pass throw boost")
 	assert_true(player.take_ball(ball), "held the received ball")
 	_throw_now(player)
@@ -182,8 +182,9 @@ func test_throw_press_before_a_catch_fires_on_the_catch() -> void:
 	_throws = 0
 	player.intent.dash_is_throw = false
 	ball.reset_at(player.global_position + Vector2(30.0, -2.0))
-	player._dash_left = 0.05
-	player._dash_dir = Vector2.RIGHT
+	player.motion.dash_left = 0.05
+	player.motion.dash_dir = Vector2.RIGHT
+	player.motion.dash_rise_dir = 0.0
 	player.intent.throw_pressed = true
 	_step(player, 1)
 	player.intent.throw_pressed = false

@@ -32,6 +32,30 @@ const DEFAULT_SPAWN_COUNT := 8
 const TARGETS_TO_REACH := 2
 const TARGET_REACH_RADII := 0.85
 
+## Results already computed, keyed by a digest of spec file, grid layout,
+## probe settings and the engine files that drive the simulation. Authoring
+## and tests probe the same arena/monster pairs from several gates (base arena
+## gate, level mobility gate, grown-step gates, repeated runs); the probe is
+## deterministic, so each pair is simulated once and then reused from the
+## user:// cache file. Bump CACHE_VERSION whenever the probe itself changes.
+const CACHE_VERSION := 1
+const CACHE_PATH := "user://enemy-stuck-probe-cache.json"
+const ENGINE_DIRS: Array[String] = ["res://giveandgo-engine/modules/enemies", "res://giveandgo-engine/modules/arenas"]
+static var _cache: Dictionary = {}
+static var _disk_loaded: bool = false
+static var _disk_dirty: bool = false
+static var _engine_stamp: String = ""
+
+
+## Forgets every cached probe result (tests that edit specs by hand).
+static func clear_cache(forget_disk: bool = false) -> void:
+	_cache.clear()
+	_disk_dirty = false
+	if forget_disk:
+		_disk_loaded = true
+		if FileAccess.file_exists(CACHE_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(CACHE_PATH))
+
 
 ## Arena gate for every wrapping arena that hosts monsters (campaign and
 ## lab authoring): probes each ARENA_ENEMIES spec on this grid.
@@ -54,6 +78,10 @@ static func problems(spec: EnemySpec, grid: ArenaGrid, seconds: float = DEFAULT_
 	var failures := PackedStringArray()
 	if spec == null or grid == null or spec.mobility == EnemySpec.Mobility.ROOTED:
 		return failures
+	_load_disk()
+	var key := _cache_key(spec, grid, seconds, spawn_count)
+	if _cache.has(key):
+		return (_cache[key] as PackedStringArray).duplicate()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242 + hash(spec.id)
 	var candidates := _spawn_cells(spec, grid)
@@ -77,7 +105,76 @@ static func problems(spec: EnemySpec, grid: ArenaGrid, seconds: float = DEFAULT_
 				var where := ("dir %s" % ("R" if variant % 2 == 0 else "L")) if exhaustive else ("sample %d" % (index + 1))
 				failures.append("%s at cell (%d,%d), %s: %s" % [spec.display_name, candidates[index].x, candidates[index].y, where, reason])
 				break
+	_cache[key] = failures.duplicate()
+	_disk_dirty = true
+	_save_disk()
 	return failures
+
+
+## Stable digest for one probe request. Includes the spec file contents and a
+## fingerprint of the engine files that drive the simulated enemy.
+static func _cache_key(spec: EnemySpec, grid: ArenaGrid, seconds: float, spawn_count: int) -> String:
+	var spec_part := str(spec.id)
+	if not spec.resource_path.is_empty() and FileAccess.file_exists(spec.resource_path):
+		spec_part += ":" + FileAccess.get_md5(spec.resource_path)
+	return ("%s|%s|%.3f|%d|%s" % [spec_part, grid.signature(), seconds, spawn_count, _engine_fingerprint()]).md5_text()
+
+
+static func _engine_fingerprint() -> String:
+	if not _engine_stamp.is_empty():
+		return _engine_stamp
+	var parts := PackedStringArray(["v%d" % CACHE_VERSION])
+	var paths: Array[String] = []
+	for dir_path in ENGINE_DIRS:
+		var dir := DirAccess.open(dir_path)
+		if dir == null:
+			continue
+		dir.list_dir_begin()
+		var entry := dir.get_next()
+		while not entry.is_empty():
+			if not dir.current_is_dir() and entry.ends_with(".gd"):
+				paths.append(dir_path.path_join(entry))
+			entry = dir.get_next()
+		dir.list_dir_end()
+	paths.sort()
+	for path in paths:
+		parts.append("%s:%s" % [path.get_file(), FileAccess.get_md5(path)])
+	_engine_stamp = str("|".join(parts).md5_text())
+	return _engine_stamp
+
+
+static func _load_disk() -> void:
+	if _disk_loaded:
+		return
+	_disk_loaded = true
+	if not FileAccess.file_exists(CACHE_PATH):
+		return
+	var file := FileAccess.open(CACHE_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		return
+	for raw_key: Variant in (parsed as Dictionary).keys():
+		var raw_value: Variant = (parsed as Dictionary)[raw_key]
+		if raw_value is Array:
+			var messages := PackedStringArray()
+			for message: Variant in raw_value as Array:
+				messages.append(str(message))
+			_cache[str(raw_key)] = messages
+
+
+static func _save_disk() -> void:
+	if not _disk_dirty:
+		return
+	var data := {}
+	for key: String in _cache.keys():
+		data[key] = Array(_cache[key] as PackedStringArray)
+	var file := FileAccess.open(CACHE_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify(data))
+	_disk_dirty = false
 
 
 static func _simulate(spec: EnemySpec, grid: ArenaGrid, cell: Vector2i, seconds: float, rng: RandomNumberGenerator, variant: int) -> String:

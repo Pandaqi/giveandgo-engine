@@ -47,6 +47,11 @@ func width() -> float:
 	return float(columns * tile_size)
 
 
+## Stable identity of this grid's layout and wrap flags (probe cache keys).
+func signature() -> String:
+	return "%dx%dx%d:%s%s:%s" % [columns, rows, tile_size, "h" if wrap_x else "-", "v" if wrap_y else "-", _cells.hex_encode()]
+
+
 func height() -> float:
 	return float(rows * tile_size)
 

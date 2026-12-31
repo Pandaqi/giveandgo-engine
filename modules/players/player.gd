@@ -1,6 +1,9 @@
 class_name Player
 extends Node2D
 ## A player character: platforming, kicks, dash-catch, held balls and throws.
+## The movement rules (run, jump, coyote time, wall jump, dash, ...) live in
+## the shared dimension-agnostic PlatformerMotion; this node feeds it inputs,
+## moves the body through the tile grid and owns visuals, balls and signals.
 
 signal jumped(slot: int, position: Vector2, kind: StringName)
 @warning_ignore("unused_signal") signal landed(slot: int, impact_speed: float, position: Vector2)
@@ -39,7 +42,14 @@ var aim_assist: float = 0.0
 var aim_targets: Array[Vector2] = []
 var invulnerable_left: float = 0.0
 var dash_invulnerable_left: float = 0.0
-var velocity: Vector2 = Vector2.ZERO
+## Shared movement state; `velocity` mirrors it as (horizontal.x, -rise).
+var motion: PlatformerMotion = PlatformerMotion.new()
+var velocity: Vector2:
+	get:
+		return Vector2(motion.horizontal.x, -motion.rise)
+	set(value):
+		motion.horizontal = Vector2(value.x, 0.0)
+		motion.rise = -value.y
 ## Tutorial flags: set once the player performs the move, cleared each round.
 var did_move: bool = false
 var did_jump: bool = false
@@ -63,24 +73,15 @@ var _held_balls: Array[Ball] = []
 var _holding: bool = false
 var _on_floor: bool = false
 var _wall_dir: int = 0
-var _air_jumps_left: int = 0
-var _dashes_left: int = 0
 var _aim_direction: Vector2 = Vector2.RIGHT
-var _coyote_left: float = 0.0
-var _jump_buffer_left: float = 0.0
-var _jump_cut_available: bool = false
-var _dash_left: float = 0.0
-var _air_cancel_left: float = 0.0
-var _dash_cd_left: float = 0.0
-var _dash_grace_left: float = 0.0
-var _dash_dir: Vector2 = Vector2.RIGHT
-var _wall_stick_left: float = 0.0
 var _blink_delta: float = 0.0
 var _prev_position: Vector2 = Vector2.ZERO
+
 func setup(player_slot: int, player_tune: PlayerTune, ball_physics_tune: BallTune) -> void:
 	slot = player_slot
 	tune = player_tune
 	ball_tune = ball_physics_tune
+	motion.tune = player_tune
 	if not is_in_group(GROUP):
 		add_to_group(GROUP)
 	z_index = 3
@@ -108,6 +109,7 @@ func setup(player_slot: int, player_tune: PlayerTune, ball_physics_tune: BallTun
 func apply_tune(player_tune: PlayerTune, ball_physics_tune: BallTune) -> void:
 	tune = player_tune
 	ball_tune = ball_physics_tune
+	motion.tune = player_tune
 	if tune == null:
 		return
 	place_hold_anchors(_aim_direction, tune.hold_aim_shift)
@@ -194,7 +196,7 @@ func is_downed() -> bool:
 	return downed
 ## True during a dash and the short grace window right after it.
 func in_dash_window() -> bool:
-	return _dash_left > 0.0 or _dash_grace_left > 0.0
+	return motion.in_dash_window()
 func get_aim_origin() -> Vector2:
 	return global_position
 func get_aim_direction() -> Vector2:
@@ -251,73 +253,78 @@ func _physics_process(delta: float) -> void:
 	_prev_position = global_position
 	_tick_timers(delta)
 	var on_floor_start := _on_floor
-	if _on_floor:
-		_coyote_left = tune.coyote_time
-		_air_jumps_left = tune.air_jumps
-		_dashes_left = tune.max_air_dashes
-	else:
-		_coyote_left = maxf(0.0, _coyote_left - delta)
-	if intent.jump_pressed:
-		_jump_buffer_left = tune.jump_buffer_time
-	else:
-		_jump_buffer_left = maxf(0.0, _jump_buffer_left - delta)
+	# Shared platformer rules: timers, coyote time, jump buffer.
+	motion.begin_tick(delta, _on_floor, intent.jump_pressed)
 	# Aim + hold/throw/grab inputs come first: they decide whether movement
 	# keys are free this tick and in which direction a dash or throw goes.
 	_ball_play.begin_tick(delta)
 	_update_facing()
-
-	if _dash_left > 0.0 and _try_dash_jump_cancel():
-		pass
-	elif _dash_left > 0.0:
-		_dash_left = maxf(0.0, _dash_left - delta)
-		velocity = _dash_dir * tune.dash_speed
-		if _dash_left <= 0.0:
-			_dash_grace_left = tune.dash_catch_grace
-			velocity = _dash_dir * tune.dash_speed * tune.dash_end_retain
-	else:
-		_apply_horizontal_movement(delta, on_floor_start)
-		_apply_gravity(delta)
-		# In the two-button setup, DASH while holding aims instead of dashing.
-		var throw_blocked := _holding and intent.dash_is_throw
-		if not throw_blocked and _try_start_dash():
-			pass
-		else:
-			_try_jump()
-		_apply_jump_cut()
-
-	var clinging := _can_wall_cling()
-	if clinging and _dash_left <= 0.0:
-		velocity.y = minf(velocity.y, tune.wall_slide_speed)
-
-	var fall_speed_before := velocity.y
-	var had_velocity := velocity
+	_feed_motion_inputs()
+	motion.step(delta)
+	_emit_motion_events()
+	var clinging := motion.clinging
+	var had_rise := motion.rise
 	var before_move := global_position
 	# Spikes are solid from the side; landing on top still hurts (ThreatSweep).
 	var result := TileMover.move(grid, global_position, half_extents(), velocity, delta, true)
 	global_position = result.position
 	if grid != null and SegmentMath.wrap_jumped(before_move, global_position, grid.size(), grid.wrap_x, grid.wrap_y):
 		WrapSnap.reset(self)
-	velocity = result.velocity
 	_on_floor = result.hit_y > 0
 	if result.hit_x != 0:
 		_wall_dir = result.hit_x
-		if _dash_left > 0.0:
-			_end_dash()
 	else:
 		_wall_dir = 0
-	if _dash_left > 0.0 and result.hit_y != 0:
-		_end_dash()
-	if result.hit_y < 0 and _dash_left <= 0.0 and had_velocity.y < -50.0:
-		_apply_corner_correction(had_velocity.y)
-	_respawn.handle_floor_contact(on_floor_start, fall_speed_before, result)
+	motion.wall_normal = Vector2(-float(_wall_dir), 0.0)
+	# Feed the collision-resolved velocity back into the shared motion.
+	motion.horizontal = Vector2(result.velocity.x, 0.0)
+	motion.rise = -result.velocity.y
+	if motion.in_dash() and result.hit_x != 0:
+		motion.end_dash()
+	if motion.in_dash() and result.hit_y != 0:
+		motion.end_dash()
+	if result.hit_y < 0 and not motion.in_dash() and had_rise > motion.scaled(50.0):
+		_apply_corner_correction(had_rise)
+		_on_floor = false
+	_respawn.handle_floor_contact(on_floor_start, -had_rise, result)
 	_ball_play.end_tick()
 	_refresh_visuals(clinging)
 
+## Hands this tick's intent to the shared PlatformerMotion.
+func _feed_motion_inputs() -> void:
+	motion.boosted = boost_left > 0.0
+	motion.holding = _holding
+	motion.move_input = Vector2(_move_input_x(), 0.0)
+	motion.fast_fall = _move_input_y() > 0.5
+	motion.jump_held = intent.jump_held
+	motion.dash_pressed = intent.dash_pressed
+	motion.dash_blocked = _holding and intent.dash_is_throw
+	# The dash follows the 2D aim, including its vertical part.
+	var aim_dir := _aim_direction if _aim_direction.length_squared() > 0.01 else Vector2(facing, 0.0)
+	motion.dash_aim = Vector2(aim_dir.x, 0.0)
+	motion.dash_aim_rise = -aim_dir.y
+
+## Turns the motion's step results into the player's signals and flags.
+func _emit_motion_events() -> void:
+	if motion.started_dash:
+		did_dash = true
+		dash_invulnerable_left = tune.dash_invulnerability_time
+		_ball_play.on_dash_started()
+		if _visuals != null:
+			_visuals.on_dash()
+			_visuals.on_kick(motion.started_dash_dir.x, 0.7)
+		dashed.emit(slot, global_position, Vector2(motion.started_dash_dir.x, -motion.started_dash_rise))
+	if motion.jumped_kind == &"wall":
+		if absf(motion.wall_normal.x) > 0.01:
+			facing = signf(motion.wall_normal.x)
+		motion.clear_wall()
+		_wall_dir = 0
+	if motion.jumped_kind != &"":
+		if motion.jumped_kind == &"air":
+			did_double_jump = true
+		_finish_jump(motion.jumped_kind, motion.jumped_kind == &"wall")
+
 func _tick_timers(delta: float) -> void:
-	_dash_cd_left = maxf(0.0, _dash_cd_left - delta)
-	_dash_grace_left = maxf(0.0, _dash_grace_left - delta)
-	_air_cancel_left = maxf(0.0, _air_cancel_left - delta)
-	_wall_stick_left = maxf(0.0, _wall_stick_left - delta)
 	invulnerable_left = maxf(0.0, invulnerable_left - delta)
 	dash_invulnerable_left = maxf(0.0, dash_invulnerable_left - delta)
 	boost_left = maxf(0.0, boost_left - delta)
@@ -341,125 +348,6 @@ func _update_facing() -> void:
 	if absf(intent.move_x) > DIRECTION_DEADZONE:
 		facing = signf(intent.move_x)
 
-func _speed_multiplier() -> float:
-	var multiplier := tune.boost_speed_multiplier if boost_left > 0.0 else 1.0
-	if _holding:
-		multiplier *= tune.hold_speed_multiplier
-	return multiplier
-
-func _apply_horizontal_movement(delta: float, on_floor: bool) -> void:
-	var input_x := _move_input_x()
-	var target_speed := input_x * tune.max_speed * _speed_multiplier()
-	if absf(input_x) > DIRECTION_DEADZONE:
-		did_move = true
-	var has_input := absf(target_speed) > 0.01
-	var same_direction := absf(velocity.x) < 0.01 or signf(target_speed) == signf(velocity.x)
-	var accelerating := has_input and same_direction
-	var rate := 0.0
-	if on_floor:
-		rate = tune.ground_accel if accelerating else tune.ground_decel
-	elif _air_cancel_left > 0.0:
-		# Right after a dash-jump cancel: full air control, turn at once.
-		rate = tune.air_accel * tune.dash_cancel_accel_scale
-	else:
-		rate = tune.air_accel if accelerating else tune.air_decel
-	velocity.x = move_toward(velocity.x, target_speed, rate * delta)
-
-func _apply_gravity(delta: float) -> void:
-	# Gravity applies every tick (floor collision cancels the step on the
-	# ground, keeping ledge walks and pad launches honest). DOWN fast-falls.
-	var gravity := tune.gravity
-	var max_fall := tune.max_fall_speed
-	if tune.fast_fall_enabled and not _on_floor and _move_input_y() > 0.5:
-		gravity *= tune.fast_fall_gravity_scale
-		max_fall = maxf(max_fall, tune.fast_fall_max_speed)
-	velocity.y = minf(velocity.y + gravity * delta, max_fall)
-
-func _can_wall_cling() -> bool:
-	if not tune.wall_cling_enabled or _on_floor or _wall_dir == 0:
-		return false
-	if _wall_stick_left > 0.0 or velocity.y < 0.0:
-		return false
-	return _move_input_x() * float(_wall_dir) > 0.1
-
-func _try_start_dash() -> bool:
-	if not intent.dash_pressed or not tune.air_dash_enabled:
-		return false
-	if _dash_cd_left > 0.0 or _dashes_left <= 0:
-		return false
-	var direction := _aim_direction
-	if direction.length_squared() < 0.01:
-		direction = Vector2(facing, 0.0)
-	direction = direction.normalized()
-	_dash_dir = direction
-	_dash_left = tune.dash_time
-	_dash_cd_left = tune.dash_cooldown
-	_dashes_left -= 1
-	_dash_grace_left = 0.0
-	dash_invulnerable_left = tune.dash_invulnerability_time
-	_jump_cut_available = false
-	did_dash = true
-	_ball_play.on_dash_started()
-	velocity = direction * tune.dash_speed
-	if _visuals != null:
-		_visuals.on_dash()
-		_visuals.on_kick(direction.x, 0.7)
-	dashed.emit(slot, global_position, direction)
-	return true
-
-func _end_dash() -> void:
-	if _dash_left > 0.0:
-		_dash_left = 0.0
-		_dash_grace_left = tune.dash_catch_grace
-		velocity = _dash_dir * tune.dash_speed * tune.dash_end_retain
-
-## Dash-jump cancel: JUMP during a dash ends it and grants full air control.
-func _try_dash_jump_cancel() -> bool:
-	if not tune.dash_jump_cancel_enabled or _jump_buffer_left <= 0.0:
-		return false
-	if not (_can_wall_cling() or _coyote_left > 0.0 or _air_jumps_left > 0):
-		return false
-	_dash_left = 0.0
-	_dash_grace_left = tune.dash_catch_grace
-	_air_cancel_left = tune.dash_cancel_control_time
-	velocity = Vector2(_move_input_x() * tune.max_speed * _speed_multiplier(), 0.0)
-	_try_jump()
-	return true
-
-func _try_jump() -> void:
-	if _jump_buffer_left <= 0.0:
-		return
-	var hold_multiplier := tune.hold_jump_multiplier if _holding else 1.0
-	var boost := 1.0 + (tune.boost_jump_bonus if boost_left > 0.0 else 0.0)
-	if _can_wall_cling():
-		velocity.x = -float(_wall_dir) * tune.wall_jump_push
-		velocity.y = tune.wall_jump_velocity * hold_multiplier * boost
-		facing = -float(_wall_dir)
-		_wall_dir = 0
-		_wall_stick_left = tune.wall_stick_time
-		_jump_buffer_left = 0.0
-		_coyote_left = 0.0
-		_jump_cut_available = true
-		_air_jumps_left = tune.air_jumps
-		_dashes_left = tune.max_air_dashes
-		_finish_jump(&"wall", true)
-		return
-	if _coyote_left > 0.0:
-		velocity.y = tune.jump_velocity * hold_multiplier * boost
-		_jump_buffer_left = 0.0
-		_coyote_left = 0.0
-		_jump_cut_available = true
-		_finish_jump(&"jump")
-		return
-	if _air_jumps_left > 0:
-		_air_jumps_left -= 1
-		velocity.y = tune.air_jump_velocity * hold_multiplier * boost
-		_jump_buffer_left = 0.0
-		_jump_cut_available = true
-		did_double_jump = true
-		_finish_jump(&"air")
-
-
 func _finish_jump(kind: StringName, wall: bool = false) -> void:
 	did_jump = true
 	if wall:
@@ -468,14 +356,7 @@ func _finish_jump(kind: StringName, wall: bool = false) -> void:
 		_visuals.on_jump()
 	jumped.emit(slot, global_position, kind)
 
-func _apply_jump_cut() -> void:
-	if velocity.y >= 0.0:
-		_jump_cut_available = false
-	elif _jump_cut_available and not intent.jump_held:
-		velocity.y *= tune.jump_cut_multiplier
-		_jump_cut_available = false
-
-func _apply_corner_correction(up_velocity: float) -> void:
+func _apply_corner_correction(up_rise: float) -> void:
 	var preferred := facing
 	var input_x := _move_input_x()
 	if absf(input_x) > DIRECTION_DEADZONE:
@@ -484,16 +365,16 @@ func _apply_corner_correction(up_velocity: float) -> void:
 	if nudge == Vector2.ZERO:
 		return
 	global_position = grid.wrap_point(global_position + nudge)
-	velocity.y = up_velocity
+	motion.rise = up_rise
+	motion.jump_cut_available = false
 	_on_floor = false
-	_jump_cut_available = false
 
 func _refresh_visuals(clinging: bool) -> void:
 	if _visuals == null:
 		return
 	_visuals.set_boosted(boost_left > 0.0)
 	_visuals.set_invulnerable(invulnerable_left > 0.0 or dash_invulnerable_left > 0.0, _blink_delta)
-	_visuals.set_motion_state(velocity, _on_floor, _holding, facing, clinging, _dash_left > 0.0)
+	_visuals.set_motion_state(velocity, _on_floor, _holding, facing, clinging, motion.in_dash())
 	var size := grid.size()
 	_visuals.set_wrap_ghosts(global_position, size, grid.wrap_x, grid.wrap_y, PlayerAnim.Frame.IDLE, Vector2.ONE)
 	_visuals.update_shadow_from_grid(grid, global_position, half_extents().y)
