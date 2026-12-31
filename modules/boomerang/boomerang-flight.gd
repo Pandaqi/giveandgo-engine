@@ -28,6 +28,7 @@ var target_radius: float = 22.0
 var wrap_size: Vector2 = Vector2.ZERO
 var hits_this_throw: int = 0
 var hit_ids: Array[int] = []
+var _perfect_band: bool = false
 
 
 ## Puts the boomerang in the owner's hand at `owner` and clears throw state.
@@ -41,6 +42,7 @@ func hold(owner: Vector2) -> void:
 	home_speed = 0.0
 	hits_this_throw = 0
 	hit_ids.clear()
+	_perfect_band = false
 
 
 ## Moves the owner (carried hand or homing target).
@@ -60,6 +62,7 @@ func launch(aim: Vector2, from: Vector2 = owner_pos) -> void:
 	home_speed = 0.0
 	hits_this_throw = 0
 	hit_ids.clear()
+	_perfect_band = false
 
 
 ## Empty-hand THROW press: starts homing now instead of waiting the delay.
@@ -94,8 +97,11 @@ func step(delta: float, targets: Dictionary = {}) -> Dictionary:
 	if homing:
 		var offset := BoomerangMath.wrap_delta(pos, owner_pos, wrap_size)
 		var distance := offset.length()
+		if BoomerangMath.in_perfect_window(distance, catch_radius, home_speed, perfect_window):
+			_perfect_band = true
 		if BoomerangMath.in_catch_range(distance, catch_radius):
-			var perfect := BoomerangMath.in_perfect_window(distance, catch_radius, home_speed, perfect_window)
+			var perfect := _perfect_band
+			_perfect_band = false
 			pos = owner_pos
 			vel = Vector2.ZERO
 			held = true

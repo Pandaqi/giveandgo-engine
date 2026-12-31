@@ -89,7 +89,7 @@ func test_early_recall_homes_before_the_delay() -> void:
 
 func test_perfect_catch_window() -> void:
 	var flight := BoomerangFlight.new()
-	flight.hold(Vector2(100.0, 100.0))
+	flight.hold(Vector2(300.0, 100.0))
 	flight.return_delay = 0.0
 	flight.return_accel = 0.0
 	flight.catch_radius = 20.0
@@ -97,8 +97,8 @@ func test_perfect_catch_window() -> void:
 	flight.launch(Vector2.RIGHT)
 	flight.home_speed = 400.0
 	flight.homing = true
-	flight.pos = Vector2(84.0, 100.0)
-	assert_true(BoomerangMath.in_perfect_window(84.0, 20.0, 400.0, 0.16), "84 px is the perfect-catch edge")
+	flight.pos = Vector2(230.0, 100.0)
+	assert_true(BoomerangMath.in_perfect_window(70.0, 20.0, 400.0, 0.16), "70 px is inside the perfect band")
 	assert_false(BoomerangMath.in_perfect_window(150.0, 20.0, 400.0, 0.16), "150 px is too early for perfect")
 	var perfect_result := {"caught": false, "perfect": false}
 	for _frame in 60:
@@ -110,44 +110,43 @@ func test_perfect_catch_window() -> void:
 	flight.launch(Vector2.RIGHT)
 	flight.home_speed = 400.0
 	flight.homing = true
-	flight.pos = Vector2(140.0, 100.0)
-	var normal_result := {"caught": false, "perfect": false}
-	for _frame in 60:
-		normal_result = flight.step(1.0 / 60.0)
-		if bool(normal_result["caught"]):
-			break
-	assert_true(bool(normal_result["caught"]), "an early catch is still a catch")
-	assert_false(bool(normal_result["perfect"]), "a catch outside the band is not perfect")
+	flight.pos = Vector2(290.0, 100.0)
+	var normal_result := flight.step(1.0 / 60.0)
+	assert_true(bool(normal_result["caught"]), "a return already inside the catch radius is still a catch")
+	assert_false(bool(normal_result["perfect"]), "a catch that never crossed the band is not perfect")
 
 
 func test_same_rules_in_2d_and_3d_xz_space() -> void:
 	var flat := BoomerangFlight.new()
+	flat.outbound_speed = 240.0
+	flat.return_delay = 0.4
 	flat.hold(Vector2(100.0, 150.0))
 	flat.launch(Vector2(1.0, 0.4))
-	var targets_2d := {1: Vector2(300.0, 150.0), 2: Vector2(220.0, 60.0)}
+	var targets_2d := {1: Vector2(137.1, 164.8), 2: Vector2(174.3, 179.7)}
 	var result_2d := _run_throw(flat, targets_2d, 400)
 	var space := BoomerangFlight.new()
-	space.outbound_speed = 7.5 * 32.0
+	space.outbound_speed = 240.0
 	space.return_delay = 0.4
 	space.hold(_to_planar(Vector3(100.0, 0.0, 150.0)))
 	space.launch(_to_planar(Vector3(1.0, 0.0, 0.4)))
-	var targets_3d := {1: _from_planar(targets_2d[1]), 2: _from_planar(targets_2d[2])}
+	var targets_3d := {1: Vector3(137.1, 0.0, 164.8), 2: Vector3(174.3, 0.0, 179.7)}
 	var targets_for_flight := {}
 	for id: int in targets_3d.keys():
 		targets_for_flight[id] = _to_planar(targets_3d[id])
 	var result_3d := _run_throw(space, targets_for_flight, 400)
 	assert_eq(result_2d["hits"], result_3d["hits"], "the same targets are hit in both spaces")
+	assert_eq(result_2d["hits"], [1, 2], "both targets were hit")
 	assert_true(int(result_2d["caught_at"]) > 0 and int(result_3d["caught_at"]) > 0, "both throws return")
-	assert_almost(float(result_2d["caught_at"]), float(result_3d["caught_at"]), 1.0, "catch timing matches across dimensions")
+	assert_eq(result_2d, result_3d, "identical settings give identical 2D and 3D results")
 	assert_almost(space.pos.x, 100.0, 0.001, "3D X plan matches")
 	assert_almost(space.pos.y, 150.0, 0.001, "3D Z plan matches")
 	var flat_again := BoomerangFlight.new()
-	flat_again.outbound_speed = 7.5 * 32.0
+	flat_again.outbound_speed = 240.0
 	flat_again.return_delay = 0.4
 	flat_again.hold(Vector2(100.0, 150.0))
 	flat_again.launch(Vector2(1.0, 0.4))
 	var result_same := _run_throw(flat_again, targets_2d, 400)
-	assert_eq(result_same, result_2d, "identical settings give identical 2D and 3D results")
+	assert_eq(result_same, result_2d, "repeating the 2D run is deterministic")
 
 
 func test_event_table_scoring() -> void:

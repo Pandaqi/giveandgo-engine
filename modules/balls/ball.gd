@@ -1,3 +1,4 @@
+class_name Ball
 extends Node2D
 ## One ball in play. Custom tile physics driven by BallTune + BallSpec, with
 ## wrap support. try_body_bounce kicks on contact; try_attach / try_release
@@ -283,7 +284,6 @@ func reset_at(at: Vector2) -> void:
 	if _visuals != null:
 		_visuals.set_size_level(grow_level)
 		_visuals.on_pop()
-
 func _bind_behavior() -> void:
 	behavior = BallBehaviors.create(spec.behavior if spec != null else &"standard")
 	behavior.setup(self)
