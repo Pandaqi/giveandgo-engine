@@ -137,6 +137,9 @@ func is_free() -> bool:
 func is_held() -> bool:
 	return state == State.HELD
 
+func is_stuck() -> bool:
+	return behavior != null and behavior.is_stuck()
+
 
 func anchor_node() -> Node2D:
 	return _anchor
@@ -148,16 +151,11 @@ func is_held_by(anchor: Node2D) -> bool:
 
 ## Moves a held ball to another hold anchor (multi-ball stacks re-seat balls).
 func reanchor(anchor: Node2D) -> void:
-	if state == State.HELD:
-		_anchor = anchor
+	if state == State.HELD: _anchor = anchor
 
 
 func can_be_caught_by(slot: int) -> bool:
-	if state != State.FREE:
-		return false
-	if _ignore_slot == slot and _ignore_left > 0.0:
-		return false
-	return true
+	return state == State.FREE and not (_ignore_slot == slot and _ignore_left > 0.0)
 
 func power_scale() -> float:
 	var bonus := tune.launch_bonus_per_level * float(grow_level) if tune != null else 0.0
@@ -468,6 +466,7 @@ func _move_and_bounce(delta: float) -> void:
 			_visuals.on_bounce(impact_y)
 	if max_impact >= BANK_MIN_IMPACT:
 		bounce_count += 1
+	if max_impact > 0.0 and behavior != null: behavior.on_surface_hit(self, hit_normal, max_impact, hit_surface)
 	is_grounded = result.hit_y > 0
 	if max_impact >= tune.bounce_sound_min_speed:
 		_visuals.on_bounce(max_impact)
@@ -485,8 +484,7 @@ func _tick_timers(delta: float) -> void:
 
 
 func _set_bump_cooldown(slot: int, amount: float) -> void:
-	if slot >= 0 and slot < MAX_SLOTS:
-		_bump_cooldown[slot] = maxf(_bump_cooldown[slot], amount)
+	if slot >= 0 and slot < MAX_SLOTS: _bump_cooldown[slot] = maxf(_bump_cooldown[slot], amount)
 
 
 func debug_circles() -> Array[Dictionary]:

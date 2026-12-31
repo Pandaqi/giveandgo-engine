@@ -13,9 +13,9 @@ render_mode unshaded;
 // Use through the PixelOutline helper (res://giveandgo-engine/core/fx/pixel-outline.gd).
 
 uniform vec4 outline_color : source_color = vec4(0.035, 0.03, 0.06, 1.0);
-uniform int outline_px : hint_range(1, 4) = 2;
+uniform int outline_px : hint_range(1, 5) = 4;
 uniform vec4 halo_color : source_color = vec4(1.0, 1.0, 1.0, 0.0);
-uniform int halo_px : hint_range(0, 4) = 0;
+uniform int halo_px : hint_range(0, 5) = 0;
 uniform bool tint_cloth = false;
 uniform int pattern_mode = 0;
 
@@ -49,7 +49,7 @@ void fragment() {
 		vec2 px = TEXTURE_PIXEL_SIZE;
 		int total = outline_px + halo_px;
 		int ring = 0;
-		for (int r = 1; r <= 8; r++) {
+		for (int r = 1; r <= 10; r++) {
 			if (r > total) {
 				break;
 			}

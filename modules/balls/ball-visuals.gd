@@ -53,7 +53,7 @@ func _init() -> void:
 	else:
 		_sprite.texture = _load_texture(SHEET_PATH)
 	_has_sprite = _sprite.texture != null
-	_sprite.material = PixelOutline.material(PixelOutline.WIDTH_DEFAULT)
+	_sprite.material = PixelOutline.important_material(Color(1.0, 0.86, 0.48, 1.0))
 	add_child(_sprite)
 	for _index in 3:
 		var ghost := Sprite2D.new()
@@ -107,6 +107,11 @@ func setup(ball_tune: BallTune, ball_spec: BallSpec = null) -> void:
 		_has_sprite = true
 	var tint := Color.WHITE if _custom else (ball_spec.color if ball_spec != null else Color.WHITE)
 	_sprite.modulate = tint
+	var halo := ball_spec.outline_color if ball_spec != null else Color(1.0, 0.86, 0.48, 0.9)
+	var outline := PixelOutline.important_material(halo)
+	_sprite.material = outline
+	for ghost in _ghosts:
+		ghost.material = outline
 	_apply_size()
 	_apply_trail_color()
 

@@ -392,3 +392,48 @@ func test_player_stacks_three_balls_and_throws_the_front_one() -> void:
 	assert_true(player.get_held_ball() == balls[1], "the next newest ball becomes the front ball")
 	assert_true(balls[1].anchor_node() == player.hold_anchor_for(0), "the remaining stack re-seats on the front anchor")
 	assert_true(balls[0].anchor_node() == player.hold_anchor_for(1))
+
+
+func test_sticky_ball_glues_to_a_surface_and_soft_balls_do_not_bounce() -> void:
+	var sticky_spec := BallSpec.new()
+	sticky_spec.behavior = &"sticky"
+	sticky_spec.restitution_scale = 0.0
+	var sticky := _make_ball(sticky_spec, _room_grid())
+	assert_true(sticky.behavior is StickyBallBehavior, "the spec picks the sticky behavior")
+	sticky.reset_at(Vector2(80.0, 50.0))
+	sticky.velocity = Vector2(0.0, 320.0)
+	for _frame in 30:
+		sticky._physics_process(1.0 / 60.0)
+	assert_true(sticky.is_stuck(), "a sticky ball glues to the first surface it hits")
+	var glued_at := sticky.global_position
+	for _frame in 20:
+		sticky._physics_process(1.0 / 60.0)
+	assert_almost(sticky.global_position.y, glued_at.y, 0.01, "a stuck ball ignores gravity and stays put")
+	assert_almost(sticky.velocity.y, 0.0, 0.01, "a stuck ball has no velocity")
+	var anchor := Node2D.new()
+	track(anchor)
+	assert_true(sticky.try_attach(anchor, 0), "a stuck ball can still be grabbed")
+	assert_false(sticky.is_stuck(), "grabbing clears the sticky state")
+	assert_true(sticky.try_release(anchor, Vector2(260.0, 0.0), 0, 0.2), "a stuck ball can be thrown again")
+	assert_false(sticky.is_stuck(), "a fresh throw starts unstuck")
+	var soft_spec := BallSpec.new()
+	soft_spec.restitution_scale = 0.1
+	var soft := _make_ball(soft_spec, _room_grid())
+	var bouncy_spec := BallSpec.new()
+	bouncy_spec.restitution_scale = 1.1
+	var bouncy := _make_ball(bouncy_spec, _room_grid())
+	soft.reset_at(Vector2(80.0, 50.0))
+	bouncy.reset_at(Vector2(80.0, 50.0))
+	soft.velocity = Vector2(0.0, 320.0)
+	bouncy.velocity = Vector2(0.0, 320.0)
+	var soft_low := 0.0
+	var bouncy_low := 0.0
+	for frame in 60:
+		soft._physics_process(1.0 / 60.0)
+		bouncy._physics_process(1.0 / 60.0)
+		if frame >= 8:
+			soft_low = minf(soft_low, soft.global_position.y) if soft_low > 0.0 else soft.global_position.y
+			bouncy_low = minf(bouncy_low, bouncy.global_position.y) if bouncy_low > 0.0 else bouncy.global_position.y
+	assert_false(soft.is_stuck(), "a soft ball is not sticky")
+	assert_true(soft_low > 60.0, "a soft ball thuds down instead of bouncing back up (top %.1f)" % soft_low)
+	assert_true(bouncy_low < soft_low - 10.0, "a bouncy ball rebounds clearly higher than a soft one (%.1f vs %.1f)" % [bouncy_low, soft_low])

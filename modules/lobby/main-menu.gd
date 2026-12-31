@@ -50,6 +50,8 @@ func _build_entries() -> void:
 	var lab_scene := _lab_scene_path()
 	if not lab_scene.is_empty() and ResourceLoader.exists(lab_scene):
 		_entries.append({"id": &"lab", "label": "PHYSICS LAB", "note": "Sandbox  ·  all balls and monsters", "kind": &"lab"})
+	if not mode_catalog.book_scene.is_empty() and ResourceLoader.exists(mode_catalog.book_scene):
+		_entries.append({"id": &"book", "label": mode_catalog.book_title, "note": mode_catalog.book_note, "kind": &"book"})
 	_entries.append({"id": &"settings", "label": "SETTINGS", "note": "Sound, screen, controls and assists", "kind": &"settings"})
 	_entries.append({"id": &"quit", "label": "QUIT", "note": "Close the game", "kind": &"quit"})
 
@@ -134,8 +136,8 @@ func _build_backdrop(root: Control) -> void:
 	root.add_child(backdrop)
 	PopStyle.add_halftone(root)
 	PopStyle.add_burst(root, Vector2(640.0, 118.0), 230.0, Color(profile.ui.accent, 0.3))
-	PopStyle.add_burst(root, Vector2(188.0, 610.0), 150.0, Color(PopStyle.POP_PINK, 0.22), -0.5)
-	PopStyle.add_burst(root, Vector2(1100.0, 590.0), 130.0, Color(PopStyle.POP_CYAN, 0.22), 0.55)
+	PopStyle.add_pass_loop(root, Vector2(146.0, 606.0), 150.0, Color(PopStyle.POP_PINK, 0.34))
+	PopStyle.add_pass_loop(root, Vector2(1134.0, 606.0), 150.0, Color(PopStyle.POP_CYAN, 0.34), true)
 	PopStyle.add_checker_strip(root, Vector2(0.0, 0.0), LAYOUT_SIZE.x, profile.ui.accent)
 	PopStyle.add_checker_strip(root, Vector2(0.0, LAYOUT_SIZE.y - 8.0), LAYOUT_SIZE.x, PopStyle.POP_YELLOW)
 	var sticker := mode_catalog.sticker_text if not mode_catalog.sticker_text.is_empty() else "LOCAL MAYHEM!"
@@ -214,6 +216,9 @@ func activate(id: StringName) -> void:
 		&"lab":
 			LobbySession.clear()
 			_goto(_lab_scene_path())
+		&"book":
+			LobbySession.clear()
+			_goto(mode_catalog.book_scene)
 		&"settings":
 			if settings_panel != null:
 				settings_panel.open()

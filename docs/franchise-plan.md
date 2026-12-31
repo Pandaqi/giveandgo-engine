@@ -42,7 +42,7 @@ power when it is reused one level up or down.
 | Shared mode | **Teamshot** | shipped | Co-op score-attack mode in every Give & Go game |
 | Foodball's Teamshot mode | **Pass Play** | shipped | Kitchen pass-chain ruleset; seeded weekly row **Pass Play of the Week** |
 | Avatar roster | **The Go Crew** | shipped | The 12 shared playable creatures |
-| Visual style | **Pop Ticket** | shipped | Pop-art pixel style (bursts, ribbons, checkers, halftone) |
+| Visual style | **Pop Ticket** | shipped | Pop-art pixel style (sharp star seal, pass loop, ribbons, checkers, halftone) |
 
 ### 2.1 Verdict on "Teamshot"
 
@@ -131,19 +131,24 @@ Name rules for what comes next:
 - **Hook:** Overcooked meets Towerfall, in a cozy semi-fantastical bistro.
   A kitchen crew of 1–8 cooks works three kitchens: grab ingredients from
   crates, combine two on a prep board to cook a dish, and throw or pass the
-  dish into the serving window of the customer who ordered it. Critics and
-  rivals only accept the poison brew. Correct orders pay a tip and build a
-  combo; wrong or missed orders cost points; every cook shares one life pool
-  against spikes, kitchen pests and hazards.
+  dish into the serving window of the customer who ordered it. Foodball has
+  no monsters: every guest is a good or bad customer. Bad customers only
+  accept the poison brew. Correct orders pay a tip and build a combo; wrong
+  or missed orders cost points; every cook shares one life pool against
+  spikes and hazards.
 - **Content:** three kitchens (Mosslight Bistro, Hearthspice Kitchen,
   Moonpetal Patisserie) on the new `kitchen` theme group (vines, lanterns,
   moonlit windows, shelves, crates, serving windows); 9 ingredients, 10 dishes
   (three of them two-stage signature dishes)
   (Garden Stew, Hearth Pizza, Starberry Tart, Herb Omelette, Moon Melt,
   Starlight Custard) and the Poison Brew, all authored `BallSpec` data; 5
-  customer kinds (regular, VIP, big eater, critic, rival) with patience and
-  moods; prep boards, crates, poison stills and named serving-window zones;
-  pest monsters (slime, bat) from the shared enemy cast.
+  14 side-view customer kinds (good guests: regular, VIP, big eater, twins,
+  picky kid, health inspector, elder, foodie; bad customers: critic, rival,
+  snob, rowdy, prankster, glutton) with patience and moods; prep boards,
+  crates, poison stills and named serving-window zones; three unique arenas
+  that wrap on both axes with entry gaps, tables, chairs, booths, stools and
+  counters; customers route dynamically through the open arena to any table;
+  thick ink outlines with bright actor halos.
 - **Pass Play:** Foodball's Teamshot ruleset
   (`modules/foodball/data/teamshot.tres`, id `foodball`, title "FOODBALL PASS
   PLAY") on the three kitchens with every dish as a ball. **Pass Play of the
@@ -326,7 +331,7 @@ change needs a note in this file.
 | **Ink** | The dark outline colour (32, 32, 32) shared by all pixel art |
 | **Team colour** | The player colour picked on the login screen; drives team-cloth and the halo |
 | **Halo** | The player-coloured glow around an avatar, readable against any arena |
-| **Pop Ticket** | The visual style: bursts, ribbons, checker bands, halftone, stickers, pixel type |
+| **Pop Ticket** | The visual style: sharp star seal, pass loop, ribbons, checker bands, halftone, stickers, pixel type |
 | **Arena** | One-screen tile stage (32 × 18 tiles of 32 px) |
 | **Edge gap / wrap** | Opening on opposing arena edges that wraps movement around the screen |
 | **Gate / boon** | A bonus pickup gate granting Speed, Shield or an Extra Ball |
@@ -426,12 +431,15 @@ soft, glowing pixel diorama. Two layers that must never fight:
   Galleon, Clockwork Foundry, Thornwood Canopy, Neon Rooftops, Desert
   Caravan), three bistro kitchens for Foodball (Mosslight Bistro,
   Hearthspice Kitchen, Moonpetal Patisserie) and the Sun Temple.
-- **The print (Pop Ticket):** deep navy halftone backdrop, rotating
-  12-point burst behind titles, two-row checker bands on screen edges,
-  slanted ribbon stickers ("GRAB · PASS · POP!"), chunky pixel type from
-  the Pixeloid family with offset shadows, keycaps, ticket-like cards with
-  corner brackets and coloured top bars, sticker-like mode tickets, and
-  ink-and-checker fades between screens. `PopStyle` and `UiKit` carry it.
+- **The print (Pop Ticket):** deep navy halftone backdrop, the **sharp
+  8-point star seal** (never rotated) behind titles, the **pass-loop mark**
+  (a circular return arrow: give the ball, go, get it back), two-row checker
+  perforation bands on screen edges, level ribbon stickers ("GRAB · PASS
+  · POP!", "ORDER UP!"), chunky pixel type from the Pixeloid family with
+  offset shadows, keycaps, ticket-like cards with corner brackets and
+  coloured top bars, sticker-like mode tickets, and ink-and-checker fades
+  between screens. `PopStyle` and `UiKit` carry it; the flower/cloud puff
+  is gone everywhere.
 
 **Characters:** The Go Crew, in bold ink + own colours + team-coloured cloth
 with a coloured halo. Everything else (monsters, balls, FX) shares the ink,
@@ -446,8 +454,15 @@ the squash-and-stretch spring and the dark-outline shader.
   (cards, modal boards, popups). Reuse `UiKit`, never hand-roll a panel.
 - Type sizes come from `UiTune`; headings are bold pixel capitals, captions
   are small caps ribbons.
-- Every screen has one Pop Ticket signature (burst, checker band, ribbon
-  and/or sticker) so the franchise is recognizable in a single screenshot.
+- Every screen has one Pop Ticket signature (sharp star seal, pass loop,
+  checker band, ribbon and/or sticker) so the franchise is recognizable in a
+  single screenshot.
+- **Pixel-grid rules for key art and marketing:** nothing is rotated; every
+  sprite is drawn at an integer 1x/2x/4x scale only; every element sits on
+  the same pixel grid as the 1:1 gameplay stills; anything that overlaps is
+  separated on purpose (the front piece has an outline, shadow or glow, or
+  the back piece is dimmed); marketing leads with framed real arenas and
+  actions, not four random characters and text.
 
 ### 8.2 How to make the visual style stronger and bigger
 
@@ -456,12 +471,12 @@ Prioritized; the top of the list is the cheapest big win.
 | Priority | Idea | Touches |
 | --- | --- | --- |
 | **Now** | Use the 12-avatar crew on the Steam page, box art and login as the franchise cast; build the **Give & Go** mini-lockup above each game logo | art, marketing kit |
-| **Done** | Hero key art and every Steam capsule size: the four mascots (Wizard, Explorer, Knight, Dragon) in a Pop Ticket burst, drawn by `tools/dev/steam-art.gd` and refreshed by `python tools/dev/marketing.py --only capsules` | marketing kit |
+| **Done** | Hero key art and every Steam capsule size: framed 1:1 gameplay stills on the pixel grid, the sharp star seal, the pass-loop mark, two cooks and the ticket checker bands, drawn by `tools/dev/steam-art.gd` and refreshed by `python tools/dev/marketing.py --only capsules` | marketing kit |
 | **Done** | Avatar expression pack: WIN, LOSE and WAVE columns appended (18 frames per avatar) for results panels and login poses | `tools/art/crew/` |
 | **Next** | Team patterns: a second neutral-grey ramp painted as stripes/chevrons so players can pick a colour *and* a pattern (colour-blind safe) | shader + `paint.py` |
 | **Done** | One signature biome per new game: three kitchen interiors for Foodball, the Sun Temple for Comeback!; 10 classic themes stay for arena variety | `tools/art/themes_*.py` |
 | **Next** | Per-avatar voice blips (one short chirp per crew row) and a mascot sting per biome | `tools/art/audio.py`, `Sfx` |
-| **Next** | Animated title screens: drifting burst, blinking stars, a crew member peeking; world map weather and day/night palette variants | `PopStyle`, `UiKit` |
+| **Next** | Animated title screens: slow-pulsing star seal, blinking stars, a crew member peeking; world map weather and day/night palette variants | `PopStyle`, `UiKit` |
 | **Later** | Boss arenas with a pop-up intro card and a health ribbon; foreground parallax silhouettes | arenas, enemies |
 | **Done (path)** | Costume sheet overrides per game (chef whites for Foodball, explorer gear for Comeback!) through the shared costume path, never replacing the crew; the sheets are optional art in `modules/<mode>/art/` | per-game `modules/<mode>/art/` |
 | **Later** | Sticker pack and emotes from the crew and monsters for Steam and social posts; seasonal palette-swap events | marketing kit |

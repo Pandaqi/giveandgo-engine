@@ -118,8 +118,12 @@ func test_main_menu_entries_and_mode_choice() -> void:
 	var modes := catalog.mode_ids()
 	var ids := menu.entry_ids()
 	var has_lab := ids.has(&"lab")
+	var has_book := ids.has(&"book")
 	assert_true(not modes.is_empty(), "the project catalog lists at least one mode")
-	assert_eq(ids.size(), modes.size() + (3 if has_lab else 2), "the main menu offers every catalog mode, the lab (when present), settings and quit")
+	assert_eq(ids.size(), modes.size() + (3 if has_lab else 2) + (1 if has_book else 0), "the main menu offers every catalog mode, the lab (when present), the catalog book screen (when present), settings and quit")
+	if has_book:
+		assert_true(menu.select(&"book"), "the catalog book screen is selectable")
+		menu.select(modes[0] if not modes.is_empty() else &"settings")
 	for index in modes.size():
 		assert_eq(ids[index], modes[index], "catalog modes come first in catalog order")
 	assert_true(ids.has(&"settings") and ids.has(&"quit"), "the main menu always offers settings and quit")

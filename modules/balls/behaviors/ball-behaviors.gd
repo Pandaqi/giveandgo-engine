@@ -7,5 +7,7 @@ static func create(behavior_id: StringName) -> BallBehavior:
 	match behavior_id:
 		&"boomerang":
 			return BoomerangBallBehavior.new()
+		&"sticky":
+			return StickyBallBehavior.new()
 		_:
 			return StandardBallBehavior.new()

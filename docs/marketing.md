@@ -35,7 +35,7 @@ capture helper: a display session for Godot and `ffmpeg` on `PATH`.
 | --- | --- |
 | `tools/dev/marketing-plan.json` | The per-game plan: output folder, title, posting notes, and the list of shots |
 | `tools/dev/marketing.py` | Runs every shot through `capture.sh`, builds the montage with `ffmpeg`, runs `steam-art.gd` (required art + variants), writes the store text and `README.md`, and packs the press-kit zip |
-| `tools/dev/steam-art.gd` | Renders the hero key art, every Steam capsule/library art, logo, page background and client icons from the Go Crew frames; `variant=a\|b\|c` renders the A/B test set |
+| `tools/dev/steam-art.gd` | Renders the hero key art, every Steam capsule/library art, logo, page background and client icons: ONE full-bleed real arena still per piece (from `stills=<folder>`), one or two Go Crew cooks passing a ball, the game name, short line and players ribbon, plus the shared star seal, pass-loop mark and checker strips; no collage of screenshot slices; `variant=a\|b\|c` renders the A/B test set |
 | `tools/dev/capture.sh` / `capture.gd` | Shared still/clip driver (real game scenes, real input hub, demo bot); `hires=1` saves 1920 × 1080 stills |
 | `tools/dev/bot-pilot.gd` / `bot-nav.gd` | Demo bot that plays during recordings so clips show real gameplay |
 
@@ -80,7 +80,15 @@ All of these are shared framework files. A new game keeps the same
   `features`, `tags`, `genres`, `requirements`, `notes`, and an optional
   `branding` block for the capsule art (`title`, `tagline`, `short` line,
   `players` tag, `sticker`, `footer`; a missing `title` uses the upper-case
-  `app_name`, other missing keys keep the Kickback! defaults). The generated
+  `app_name`, other missing keys keep the Kickback! defaults).
+  `marketing.py` also passes the kit's `stills/arenas` folder automatically;
+  run the arena stills before `--only capsules` so the art uses current
+  gameplay. Capsule art rules: one pretty arena world as the background,
+  one or two characters passing a ball, game name plus a short line and
+  players ribbon, and nothing else busy. Nothing rotates, sprites use integer
+  scales only, the background is scaled by an integer factor and cropped by
+  an even offset so everything sits on one crisp pixel grid, and overlapping
+  pieces stay readable through ink frames and outlines. The generated
   `store/steam-page.md` and `store/steam-page.json` hold the Steam fields, the
   screenshot list (1280 × 720 and 1920 × 1080) and an asset checklist that
   checks every capsule size, the community icon, the screenshots and the

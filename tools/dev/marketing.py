@@ -159,7 +159,8 @@ def brand_args(plan: dict) -> list[str]:
     store = plan.get("store", {})
     branding = dict(store.get("branding") or {})
     branding.setdefault("title", str(store.get("app_name", "")).upper())
-    return [f"{key}={branding[key]}" for key in ("title", "tagline", "short", "players", "sticker", "footer") if branding.get(key)]
+    stills = output_dir(plan) / STILLS_DIR / "arenas"
+    return [f"{key}={branding[key]}" for key in ("title", "tagline", "short", "players", "sticker", "footer") if branding.get(key)] + ([f"stills={stills.as_posix()}"] if stills.is_dir() else [])
 
 def run_steam_art(plan: dict) -> bool:
     """Render the hero key art, Steam capsules, library logo and icon."""

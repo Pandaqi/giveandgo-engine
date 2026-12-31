@@ -465,14 +465,16 @@ the games' tutorial and world-map hints and the menus all use it so on-screen ex
 icon-first.
 
 **Pop Ticket motif.** `PopStyle` (`core/ui/pop-style.gd`) carries the bold
-series look shared by every game: a rotating twelve-point burst behind each
-screen title (`core/ui/art/burst.png`), two-row checker bands on screen edges
-(`core/ui/art/checker_band.png`), slanted ribbon stickers, a soft halftone
-backdrop and short ink-and-checker fades between screens
-(`PopStyle.change_scene`). Main menu, shared login, pause menu,
-results panel and the HUDs call it; `tools/art/arenas.py` paints the same
-checker top on every bouncy pad atlas tile, and `tools/art/uikit.py` generates
-the burst and checker textures.
+series look shared by every game: the unrotated sharp 8-point star seal
+behind each screen title (`core/ui/art/burst.png`), the pass-loop mark
+(`core/ui/art/icons/pass_loop.png`, `PopStyle.add_pass_loop`), two-row
+checker perforation bands on screen edges (`core/ui/art/checker_band.png`),
+level ribbon stickers, a soft halftone backdrop and short ink-and-checker
+fades between screens (`PopStyle.change_scene`). Main menu, shared login,
+pause menu, results panel and the HUDs call it; `tools/art/arenas.py` paints
+the same checker top on every bouncy pad atlas tile, and `tools/art/uikit.py`
+with `tools/art/uikit_marks.py` generates the star seal, pass loop and
+checker textures. Nothing in the motif is rotated.
 
 Game UI art lives in each game (Kickback!'s mode icons and world-map art in
 `kickback/modules/campaign/art/`, Foodball's dish/customer/station sheets in

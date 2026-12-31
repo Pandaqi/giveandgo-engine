@@ -2,7 +2,8 @@
 
 Pure standard library. Outputs:
 - core/ui/art/          panel, seat card, signpost plate, ribbon, speech bubble
-                        and its tail (tintable pure-white detail pixels)
+                        and its tail, sharp pop star and the pass loop mark
+                        (tintable pure-white detail pixels)
 - core/ui/art/buttons/  indigo and gold button states
 - core/ui/art/icons/    keycap, checkbox, spinner arrows, marker arrow, spark
 
@@ -13,6 +14,7 @@ import math
 import os
 
 from raster import Image, rgba, with_alpha, darken, lighten
+from uikit_marks import burst, pass_loop
 
 OUT_DIR = os.path.join("core", "ui", "art")
 BUTTON_DIR = os.path.join(OUT_DIR, "buttons")
@@ -421,29 +423,6 @@ def _icon_spark():
 
 
 
-def _burst():
-    """Twelve-point pop burst (pure white with ink outline, tinted at runtime)."""
-    img = _Image(64, 64)
-    for y in range(64):
-        for x in range(64):
-            dx, dy = x - 31.5, y - 31.5
-            radius = math.hypot(dx, dy)
-            ang = math.atan2(dy, dx) % math.tau
-            seg = (ang / (math.tau / 12.0)) % 1.0
-            valley = abs(seg - 0.5) * 2.0
-            if radius <= 29.0 - 16.0 * (valley ** 1.6):
-                img.set(x, y, WHITE)
-    for y in range(64):
-        for x in range(64):
-            if img.get(x, y)[3] != 0:
-                continue
-            near = any(0 <= x + dx < 64 and 0 <= y + dy < 64 and img.get(x + dx, y + dy)[3] != 0
-                       for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)))
-            if near:
-                img.set(x, y, DARK)
-    return img
-
-
 def _checker_band():
     """Tileable 8x8 two-row checker strip with ink edge lines (tinted at runtime)."""
     img = _Image(8, 8)
@@ -472,7 +451,7 @@ def write_all(root):
         "ribbon.png": _ribbon(),
         "bubble.png": _bubble(),
         "bubble_tail.png": _bubble_tail(),
-        "burst.png": _burst(),
+        "burst.png": burst(),
         "checker_band.png": _checker_band(),
     })
     count += _save_all(root, BUTTON_DIR, {
@@ -490,5 +469,6 @@ def write_all(root):
         "spin_updown.png": _spin_arrows(),
         "icon_arrow.png": _icon_arrow(),
         "icon_spark.png": _icon_spark(),
+        "pass_loop.png": pass_loop(),
     })
     return count

@@ -15,6 +15,11 @@ const DEFAULT_PATH := "res://giveandgo-engine/modules/lobby/session/data/modes.t
 @export var game_subtitle: String = "LOCAL MULTIPLAYER  ·  BALL BOUNCING ACTION"
 @export var sticker_text: String = "LOCAL MAYHEM!"
 @export var modes: Array[ModeDef] = []
+## Optional extra main-menu screen (for example Foodball's recipe book).
+## Empty hides the menu row; a scene path shows it after the play modes.
+@export var book_title: String = "RECIPE BOOK"
+@export var book_note: String = "Recipes, dishes and flavours"
+@export var book_scene: String = ""
 
 static var _cache: Dictionary = {}
 

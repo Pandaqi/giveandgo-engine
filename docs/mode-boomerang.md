@@ -1,10 +1,10 @@
 # Mode plan: Boomerang (throw pathing, one-throw combos, the return catch)
 
-This document plans a boomerang game on the Kickback! core. Nothing here is
+This document plans the boomerang game on the Kickback! core. Nothing here is
 built yet: it names what already ships that can be reused, what must be added
-to the shared framework, and a staged path that starts in 2D and keeps 3D as a
-later, informed choice. Things marked **proposed** do not exist in the
-repository today.
+to the shared framework, how the 2D core becomes a 2.5D presentation, and how
+a separate 3D build (in the spirit of Boomerang Fu) is made. Things marked
+**proposed** do not exist in the repository today.
 
 ## High concept
 
@@ -168,41 +168,171 @@ differences:
 - **Return indicator:** a small ring or arrow on the boomerang toward the
   thrower while it is homing, so the catch is always readable.
 
-## The 3D question
+## The 2.5D presentation plan (the 2D game, made deep)
 
-"Potentially 3D" is a real design fork, not a rendering detail. Three options,
-with honest costs:
+2.5D means the gameplay stays exactly as designed in section 3 — `Node2D`,
+`ArenaGrid`, `TileMover`, tile physics and every pure test — while the
+presentation gains depth. It comes in two tiers; build Tier 1 first.
 
-| Option | What it is | Reuse from 2D core | New work | Risk |
-| --- | --- | --- | --- | --- |
-| **A. 2.5D look** | same 2D gameplay plane, 3D models/lighting/parallax drawn by a 3D renderer while physics stays on `Node2D` / `ArenaGrid` | everything: stage, tile grid, players, balls, enemies, UI, tests | art pipeline (models or 2D-in-3D planes), camera depth layer | low; mostly art |
-| **B. True 3D movement on a flat plane** (top-down or angled camera) | positions and collisions in 3D on a horizontal play plane (x, z), y locked or only for hops | input hub, tuning, feedback, flow, specs, authoring concepts, arena layout as 2D grid extruded | physics (no `TileMover`/`ArenaGrid`), collision shapes per tile, 3D camera rig, aiming in a 3D plane, wrapping volumes, contact sweeps in 3D | medium–high; `modules/arenas` and collisions are rewritten |
-| **C. Full 3D** | throws arc in 3D, boomerangs curve in three axes, players move in a 3D arena, camera follows | input hub, tuning, flow, specs, UI shell, mode flow | everything in B plus 3D path planning, 3D homing, camera collision, 3D art, 3D target placement tools, 3D tests | very high; a different engine layer |
+### Tier 1: 2D renderer, layered diorama
 
-**Recommendation: build 2D first, then Option A if the game needs depth, and
-only consider Option B for a dedicated 3D sequel.** Reasons:
+| Layer | Content | Technique |
+| --- | --- | --- |
+| Sky / far | gradient, moon or sun, slow clouds | `Parallax2D` (scroll and repeat), palette from the theme |
+| Far props | floating islands, distant towers, giant cups | sprite sheet, darker and bluer tint, small parallax factor |
+| Playfield | tiles, targets, bouncers, blockers | existing `ArenaGrid` tiles and theme painter; normal-mapped `CanvasTexture` for walls so lights react |
+| Light pass | warm torch/lamp pools, target glow | `PointLight2D` / `DirectionalLight2D` with `CanvasModulate` for ambient; a normal map per theme tile |
+| Actors | players, boomerangs, enemies | existing sprites with the thick `PixelOutline` halo, y-sorted, soft blob shadow under each |
+| Near props | grass tufts, chains, banners, foreground leaves | slightly blurred or darkened, larger parallax factor, drawn above actors |
+| Post | vignette, subtle bloom on emissive parts | full-screen `ColorRect` shader with `hint_screen_texture` (no depth buffer needed) |
 
-- The boomerang idea is strongest when the route is readable in one screen.
-  A 3D camera hides parts of the path and makes bank shots and returns much
-  harder to read.
-- Options B and C replace the exact layer the shared framework is proudest of
-  (`ArenaGrid`, `TileMover`, wrapping gaps, openness gates, arena authoring,
-  monster probes). None of the gates carry over to 3D without a rewrite.
-- Option A keeps every rule, every test and every authoring tool, and still
-  gives the game a modern, deep look with 3D lighting and camera parallax.
+Depth cues that stay readable: actors always sit on the crisp playfield layer;
+no depth-of-field or blur ever touches gameplay sprites; foreground props stay
+below 25 % screen coverage and stay on the outer 15 % of the screen;
+bloom only affects additive emissive textures (targets, boomerang trail).
 
-**If Option B is chosen later**, the framework changes are concrete:
+Work items (proposed): `StageDiorama` (`modules/stage/` sibling scene that
+reads the active `ArenaSpec` + theme), a `theme_depth.gd` per theme listing
+layers, light positions, prop sheets and parallax factors, three small shaders
+(`diorama_post.gdshader`, `glow_pulse.gdshader`, `soft_shadow.gdshader`), and
+art in the existing Python generators (`tools/art/`). No gameplay code changes,
+so every existing test stays valid; add one screenshot comparison test per
+theme.
 
-| Framework area | Change needed |
+### Tier 2: 3D renderer, 2D gameplay (optional upgrade)
+
+A `Node3D` diorama renders the room (floor from the tile grid, extruded wall
+tiles, props, lights, shadows, a fixed 3/4 orthographic or narrow-FOV camera)
+while the simulation stays in 2D. A `DioramaSync` node copies the 2D actor
+positions to 3D sprites/quads every physics tick (one-way: visuals never feed
+physics). Wrapping arenas render the seam by drawing the remote side of the
+room. Benefits: real shadows, light shafts and normal-mapped tiles with almost
+no gameplay risk. Costs: a second stage scene to maintain, an art pass for
+extruded tiles, and a renderer split to test (Forward+ target, Compatibility
+fallback with shadows off).
+
+**Recommendation: ship the 2D game with Tier 1 2.5D art. Treat Tier 2 and the
+3D build below as separate, gated projects.** The boomerang idea is strongest
+when the route is readable on one screen; a free 3D camera hides parts of the
+path and makes bank shots and returns harder to read.
+
+## The 3D build plan (in the spirit of Boomerang Fu)
+
+The 3D game is a separate project (`boomerang3d/`) that shares design rules,
+UI kit, input hub, tuning, flow math, marketing pipeline and art direction with
+the 2D game — not the 2D arena physics. Boomerang Fu is the reference for
+feel: a top-down angled camera, small chibi fighters on a floating diorama
+arena, one-button throws that curve back, and instant readable rounds.
+
+### Design translation from 2D
+
+| 2D rule | 3D version |
 | --- | --- |
-| Arena physics | a 3D `TileWorld` sibling to `ArenaGrid`/`TileMover` (cells are columns; collisions via `Area3D`/`CharacterBody3D` or analytic grid checks in x/z) |
-| Wrapping | wrap in x/z with the same edge-gap rules; `WrapMath` stays pure and works in 3D with a Vector3 variant |
-| Player | keep `PlayerIntent`, tuning and ball play rules; replace `Node2D` movement with a 3D controller on the x/z plane |
-| Ball and boomerang | homing, sweeps and `BallSpec` stay rules; positions become 3D and the 2D visuals become 3D nodes |
-| Aim | `AimMath` takes a 3D plane direction (pointer ray to plane or right stick mapped to the plane) |
-| Camera | a 3D rig that fits the arena footprint instead of `CameraRig` zoom |
-| UI | unchanged (`CanvasLayer` on top) |
-| Tests | pure rules tests survive; arena/physics tests need 3D equivalents |
+| X/Y play plane, gravity pulls down | X/Z play plane, gravity pulls -Y; players can hop but the fight stays on the plane |
+| 360° aim on 8-way stick | aim from the stick projected on XZ (right stick or move direction + button); pointer aims through a camera ray onto the plane |
+| Boomerang flies straight, homes back | same curve in XZ with a small hop in Y for style; return homing still uses a 2D-style nearest-delta on the arena bounds |
+| Wrap seams on tile edges | arena is a floating island; edges are open air (fall-out = self knockout) with optional bouncy rims or wrap portals as later arena gimmicks |
+| Tile creatures (ROOTED/FLOATER) | static 3D hazards and pickups on the island, same behavior scripts ported to 3D nodes |
+| One-throw combos, perfect catch, chain | unchanged rules; catches use a 3D sphere overlap around the thrower |
+| Trials, Trial Rush, Duel, Relay | same four modes; Duel becomes the headline local-versus mode (2–4 players, last one standing / first to 5 hits) |
+
+### Architecture choices
+
+- **Engine:** Godot 4.8, Forward+ (needed for screen-space normal/depth
+  reads and SSAO/SSIL); keep a Compatibility fallback path with depth-only
+  outlines for low-end laptops.
+- **Players:** `CharacterBody3D` with a capsule (radius 0.35 m, height 0.9 m),
+  snappy acceleration, coyote-free short hop, air control; state machine
+  `idle / move / throw / dash / stunned / respawn`.
+- **Boomerang:** pure kinematic `BoomerangMath` (outbound velocity, drag,
+  return steering with max turn rate, catch radius) stepped in
+  `_physics_process`; the `Boomerang3D` node only draws and sweeps
+  (`SphereCast3D` / `intersect_ray`) against targets. Pure math stays unit
+  testable without a scene.
+- **Arena:** authored as a small `Arena3DSpec` (floor polygon/grid, holes,
+  spawn points, hazard and target anchors, bounds) built from modular meshes;
+  colliders are `StaticBody3D` trimesh or box shapes. A bounds gate checks
+  spawn clearance, fall edges, throw lanes and target reachability (the
+  equivalent of `arena-gates.gd`).
+- **Camera:** one shared `Camera3D` for all local players (couch co-op, no
+  split screen): pitch about -42°, FOV 38–45, distance fits the island, soft
+  follow to the centroid, small zoom out when players separate, never rotates.
+- **Determinism:** fixed 60 Hz physics, state seeded by round seed, replay
+  recorded as `PlayerIntent` tapes like the 2D games; tests step the math
+  directly.
+- **UI:** the shared `UiKit`/`PopStyle` on a `CanvasLayer`, plus 3D-to-2D
+  markers (target pips, off-screen arrows).
+
+## 3D environment, lighting and shaders
+
+### Environment design
+
+- **Floating diorama islands:** each arena is a chunky tabletop slice with
+  visible thickness, hanging roots/chains, and a wide sky/backdrop dome
+  behind it. Themes: Picnic Garden, Dojo Courtyard, Rooftop Kitchen, Frozen
+  Pond, Starry Shrine, Toy Shelf.
+- **Modular kit per theme:** floor tiles (1×1 m), edge trims, corner bumps,
+  3–6 props, 2 hazard meshes, 1 target mesh, a sky gradient and a particle
+  set. Build the kit in Blender, export glTF 2.0 (.glb), import into Godot.
+- **Scale and readability:** 1 unit = 1 m; fighters 0.9 m tall with 1.2 m
+  silhouettes at the camera; targets emissive; hazards dark with warning
+  stripes; arena floor mid-value, background darker and desaturated so
+  players and boomerangs pop.
+- **Lighting:** `DirectionalLight3D` key light (45° from the camera side,
+  shadows on, 2 shadow splits), one cool fill `OmniLight3D` opposite, two
+  warm practical lights per arena for mood, `WorldEnvironment` with AgX or
+  Filmic tonemapping, subtle ambient light from the sky colour, glow enabled
+  for emissive targets/trails, SSAO on Forward+ (medium), optional SSIL and
+  volumetric fog only on the High preset. Baked lightmaps are optional; real
+  time shadows with low split counts are enough for dioramas.
+- **Materials:** mostly untextured palette materials (vertex colour or a
+  256 px palette atlas per theme) run through one toon shader, so new skins
+  are palette swaps and team colours are shader parameters (matching the
+  colour-blind pattern rules of the 2D games).
+
+### Shaders and screen-space effects
+
+| Effect | How | Notes |
+| --- | --- | --- |
+| **Screen-space toon outline** | full-screen quad on a `CanvasLayer` with a shader reading `hint_screen_texture`, `hint_depth_texture` and `hint_normal_roughness_texture`; Roberts-cross edge detect on depth + normals, ink colour mixed from the local pixel darkened and tinted | one effect for all geometry; thickness in screen pixels scaled by resolution (2–3 px at 1080p), constant screen width; skip sky and particles with a mask |
+| **Character outline** | inverted-hull pass: duplicate mesh, expand along normals, front-face culling, unshaded ink colour; thickness in world units so it stays bold at any distance | per fighter and boomerang; pairs well with the screen pass |
+| **Toon lighting** | custom spatial shader: 3-step N·L ramp, hard rim light in team colour, one specular band, emission for patterns | reads the same lighting rig; keeps flat shapes clean |
+| **Hit flash / impact** | emission spike + screen flash via a `ColorRect` shader; hit-stop scales `Engine.time_scale` briefly | reuse the 2D feedback tuning numbers |
+| **Trails and shockwaves** | `Trail3D`-style ribbon mesh or a simple quad strip behind the boomerang; expanding ring mesh on catch | colour matches team palette |
+| **Post stack** | glow, tonemap, slight vignette; bloom only on emissive targets and trails | keep Depth of Field off during play |
+
+Godot implementation note: use `hint_screen_texture` sampling with
+`textureLod` on the screen texture or a `Viewport` copy for edge detection;
+the normal-roughness buffer is Forward+ only, so the fallback shader does
+depth edges only. Prototype the outline quad first (it is the single biggest
+look decision) before modelling content.
+
+## 3D asset sources and pipeline
+
+**In-house first:** the chibi fighters and modular kits are simple low-poly
+shapes; Blender (free) with a 30–60 minute tutorial-level skill covers them.
+Budget: fighters 3–6k triangles (7–9 mesh parts: body, head, ears/hair, two
+arms, two legs, weapon/boomerang), props 200–1500 triangles, arena kit
+15–40k triangles total, palette atlases 256–512 px, no normal maps required
+beyond a simple baked AO or matcap.
+
+| Source | License | Use |
+| --- | --- | --- |
+| Original models in Blender (recommended) | own asset | characters, boomerangs, arenas, props, VFX meshes |
+| Quaternius packs (quaternius.com) | CC0 | base low-poly animals, food, nature kits to rework or kitbash |
+| Kenney assets (kenney.nl) | CC0 | prototyping kits, audio, fonts, UI parts |
+| Poly Pizza (poly.pizza) | CC-BY / CC0 per model | filler props; record author in the credits file |
+| Sketchfab (CC0 / CC-BY filter only) | per model | one-off hero props; keep a license log |
+| itch.io 3D packs (filter CC0 / CC-BY) | per pack | animations, environment packs |
+| Mixamo or AccuRig + own keyframes | Mixamo terms / own | humanoid animation baselines; retarget to the simple rig, or hand-key 4–6 clips (idle, run, throw, dash, stunned, cheer) |
+| Freesound / OpenGameArt audio, or the internal synth tools | CC0 / CC-BY | hits, whooshes, music; log every file |
+
+Pipeline: Blender → glTF 2.0 (`.glb`, applied transforms, one material per
+palette, metres) → Godot `Import` with shared import defaults for 3D
+(no auto-LOD needed under 10k tris) → `resources/characters/`,
+`resources/arenas/<theme>/`, `resources/audio/`. Keep an `ASSETS.md` license
+log next to the resources and a `tools/authoring/author-boomerang3d.gd` that
+writes `Arena3DSpec` and fighter data from tables, mirroring the 2D projects.
 
 ## Data model mapped to existing classes
 
@@ -268,7 +398,20 @@ only consider Option B for a dedicated 3D sequel.** Reasons:
 | 4 | 20–30 trials authored and gated, par scores, star ratings | 5–8 days |
 | 5 | Duel and Relay variants on the same rules | 3–4 days |
 | 6 | Audio pitch ladder, callouts, aim preview, art pass, playtests | 3–5 days |
-| 7 (optional) | Option A 2.5D art pass, or a separate Option B 3D prototype | 1–3 weeks |
+| 6.5 | 2.5D Tier 1 art pass: `StageDiorama` layers, normal-mapped tiles, lights, post shader, one screenshot test per theme | 4–6 days |
+| 7 (optional) | Tier 2 3D-renderer diorama behind the same 2D simulation | 1–2 weeks |
+| 3D-0 (separate project) | Vertical slice: one arena kit, two fighters, BoomerangMath, camera rig, screen-space toon outline + toon shader, catch/dash loop, local versus with bots | 2–3 weeks |
+| 3D-1 | Content build: 6 arenas, 8–12 fighters, 4 player local versus, Trials and Relay, audio, menus, Steam build | 6–10 weeks |
+
+### 3D go/no-go gate
+
+Start 3D-0 only after the 2D game has shipped and its core loop has proven fun
+with real players. The vertical slice is a success when: the outline and
+toon look reads cleanly in screenshots at 1280 x 720; a four-player versus
+round on the first island is fun within one evening of playtesting; the
+60 Hz simulation keeps camera and boomerang catches readable; and it holds
+60 fps on the Intel UHD 620 test laptop at 1280 x 720 (Low preset) with
+outlines on. If any of those fail, stay on the 2D + 2.5D track.
 
 ## Risks and open questions
 
@@ -283,9 +426,15 @@ only consider Option B for a dedicated 3D sequel.** Reasons:
   throw, blockers and bouncer geometry are the main knobs; the trial
   solvability gate must also report the *best possible* score so par scores
   stay meaningful.
-- **3D temptation.** Option A is cheap and safe. Option B should only start
-  once the 2D game is fun and has a following; it is a new physics layer, not
-  a setting.
+- **3D scope.** A 3D build is a new project with new physics, camera, art and
+  tests. Keep it behind the go/no-go gate above; the 2D + 2.5D game must not
+  wait for it.
+- **3D outline cost.** The screen-space outline needs the normal buffer in
+  Forward+; plan and test the depth-only fallback before promising the look on
+  low-end hardware.
+- **3D asset volume.** 8–12 animated fighters and 6 arena kits is the bulk of
+  the work. Reuse palette swaps, modular kits and CC0 base meshes before
+  modelling unique pieces.
 - **Catch reliability with wrapping.** Homing across a wrap seam works with
   `nearest_delta`, but a boomerang returning "through" a seam must be tested on
   every arena shape before trials are authored.

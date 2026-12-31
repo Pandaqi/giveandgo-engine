@@ -21,7 +21,7 @@ const SPRITE_Y := -1.0
 const SHADOW_NEAR_DROP := 20.0
 ## Halo ring outside the outline, in texels, and its alpha.
 const HALO_PX := 3
-const HALO_ALPHA := 0.52
+const HALO_ALPHA := 0.82
 
 
 var _sprite: Sprite2D
@@ -69,7 +69,7 @@ var _shadow_fade_distance: float = 320.0
 ## the key-art renderer (tools/dev/steam-art.gd), so the crew look has one
 ## owner.
 static func crew_material() -> ShaderMaterial:
-	var mat := PixelOutline.unique_material(PixelOutline.WIDTH_DEFAULT, PixelOutline.DEFAULT_COLOR,
+	var mat := PixelOutline.unique_material(PixelOutline.WIDTH_ACTOR, PixelOutline.DEFAULT_COLOR,
 		HALO_PX, Color(1.0, 1.0, 1.0, HALO_ALPHA))
 	mat.set_shader_parameter("tint_cloth", true)
 	mat.set_shader_parameter("pattern_mode", 0)

@@ -1,11 +1,13 @@
 class_name PopStyle
 extends RefCounted
 ## Signature "Pop Ticket" motif for every game in the series: an ink-dark
-## field, a rotating twelve-point pop burst behind titles, two-row checker
-## strips along screen and panel edges, slanted sticker tags and short fades
-## between scenes. The same checker tops the bouncy pads inside the arenas.
-## Every helper is safe when the texture is missing (it simply skips), and
-## off-screen logic never depends on the animation state.
+## field, a sharp eight-point pop star behind titles, the looping Give & Go
+## pass arrow, two-row checker strips along screen and panel edges, slanted
+## sticker tags and short fades between scenes. The same checker tops the
+## bouncy pads inside the arenas. The old flower/cloud burst is gone: every
+## mark is angular and sits on the pixel grid. Every helper is safe when the
+## texture is missing (it simply skips), and off-screen logic never depends
+## on the animation state.
 
 const INK := Color(0.05, 0.05, 0.12, 1.0)
 const POP_YELLOW := Color(1.0, 0.82, 0.25, 1.0)
@@ -15,6 +17,7 @@ const CREAM := Color(1.0, 0.95, 0.84, 1.0)
 const BACKDROP := Color(0.04, 0.055, 0.13, 1.0)
 const HALFTONE := Color(0.11, 0.14, 0.27, 0.55)
 const BURST_PATH := "res://giveandgo-engine/core/ui/art/burst.png"
+const PASS_LOOP_PATH := "res://giveandgo-engine/core/ui/art/icons/pass_loop.png"
 const CHECKER_PATH := "res://giveandgo-engine/core/ui/art/checker_band.png"
 const BURST_SPIN := 0.35
 
@@ -48,9 +51,33 @@ static func add_halftone(parent: Control, color: Color = HALFTONE, area: Vector2
 				parent.add_child(dot)
 
 
-## Big slowly spinning pop burst; put it behind a title and tint it with the
-## screen accent. Returns the node (or null when the burst art is missing).
-static func add_burst(parent: Control, center: Vector2, diameter: float, color: Color, spin_speed: float = BURST_SPIN) -> TextureRect:
+## The shared Give & Go pass loop: a bold circular return arrow behind titles
+## and key art. Static (no rotation, no arbitrary scale) so it stays on the
+## pixel grid; mirror it with `flip_h` to point the other way. Returns the
+## node (or null when the art is missing).
+static func add_pass_loop(parent: Control, center: Vector2, size: float, color: Color, flip_h: bool = false) -> TextureRect:
+	var tex := texture(PASS_LOOP_PATH)
+	if parent == null or tex == null:
+		return null
+	var node := TextureRect.new()
+	node.name = "PassLoop"
+	node.texture = tex
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	node.size = Vector2(size, size)
+	node.position = center - Vector2(size, size) * 0.5
+	node.modulate = color
+	node.flip_h = flip_h
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	return node
+
+
+## Sharp eight-point pop star behind a title, tinted with the screen accent.
+## Kept static on the pixel grid: pixel art is never rotated. `spin_speed` is
+## accepted for old callers but no longer used. Returns the node (or null).
+static func add_burst(parent: Control, center: Vector2, diameter: float, color: Color, _spin_speed: float = BURST_SPIN) -> TextureRect:
 	var tex := texture(BURST_PATH)
 	if parent == null or tex == null:
 		return null
@@ -66,9 +93,6 @@ static func add_burst(parent: Control, center: Vector2, diameter: float, color: 
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(node)
-	if spin_speed > 0.0 and parent.is_inside_tree():
-		var tween := node.create_tween().set_loops()
-		tween.tween_property(node, "rotation", TAU, TAU / spin_speed).from(0.0)
 	return node
 
 
