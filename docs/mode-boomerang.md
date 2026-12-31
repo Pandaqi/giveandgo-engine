@@ -1,22 +1,28 @@
 # Mode plan: Boomerang (throw pathing, one-throw combos, the return catch)
 
-> **Status (Dec 2026): Phase 0 done, full game unbuilt.** The shared core now
-> ships in the engine: `modules/boomerang/` (`BoomerangMath` planar wrap,
-> aim, homing and perfect-catch math; `BoomerangFlight` dimension-agnostic
-> throw, return, early recall, wrap homing, catch, perfect catch and one hit
-> per target per throw; `BoomerangEvents` event table) with
-> `tests/test_boomerang.gd`. Framework hooks also ship: `Ball.hits_this_throw`,
+> **Status (Dec 2026): Phase 0 and a 3D versus vertical slice are done; the
+> full game is unbuilt.** The shared core ships in the engine:
+> `modules/boomerang/` (`BoomerangMath` planar wrap, aim, homing and
+> perfect-catch math; `BoomerangFlight` dimension-agnostic throw, return,
+> early recall, wrap homing, catch, perfect catch and one hit per target per
+> throw; `BoomerangEvents` event table) with `tests/test_boomerang.gd`, plus
+> `core/tuning/platformer-motion.gd` (the shared Kickback 2D movement rules,
+> reused in 3D at 1 unit = 1 m). Framework hooks ship: `Ball.hits_this_throw`,
 > `Ball.register_hit`, `GameStage.report_ball_hit` + `ball_hit_target`,
-> `BallBehavior.recall`, `BoomerangBallBehavior.recall`,
-> `time_to_catch` and `is_perfect_catch`, and the empty-hand recall press in
-> `PlayerBallPlay`. The sibling project `boomerang/` holds everything that is
-> game-only: a shared `BoomerangSession`, a playable **2.5D layered diorama**
-> view and a playable **3D floating-island** view of the same session, tests
-> for the session and both views, Phase 0 screenshots in `docs/media/`, and
-> the look and asset plan in `boomerang/docs/look-and-assets.md`. Next step
-> is Phase 1 (`BoomerangSpec` fields, `TrialSpec`, one trial arena, score
-> targets). Things marked **proposed** below are still plans; the 2D core
-> design section is the design target.
+> `BallBehavior.recall`, `BoomerangBallBehavior.recall`, `time_to_catch`,
+> `is_perfect_catch`, and the empty-hand recall press in `PlayerBallPlay`.
+> The sibling project `boomerang/` holds everything game-only: the default
+> **3D arena brawler** (`sim3d/` + `view3d/`: 16 x 12 wraparound arena of
+> islands, houses, bridges, stone blocks and trampolines; four fighters,
+> three lives, bots, full 360 aim, stomps, ring-outs, chain, callouts, toon
+> models, FX and HUD), the shared `BoomerangSession` with its **2.5D layered
+> diorama** and old 3D diorama views, tests for all of it, screenshots and an
+> 8 s clip in `docs/media/`, and plans in `boomerang/docs/roadmap.md` and
+> `boomerang/docs/look-and-assets.md`. Next: make the perfect catch a skill
+> check, a second arena, gamepad/local play, audio, then Phase 1
+> (`BoomerangSpec` fields, `TrialSpec`, one trial arena, score targets).
+> Things marked **proposed** below are still plans; the 2D core design
+> section is the design target.
 
 ## High concept
 
