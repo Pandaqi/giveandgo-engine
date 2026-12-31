@@ -22,6 +22,7 @@ signal boon_granted(boon: int, spec: GoalSpec, position: Vector2)
 ## A free ball entered a delivery zone (add_zone). The mode handles the ball.
 @warning_ignore("unused_signal")
 signal zone_reached(id: StringName, ball: Ball, position: Vector2)
+@warning_ignore("unused_signal") signal ball_hit_target(ball: Ball, target_id: int, position: Vector2)
 
 const MAX_SHOTS := 24
 const EXTRA_BALL_POP_SPEED := -220.0
@@ -101,7 +102,6 @@ func style_player(player: Player) -> void:
 	player._visuals.set_costume(crew_costume)
 	player._ball_play.toggle_aim_enabled = toggle_aim_enabled
 
-
 func setup(tuning: TuningProfile, input_catalog: InputCatalog) -> void:
 	profile = tuning
 	catalog = input_catalog
@@ -147,7 +147,6 @@ func setup(tuning: TuningProfile, input_catalog: InputCatalog) -> void:
 	loadout = StageLoadout.new(self)
 	_debug = StageDebug.new(self)
 	_built = true
-
 
 func seed_rng(seed_value: int) -> void:
 	if seed_value != 0:
@@ -205,7 +204,6 @@ func spawn_player(slot: int) -> Player:
 	_debug.refresh()
 	return player
 
-
 func remove_player(slot: int) -> void:
 	var player := players.get(slot) as Player
 	if player == null or not is_instance_valid(player):
@@ -218,7 +216,6 @@ func remove_player(slot: int) -> void:
 	player.queue_free()
 	feedback.player_left(slot, at, true)
 	_debug.refresh()
-
 
 func reset_players_for_run(spawns: Array[Vector2], invulnerability: float = 0.0) -> void:
 	for slot: int in players.keys():
@@ -237,11 +234,17 @@ func reset_players_for_run(spawns: Array[Vector2], invulnerability: float = 0.0)
 func spawn_item(spec: BallSpec, at: Vector2, velocity: Vector2 = Vector2.ZERO) -> Ball:
 	return create_ball(spec, at, velocity)
 
+## Scores a target hit for the current throw: the ball counts one hit per
+## target id per throw, then `ball_hit_target` fires for the mode.
+func report_ball_hit(ball: Ball, target_id: int, position: Vector2) -> bool:
+	if ball == null or not ball.register_hit(target_id):
+		return false
+	ball_hit_target.emit(ball, target_id, position)
+	return true
 
 ## Registers (or replaces) a circular delivery zone triggered by free balls.
 func add_zone(id: StringName, at: Vector2, radius: float) -> void:
 	_contacts.add_zone(id, at, radius)
-
 
 func set_zone_enabled(id: StringName, enabled: bool) -> void:
 	_contacts.set_zone_enabled(id, enabled)

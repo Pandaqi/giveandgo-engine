@@ -16,6 +16,9 @@ extends Resource
 @export var mirrored: bool = false
 ## Tight Towerfall-like arena: open ratio must stay at or below TIGHT_OPEN_RATIO.
 @export var tight: bool = false
+## Free-layout arenas opt in to the ArenaBalance gates: even fill in every
+## quadrant, no single floor line, one-tile walls and no solid 3x3 blocks.
+@export var balanced: bool = false
 ## Schedule of the timed spikes ('T'): one full cycle lasts this many seconds;
 ## the spikes are extended (deadly) for `timed_spike_on_time` of them and
 ## retracted (safe solid ground) for the rest. They warn shortly before they pop.

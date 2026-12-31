@@ -131,6 +131,112 @@ func test_follower_moves_retargets_and_handles_interruptions() -> void:
 	assert_eq(stuck.position, walled.center_of(Vector2i(3, 3)), "a direct move lands on its target")
 
 
+## Grounded test arena: a full floor, one raised bridge and one high shelf
+## that needs a second hop to reach.
+const GROUND_ROWS: Array[String] = [
+	"##########",
+	"#........#",
+	"#........#",
+	"#...##...#",
+	"#........#",
+	"#....##..#",
+	"#........#",
+	"##########",
+]
+const ISLAND_ROWS: Array[String] = [
+	"##########",
+	"#........#",
+	"#..####..#",
+	"#........#",
+	"#........#",
+	"#........#",
+	"#........#",
+	"##########",
+]
+
+
+func test_ground_routing_uses_standing_cells_only() -> void:
+	var path_grid := _path_grid(GROUND_ROWS)
+	assert_true(path_grid.is_standable(Vector2i(1, 6)), "a floor cell is standable")
+	assert_false(path_grid.is_standable(Vector2i(1, 2)), "open air above the floor is not standable")
+	assert_true(path_grid.is_standable(Vector2i(4, 2)), "the top of the raised shelf is standable")
+	var floor_point := path_grid.center_of(Vector2i(1, 6))
+	var shelf_point := path_grid.center_of(Vector2i(4, 2))
+	var steps := path_grid.find_ground_steps(floor_point, shelf_point)
+	assert_true(not steps.is_empty(), "a grounded route reaches the shelf")
+	var kinds: Array[StringName] = []
+	for step in steps:
+		var cell := step["cell"] as Vector2i
+		assert_true(path_grid.is_standable(cell), "every grounded waypoint stands on a floor: %s" % str(cell))
+		kinds.append(step["kind"] as StringName)
+	assert_true(kinds.has(&"hop"), "the route hops up to the shelf: %s" % str(kinds))
+	assert_eq(steps[steps.size() - 1]["position"], shelf_point, "the grounded route ends on the shelf")
+	var down := path_grid.find_ground_steps(shelf_point, floor_point)
+	var down_kinds: Array[StringName] = []
+	for step in down:
+		down_kinds.append(step["kind"] as StringName)
+	assert_true(down_kinds.has(&"drop"), "walking back down uses a drop: %s" % str(down_kinds))
+	var island := _path_grid(ISLAND_ROWS)
+	assert_true(island.find_ground_steps(island.center_of(Vector2i(1, 6)), island.center_of(Vector2i(4, 1))).is_empty(), "a floating island out of jump reach has no grounded route")
+	var reachable := path_grid.reachable_ground_cells(floor_point)
+	assert_true(reachable.has(Vector2i(4, 2)), "the shelf is in the reachable standing set")
+	assert_true(reachable.has(Vector2i(5, 4)), "the lower platform is reachable too")
+	assert_false(island.reachable_ground_cells(island.center_of(Vector2i(1, 6))).has(Vector2i(4, 1)), "the unreachable island stays out")
+
+
+func test_platform_follower_plays_real_gravity_arcs() -> void:
+	var path_grid := _path_grid(GROUND_ROWS)
+	var from := path_grid.center_of(Vector2i(1, 6))
+	var to := path_grid.center_of(Vector2i(4, 2))
+	var follower := PlatformFollower.new()
+	var finished := {"count": 0}
+	var seen: Array[StringName] = []
+	follower.finished.connect(func() -> void: finished["count"] = int(finished["count"]) + 1)
+	follower.step_started.connect(func(kind: StringName, _target: Vector2) -> void: seen.append(kind))
+	assert_true(follower.begin_at(from, to, path_grid), "the platform follower plans a grounded route")
+	assert_true(follower.grounded_route, "the follower knows it has a grounded route")
+	var airborne_ticks := 0
+	var max_lift := 0.0
+	var lowest := from.y
+	var ticks := 0
+	while not follower.is_done() and ticks < 600:
+		follower.advance(1.0 / 60.0)
+		ticks += 1
+		var cell := path_grid.cell_of(follower.position)
+		assert_true(path_grid.is_open(cell), "the follower never passes through a solid tile: %s" % str(cell))
+		if follower.airborne:
+			airborne_ticks += 1
+			max_lift = maxf(max_lift, lowest - follower.position.y)
+	assert_true(follower.is_done(), "the platform follower reaches the shelf")
+	assert_true(follower.position.distance_to(to) < 1.0, "the follower lands exactly on the goal cell")
+	assert_true(airborne_ticks > 4, "the route really jumps and falls instead of gliding")
+	assert_true(max_lift > 20.0, "the jump arc lifts the body off the ground")
+	assert_eq(int(finished["count"]), 1, "finished fires once")
+	assert_true(seen.has(&"hop"), "hop steps are announced")
+	var island := _path_grid(ISLAND_ROWS)
+	var stuck := PlatformFollower.new()
+	assert_false(stuck.begin_at(island.center_of(Vector2i(1, 6)), island.center_of(Vector2i(4, 1)), island), "no grounded route means no follower route")
+	assert_true(stuck.is_done() and not stuck.grounded_route)
+	# Interruptions and pause keep the route; retarget plans a fresh grounded one.
+	assert_true(follower.begin_at(from, to, path_grid))
+	follower.advance(0.1)
+	var mark := follower.position
+	follower.pause()
+	follower.advance(0.5)
+	assert_eq(follower.position, mark, "a paused platform follower waits")
+	follower.resume()
+	follower.interrupt()
+	follower.advance(0.5)
+	assert_eq(follower.position, mark, "an interrupted platform follower waits")
+	follower.resume_interrupt()
+	assert_true(follower.retarget(path_grid.center_of(Vector2i(1, 6)), path_grid), "retargeting plans a new grounded route")
+	ticks = 0
+	while not follower.is_done() and ticks < 600:
+		follower.advance(1.0 / 60.0)
+		ticks += 1
+	assert_true(follower.position.distance_to(from) < 1.0, "the retargeted follower walks back to the floor")
+
+
 func test_static_route_loop_pingpong_and_interruptions() -> void:
 	var points: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(100.0, 0.0), Vector2(100.0, 100.0)]
 	var route := PathRoute.from_points(&"patrol", points)

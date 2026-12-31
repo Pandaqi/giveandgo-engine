@@ -84,6 +84,9 @@ func begin_tick(delta: float = 0.0) -> void:
 		if _try_grab(tune):
 			_grab_buffer_left = 0.0
 	if not player._holding:
+		var empty_press := intent.dash_pressed if intent.dash_is_throw else intent.throw_pressed
+		if empty_press:
+			_recall_out_boomerangs()
 		# Buffer a separate THROW press made just before the catch lands.
 		if intent.throw_pressed and not intent.dash_is_throw and tune.throw_buffer_time > 0.0:
 			_throw_buffer_left = tune.throw_buffer_time
@@ -134,6 +137,14 @@ func begin_tick(delta: float = 0.0) -> void:
 	player.place_hold_anchors(aim_direction, shift)
 	if aiming and player._holding:
 		player.did_aim = true
+
+
+## Empty-hand THROW press: any of this player's free balls that can return
+## (boomerang behavior) starts homing now.
+func _recall_out_boomerangs() -> void:
+	for ball in player.balls:
+		if ball != null and ball.is_free() and ball.return_owner == player and ball.behavior != null:
+			ball.behavior.recall(ball)
 
 
 ## Runs after the player moved: carries the held balls, catches with the dash

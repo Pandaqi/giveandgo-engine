@@ -27,6 +27,12 @@ func on_surface_hit(_ball: Ball, _normal: Vector2, _impact: float, _surface: int
 	pass
 
 
+## Called when the thrower presses THROW with empty hands while this ball is
+## out in play. Behaviors with a return trick (boomerang) start it early.
+func recall(_ball: Ball) -> void:
+	pass
+
+
 ## True while the ball is homing back to its owner: the owner's body must not
 ## kick it away, so it can land in their hands.
 func homing() -> bool:

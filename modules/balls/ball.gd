@@ -1,4 +1,3 @@
-class_name Ball
 extends Node2D
 ## One ball in play. Custom tile physics driven by BallTune + BallSpec, with
 ## wrap support. try_body_bounce kicks on contact; try_attach / try_release
@@ -51,7 +50,8 @@ var previous_position: Vector2 = Vector2.ZERO
 var throw_slot: int = -1
 var throw_origin: Vector2 = Vector2.ZERO
 var bounce_count: int = 0
-## Node the ball homes back to (boomerang behavior): the thrower.
+var hits_this_throw: int = 0
+var hit_targets_this_throw: Dictionary = {}
 var return_owner: Node2D
 var behavior: BallBehavior
 var velocity: Vector2 = Vector2.ZERO
@@ -121,33 +121,25 @@ func speed() -> float:
 	return velocity.length()
 func is_free() -> bool:
 	return state == State.FREE
-
 func is_held() -> bool:
 	return state == State.HELD
-
 func is_stuck() -> bool:
 	return behavior != null and behavior.is_stuck()
-
 func anchor_node() -> Node2D:
 	return _anchor
-
 func is_held_by(anchor: Node2D) -> bool:
 	return state == State.HELD and _anchor == anchor
 
 ## Moves a held ball to another hold anchor (multi-ball stacks re-seat balls).
 func reanchor(anchor: Node2D) -> void:
 	if state == State.HELD: _anchor = anchor
-
 func can_be_caught_by(slot: int) -> bool:
 	return state == State.FREE and not (_ignore_slot == slot and _ignore_left > 0.0)
-
 func power_scale() -> float:
 	var bonus := tune.launch_bonus_per_level * float(grow_level) if tune != null else 0.0
 	return spec.kick_scale * (1.0 + bonus)
-
 func launch_velocity(impulse: Vector2) -> Vector2:
 	return impulse * power_scale()
-
 func try_kick(impulse: Vector2, slot: int, lockout_time: float) -> bool:
 	if state != State.FREE:
 		return false
@@ -161,7 +153,6 @@ func try_kick(impulse: Vector2, slot: int, lockout_time: float) -> bool:
 	is_grounded = false
 	_visuals.on_kick(impulse)
 	return true
-
 func try_attach(anchor: Node2D, slot: int) -> bool:
 	if not can_be_caught_by(slot):
 		return false
@@ -177,7 +168,6 @@ func try_attach(anchor: Node2D, slot: int) -> bool:
 	previous_position = global_position
 	_visuals.on_catch()
 	return true
-
 func try_release(anchor: Node2D, launch: Vector2, slot: int, lockout_time: float, thrower: Node2D = null, assist: float = 0.0, targets: Array[Vector2] = []) -> bool:
 	if state != State.HELD or _anchor != anchor:
 		return false
@@ -272,7 +262,6 @@ func apply_deflection(source_position: Vector2, push_speed: float, retain: float
 	is_grounded = false
 	_visuals.on_bounce(push_speed)
 	_visuals.on_kick(velocity)
-
 func reset_at(at: Vector2) -> void:
 	state = State.FREE
 	_anchor = null
@@ -327,6 +316,15 @@ func _note_touch(slot: int) -> void:
 		pass_made.emit(from_slot, slot, global_position)
 	clean_pass_from = slot
 
+## Records a target hit for the current throw. One hit per target per throw:
+## returns false when `target_id` was already hit in this throw.
+func register_hit(target_id: int) -> bool:
+	if hit_targets_this_throw.has(target_id):
+		return false
+	hit_targets_this_throw[target_id] = true
+	hits_this_throw += 1
+	return true
+
 ## Starts a new shot credit for `slot` from the ball's current position.
 func _begin_shot(slot: int, owner_node: Node2D) -> void:
 	clean_pass_from = slot
@@ -334,6 +332,8 @@ func _begin_shot(slot: int, owner_node: Node2D) -> void:
 	last_throw_slot = slot
 	throw_origin = global_position
 	bounce_count = 0
+	hits_this_throw = 0
+	hit_targets_this_throw.clear()
 	return_owner = owner_node
 	if behavior != null:
 		behavior.on_flight_started(self)
@@ -495,7 +495,6 @@ func debug_circles() -> Array[Dictionary]:
 	if tune == null:
 		return list
 	var entry := {"pos": global_position, "radius": radius(), "color": Color(1.0, 1.0, 1.0, 0.7), "width": 1.5}
-	if is_free():
-		entry["velocity"] = velocity
+	if is_free(): entry["velocity"] = velocity
 	list.append(entry)
 	return list

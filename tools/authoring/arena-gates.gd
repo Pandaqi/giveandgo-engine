@@ -11,6 +11,7 @@ extends RefCounted
 ## fall column, and player/ball spawns that land on a floor before the bottom
 ## edge. Gate gates: gate cells in open air, inside the 2x2 clearance graph
 ## joined to the ball spawns and GATE_CLEARANCE px from every ball spawn.
+## Balance gates (opt in with `balanced`): ArenaBalance even-fill gates.
 ## Monster gates: EnemyStuckProbe on the base arena (slime on every legal cell
 ## in both directions, bat on fake targets) and, per level, every wave
 ## monster (the Shellback pass is exhaustive: every standing cell).
@@ -75,6 +76,8 @@ static func base_problems(spec: ArenaSpec) -> PackedStringArray:
 	issues.append_array(ArenaRules.clearance_problems(spec, grid, checks))
 	issues.append_array(ArenaRules.design_problems(spec, grid))
 	issues.append_array(ArenaOpenness.problems(spec, grid))
+	if spec.balanced:
+		issues.append_array(ArenaBalance.problems(spec, grid))
 	if spec.mirrored and not spec.is_mirrored():
 		issues.append("mirrored flag set on asymmetric rows")
 	issues.append_array(_spawn_fairness_problems(spec, grid))

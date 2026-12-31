@@ -62,6 +62,7 @@ ENGINE_ALLOWED = {
     "lobby": {"stage", "arenas", "players", "balls", "enemies"},
     "placement": {"arenas"},
     "pathing": {"arenas"},
+    "boomerang": set(),
 }
 ENGINE_NAV_PATHS = {}
 FRAMEWORK_CONFIGS = (os.path.join("tools", "framework.json"), os.path.join("tools", "authoring", "framework.json"))

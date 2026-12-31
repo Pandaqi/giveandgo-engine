@@ -1,12 +1,13 @@
 class_name PopStyle
 extends RefCounted
 ## Shared "Pass Ticket" visual language for every Give & Go game:
-##  - finish-line bands: two checker rows that fade into dither, over ink
-##    rules, framing the top and bottom of menus, HUDs, panels and the loading
-##    screen (the in-arena bouncy pads use the same checker/dither top);
+##  - finish-line bands: the simple two-row checker between ink rules, framing
+##    the top and bottom of menus, HUDs, panels and the loading screen (the
+##    in-arena bouncy pads use the same plain checker top);
 ##  - the ball seal (burst.png) behind titles, a bold bottle-cap badge;
 ##  - the twin-chevron pass mark (pass_loop.png): two bold chevrons pointing
-##    forward (>>), the Give & Go emblem;
+##    forward (>>) with a pinstripe groove, diamond notch and speed dots, the
+##    Give & Go emblem;
 ##  - slanted ticket stickers and a short ink-fade loading screen with finish
 ##    bands, the pass mark and a tiling dither field.
 ## Every helper is safe when a texture is missing (it simply skips), and
@@ -56,9 +57,9 @@ static func add_halftone(parent: Control, color: Color = HALFTONE, area: Vector2
 				parent.add_child(dot)
 
 
-## The Give & Go pass mark: two bold chevrons pointing forward (>>). Static
-## on the pixel grid; mirror it with `flip_h` for the other side so both
-## point at the middle. Returns the node (or null when the art is missing).
+## The Give & Go pass mark: two decorated chevrons pointing forward (>>), with
+## pinstripe grooves and speed dots. Static on the pixel grid; mirror with
+## `flip_h`. Returns the node (or null when the art is missing).
 static func add_pass_loop(parent: Control, center: Vector2, size: float, color: Color, flip_h: bool = false) -> TextureRect:
 	var tex := texture(PASS_LOOP_PATH)
 	if parent == null or tex == null:
@@ -100,9 +101,9 @@ static func add_burst(parent: Control, center: Vector2, diameter: float, color: 
 	return node
 
 
-## One finish-line band: two checker rows fading into dither over ink rules.
-## Stretches across `width` and sits at `top_left`. Set `flipped` for the
-## bottom edge of a screen so the dither fades inward.
+## One finish-line band: two plain checker rows between ink rules (the simple
+## look the series keeps). Stretches across `width` at `top_left`; set
+## `flipped` for the bottom edge so the checks mirror inward.
 static func add_finish_band(parent: Control, top_left: Vector2, width: float, color: Color, height: float = 24.0, flipped: bool = false) -> TextureRect:
 	var tex := texture(FINISH_BAND_PATH)
 	if parent == null or tex == null:

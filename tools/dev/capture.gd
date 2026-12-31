@@ -15,8 +15,8 @@ extends SceneTree
 ##             the game's default)
 ##   kitchen=N (any mode with a start_kitchen_index property, e.g. Foodball:
 ##             open that kitchen index first)
-##   clean=1|0 (hide the HUD, hints, pause chrome and results panel: a pure
-##             arena still with the real players in the world, for key art)
+##   clean=1|0 (hide the HUD, hints, pause chrome and results panel for a pure
+##             arena still; scenes with set_capture_clean() hide their own chrome)
 ##   level=0..4  mode=0..2  players=1|2  (start arguments for game scenes)
 ##   seconds=4.0  boot=0.6  stills=1.0,2.5  name=shot  out=<folder>  clip=1|0
 ##   aim=SECONDS (bot keeps the throw button held this long, to still the aim arc)
@@ -65,6 +65,7 @@ var _over_since: float = 0.0
 var _sweep_age: Dictionary = {}
 var _hires: bool = false
 var _clean_root: Node = null
+var _clean_native: bool = false
 
 
 func _initialize() -> void:
@@ -212,10 +213,7 @@ func _run() -> void:
 				hub_v.call("debug_join", DEMO_SCHEMES[index], index)
 			if scene_root.has_method("refresh"):
 				scene_root.call("refresh")
-	elif scene_key != "menu":
-		printerr("capture: scene has no stage")
-		quit(1)
-		return
+	# Any other loaded scene is UI-only (recipe book, settings) and needs no stage.
 	await _wait(boot)
 	var level := int(_arg("level", "0"))
 	var mode := int(_arg("mode", "0"))
@@ -250,7 +248,6 @@ func _run() -> void:
 			scene_root.call("start_round")
 		elif scene_root.has_method("start_match"):
 			scene_root.call("start_match")
-	_clean_root = scene_root if _arg("clean", "0") == "1" else null
 	if _arg("aimpose", "0") == "1" and stage != null:
 		_pose_aim(stage)
 	var tuning_mode := _arg("tuning", "0")
@@ -287,9 +284,13 @@ func _run() -> void:
 		frames_dir = OS.get_temp_dir().path_join("gg-capture-frames-%d" % OS.get_process_id())
 		ReplayExport.remove_dir(frames_dir)
 		DirAccess.make_dir_recursive_absolute(frames_dir)
+	_clean_root = scene_root if _arg("clean", "0") == "1" else null
+	if _clean_root != null and _clean_root.has_method("set_capture_clean"):
+		_clean_root.call("set_capture_clean", true)
+		_clean_native = true
 	while elapsed < seconds:
 		await process_frame
-		if _clean_root != null:
+		if _clean_root != null and not _clean_native:
 			_hide_chrome(_clean_root)
 		var delta := root.get_process_delta_time()
 		elapsed += delta

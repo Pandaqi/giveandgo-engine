@@ -144,6 +144,8 @@ static func step_kind(from_cell: Vector2i, to_cell: Vector2i) -> StringName:
 
 
 ## Number of open cells reachable from `from_point` (connectivity check).
+## This is the free-air graph used by flying or abstract agents; grounded
+## agents use `reachable_ground_cells` instead.
 func reachable_count(from_point: Vector2) -> int:
 	if grid == null:
 		return 0
@@ -163,3 +165,229 @@ func reachable_count(from_point: Vector2) -> int:
 			seen[next] = true
 			queue.append(next)
 	return seen.size()
+
+
+# --- Grounded platformer routing ---------------------------------------------
+# A grounded agent (a customer, a guard, a walking NPC) obeys the arena the
+# way a platformer body does: it stands on solid tiles, walks along floors,
+# jumps up or across a gap with limited reach and falls off ledges under
+# gravity. `find_ground_steps` plans such a route over standing cells only and
+# returns `walk`, `hop` and `drop` steps; `PlatformFollower` plays them with
+# real gravity arcs so nobody glides through walls or floats to a table.
+
+const GROUND_JUMP_UP := 2
+const GROUND_JUMP_SPAN := 3
+const GROUND_MAX_DROP := 14
+## Jump physics shared by the planner and PlatformFollower: a fixed leap speed
+## under gravity. The apex is JUMP_SPEED^2 / (2 * GRAVITY) px, about 2.8 tiles.
+const GROUND_JUMP_SPEED := 520.0
+const GROUND_JUMP_GRAVITY := 1500.0
+const COST_WALK := 1.0
+const COST_HOP := 1.6
+const COST_DROP := 1.2
+
+
+## True when a body can stand in `cell`: open air with a solid (or retracted
+## timed-spike) tile directly below.
+func is_standable(cell: Vector2i) -> bool:
+	if not is_open(cell):
+		return false
+	var below := cell.y + 1
+	if grid.wrap_y:
+		below = posmod(below, rows)
+	elif below < 0 or below >= rows:
+		return false
+	var kind := grid.raw_kind(cell.x, below)
+	return TileKind.is_solid(kind) or kind == TileKind.Kind.TIMED_SPIKE
+
+
+## Closest standing cell around `cell` (spiral rings, nearest first), or NONE.
+func nearest_standable(cell: Vector2i, radius: int = 6) -> Vector2i:
+	if is_standable(cell):
+		return cell
+	for r in range(1, maxi(radius, 0) + 1):
+		var best := NONE
+		var best_distance := INF
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var probe := Vector2i(cell.x + dx, cell.y + dy)
+				if not is_standable(probe):
+					continue
+				var distance := float(dx * dx + dy * dy)
+				if distance < best_distance:
+					best = probe
+					best_distance = distance
+		if best != NONE:
+			return best
+	return NONE
+
+
+## True when the jump arc from one standing cell to another stays in open air.
+## Uses the same gravity arc as PlatformFollower so the planned route and the
+## played jump agree on every sample.
+func _jump_clear(from_cell: Vector2i, to_cell: Vector2i) -> bool:
+	var from := center_of(from_cell)
+	var to := center_of(to_cell)
+	var dy := to.y - from.y
+	var disc := GROUND_JUMP_SPEED * GROUND_JUMP_SPEED + 2.0 * GROUND_JUMP_GRAVITY * dy
+	if disc <= 0.0:
+		return false
+	var flight := (GROUND_JUMP_SPEED + sqrt(disc)) / GROUND_JUMP_GRAVITY
+	var ts := float(maxi(tile_size, 1))
+	for sample in range(1, 16):
+		var t := flight * float(sample) / 16.0
+		var x := lerpf(from.x, to.x, t / flight)
+		var y := from.y - GROUND_JUMP_SPEED * t + 0.5 * GROUND_JUMP_GRAVITY * t * t
+		var cell := Vector2i(int(floor(x / ts)), int(floor(y / ts)))
+		if not is_open(cell):
+			return false
+	return true
+
+
+## Shortest grounded route from one cell to another: walk, hop and drop moves
+## over standing cells only. Empty when unreachable or the cells coincide.
+func find_ground_cells(from_point: Vector2, to_point: Vector2, jump_up: int = GROUND_JUMP_UP,
+		jump_span: int = GROUND_JUMP_SPAN) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if grid == null:
+		return out
+	var start := nearest_standable(cell_of(from_point))
+	var goal := nearest_standable(cell_of(to_point))
+	if start == NONE or goal == NONE or start == goal:
+		return out
+	var dist: Dictionary = {start: 0.0}
+	var prev: Dictionary = {start: start}
+	var frontier: Array[Vector2i] = [start]
+	while not frontier.is_empty():
+		var best_index := 0
+		var best_cost := INF
+		for index in frontier.size():
+			var cost := float(dist[frontier[index]])
+			if cost < best_cost:
+				best_cost = cost
+				best_index = index
+		var cell: Vector2i = frontier[best_index]
+		frontier.remove_at(best_index)
+		if cell == goal:
+			break
+		for edge: Dictionary in _ground_edges(cell, jump_up, jump_span):
+			var next: Vector2i = edge["to"] as Vector2i
+			var next_cost := best_cost + float(edge["cost"])
+			if dist.has(next) and float(dist[next]) <= next_cost:
+				continue
+			dist[next] = next_cost
+			prev[next] = cell
+			if not frontier.has(next):
+				frontier.append(next)
+	if not prev.has(goal):
+		return out
+	var cells: Array[Vector2i] = []
+	var cursor := goal
+	while cursor != start:
+		cells.append(cursor)
+		cursor = prev[cursor] as Vector2i
+	cells.reverse()
+	out.assign(cells)
+	return out
+
+
+## Legal grounded moves out of one standing cell.
+func _ground_edges(cell: Vector2i, jump_up: int, jump_span: int) -> Array[Dictionary]:
+	var edges: Array[Dictionary] = []
+	# Walk to the neighbouring floor cell on the same row.
+	for dx: int in [-1, 1]:
+		var walk := Vector2i(cell.x + dx, cell.y)
+		if is_standable(walk):
+			edges.append({"to": walk, "kind": STEP_WALK, "cost": COST_WALK})
+	# Jumps: up to `jump_up` tiles higher within `jump_span` columns, or across
+	# a gap on the same row.
+	for rise in range(0, maxi(jump_up, 0) + 1):
+		for dx in range(-jump_span, jump_span + 1):
+			if rise == 0 and absi(dx) < 2:
+				continue
+			if absi(dx) > jump_span or (rise > 0 and absi(dx) > jump_span):
+				continue
+			var target := Vector2i(cell.x + dx, cell.y - rise)
+			if target.y < 0 or not in_bounds(target) or not is_standable(target):
+				continue
+			if not _jump_clear(cell, target):
+				continue
+			edges.append({"to": target, "kind": STEP_HOP, "cost": COST_HOP + 0.15 * float(rise)})
+	# Drops: step off a ledge into the next open column and fall straight down
+	# to the first solid tile below.
+	for dx: int in [-1, 1]:
+		var side := Vector2i(cell.x + dx, cell.y)
+		if not is_open(side):
+			continue
+		for step in range(1, GROUND_MAX_DROP + 1):
+			var row := cell.y + step
+			if row >= rows:
+				if not grid.wrap_y:
+					break
+				row = posmod(row, rows)
+			var kind := grid.raw_kind(side.x, row)
+			if not (TileKind.is_solid(kind) or kind == TileKind.Kind.TIMED_SPIKE):
+				continue
+			var landing := Vector2i(side.x, posmod(row - 1, rows) if grid.wrap_y else row - 1)
+			if is_standable(landing):
+				edges.append({"to": landing, "kind": STEP_DROP, "cost": COST_DROP + 0.06 * float(step)})
+			break
+	return edges
+
+
+## Grounded route as waypoints: each step has `cell`, `position` (tile centre)
+## and `kind` (&"walk", &"hop" up/across or &"drop" down). Empty when there is
+## no grounded route; an end point in the same cell returns one walk step.
+func find_ground_steps(from_point: Vector2, to_point: Vector2, jump_up: int = GROUND_JUMP_UP,
+		jump_span: int = GROUND_JUMP_SPAN) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if grid == null:
+		return out
+	var start := nearest_standable(cell_of(from_point))
+	var goal := nearest_standable(cell_of(to_point))
+	if start == NONE or goal == NONE:
+		return out
+	if start == goal:
+		if from_point.distance_to(to_point) > 0.5:
+			out.append({"cell": goal, "position": center_of(goal), "kind": STEP_WALK})
+		return out
+	var cells := find_ground_cells(from_point, to_point, jump_up, jump_span)
+	if cells.is_empty():
+		return out
+	var previous := start
+	for cell in cells:
+		var kind: StringName = STEP_WALK
+		if cell.y < previous.y:
+			kind = STEP_HOP
+		elif cell.y > previous.y:
+			kind = STEP_DROP
+		elif absi(cell.x - previous.x) >= 2:
+			kind = STEP_HOP
+		out.append({"cell": cell, "position": center_of(cell), "kind": kind})
+		previous = cell
+	return out
+
+
+## All standing cells a grounded agent can reach from `from_point`.
+func reachable_ground_cells(from_point: Vector2, jump_up: int = GROUND_JUMP_UP,
+		jump_span: int = GROUND_JUMP_SPAN) -> Dictionary:
+	var seen: Dictionary = {}
+	if grid == null:
+		return seen
+	var start := nearest_standable(cell_of(from_point))
+	if start == NONE:
+		return seen
+	seen[start] = true
+	var queue: Array[Vector2i] = [start]
+	var head := 0
+	while head < queue.size():
+		var cell: Vector2i = queue[head]
+		head += 1
+		for edge: Dictionary in _ground_edges(cell, jump_up, jump_span):
+			var next: Vector2i = edge["to"] as Vector2i
+			if not seen.has(next):
+				seen[next] = true
+				queue.append(next)
+	return seen

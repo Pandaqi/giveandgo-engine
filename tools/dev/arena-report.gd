@@ -50,6 +50,8 @@ func _initialize() -> void:
 					grown_ok = false
 		var verdict := "PASS" if issues.is_empty() else "FAIL"
 		print("%s  %-16s  %s  spots %d" % [verdict, spec.display_name, ArenaOpenness.summary_line(info), int(info["spots"])])
+		if spec.balanced:
+			print("      balance: %s" % ArenaBalance.summary_line(ArenaBalance.report(spec, grid)))
 		for issue in issues:
 			print("      - %s" % issue)
 		if check_growth:

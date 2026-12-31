@@ -2,9 +2,9 @@ extends SceneTree
 ## Steam key art and capsule renderer for the Give & Go series ("Pass Ticket").
 ## Every capsule is framed from a real in-arena capture: the actual arena
 ## world with the real cooks, customers and dishes inside it at matching
-## scale (no pasted sprites on top). The layout adds the series marks: finish
-## line bands (checker fading into dither), the ball seal, the twin-chevron
-## pass mark, bold titles and ticket stickers. Three bold layouts exist:
+## scale (no pasted sprites on top). The layout adds the series marks: the
+## simple checker finish-line bands, the ball seal, the decorated twin-chevron
+## pass mark, bold titles and swallowtail cut-in-side banners. Three layouts:
 ##   a = Ticket Band   (shipped): still + ink title scrim + bottom finish band
 ##   b = Big Type      : huge centred title over a dimmed still + giant seal
 ##   c = Ticket Stub   : cream ticket strip on the left, still on the right
@@ -15,6 +15,7 @@ const MARK_PATH := "res://giveandgo-engine/core/ui/art/icons/pass_loop.png"
 const BAND_PATH := "res://giveandgo-engine/core/ui/art/icons/finish_band.png"
 const GRID := 2.0
 const INK := Color(0.05, 0.05, 0.12, 1.0)
+const SteamMarks := preload("res://giveandgo-engine/tools/dev/steam-marks.gd")
 var BACKDROP := Color(0.04, 0.055, 0.13, 1.0)
 var YELLOW := Color(1.0, 0.82, 0.25, 1.0)
 var PINK := Color(1.0, 0.36, 0.55, 1.0)
@@ -407,7 +408,7 @@ func _paint_art(canvas: CanvasItem, lay: Dictionary, front: bool) -> void:
 		if lay.has("icon"):
 			_paint_icon_ball(canvas, lay["icon"])
 		for ribbon: Dictionary in lay["ribbons"]:
-			_ribbon_draw(canvas, ribbon)
+			SteamMarks.ribbon(canvas, _bold, ribbon)
 		for text: Dictionary in lay["texts"]:
 			_text_draw(canvas, text)
 func _paint_back(canvas: CanvasItem, lay: Dictionary) -> void:
@@ -426,7 +427,7 @@ func _paint_back(canvas: CanvasItem, lay: Dictionary) -> void:
 		var rect := Rect2((seal["pos"] as Vector2) - Vector2(size, size) * 0.5, Vector2(size, size))
 		canvas.draw_texture_rect(_seal_tex, rect, false, seal["color"] as Color)
 	for band: Dictionary in lay["bands"]:
-		_finish_band(canvas, float(band.get("width", w)), band)
+		SteamMarks.finish_band(canvas, _band_tex, float(band.get("width", w)), band)
 	for item: Dictionary in lay["marks"]:
 		if _mark_tex == null:
 			continue
@@ -446,19 +447,6 @@ func _bg_shot_draw(canvas: CanvasItem, lay: Dictionary, tex: Texture2D) -> void:
 	var off_x := _e((draw_w - w) * 0.5)
 	var off_y := _e((draw_h - h) * float(lay.get("crop_y", 0.5)))
 	canvas.draw_texture_rect(tex, Rect2(-off_x, -off_y, draw_w, draw_h), false)
-func _finish_band(canvas: CanvasItem, full_w: float, band: Dictionary) -> void:
-	if _band_tex == null:
-		return
-	var w := float(band.get("width", full_w))
-	var height := float(band["height"])
-	var y := float(band["y"])
-	if bool(band["flip"]):
-		canvas.draw_set_transform(Vector2(0.0, y + height), 0.0, Vector2(w / 1280.0, -height / 24.0))
-		canvas.draw_texture_rect(_band_tex, Rect2(0.0, 0.0, 1280.0, 24.0), false, band["color"] as Color)
-	else:
-		canvas.draw_set_transform(Vector2(0.0, y), 0.0, Vector2(w / 1280.0, height / 24.0))
-		canvas.draw_texture_rect(_band_tex, Rect2(0.0, 0.0, 1280.0, 24.0), false, band["color"] as Color)
-	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 func _paint_icon_ball(canvas: CanvasItem, spec: Dictionary) -> void:
 	if _ball_tex == null:
 		return
@@ -469,16 +457,6 @@ func _paint_icon_ball(canvas: CanvasItem, spec: Dictionary) -> void:
 	src = maxf(2.0, round(src / 2.0) * 2.0)
 	var origin := Vector2(round((_ball_tex.get_width() - src) * 0.5 / 2.0) * 2.0, round((_ball_tex.get_height() - src) * 0.5 / 2.0) * 2.0)
 	canvas.draw_texture_rect_region(_ball_tex, Rect2(round(x), round(y), size, size), Rect2(origin, Vector2(src, src)))
-func _ribbon_draw(canvas: CanvasItem, ribbon: Dictionary) -> void:
-	var box: Vector2 = ribbon["box"]
-	var font_size: int = ribbon["size"]
-	var center: Vector2 = ribbon["pos"]
-	var rect := Rect2(center - box * 0.5, box)
-	canvas.draw_rect(Rect2(rect.position + Vector2(4.0, 4.0), box), Color(0.0, 0.0, 0.0, 0.4), true)
-	canvas.draw_rect(rect.grow(4.0), INK, true)
-	canvas.draw_rect(rect, ribbon["color"], true)
-	var width := _bold.get_string_size(ribbon["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	canvas.draw_string(_bold, Vector2(rect.position.x + round((box.x - width) * 0.5), center.y + font_size * 0.34), ribbon["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
 func _text_draw(canvas: CanvasItem, text: Dictionary) -> void:
 	var pos: Vector2 = text["pos"]
 	var width: float = text["width"]
