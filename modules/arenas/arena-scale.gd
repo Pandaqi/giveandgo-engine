@@ -25,6 +25,9 @@ const COLUMNS_PER_STEP := 4
 const ROWS_PER_STEP := 2
 const SOLID := "#"
 const EMPTY := "."
+const GROW_CACHE_LIMIT := 128
+
+static var _grow_cache: Dictionary = {}
 
 
 ## Returns `base` grown by up to `steps` safe steps (the same object when it
@@ -103,7 +106,12 @@ static func remap_goals(goals: Array[GoalPlacement], arena: ArenaSpec) -> Array[
 
 
 static func _grow_once(spec: ArenaSpec) -> ArenaSpec:
+	var cache_key := _grow_key(spec)
+	if _grow_cache.has(cache_key):
+		var cached: Variant = _grow_cache[cache_key]
+		return (cached as ArenaSpec).duplicate(true) if cached != null else null
 	var double_bridge := spec.tight and spec.columns > spec.base_columns
+	var result: ArenaSpec = null
 	for pair in _candidate_pairs(spec, floori(spec.columns * 0.5)):
 		for centre_stone: bool in [false, true]:
 			for widen: bool in [false, true]:
@@ -115,8 +123,26 @@ static func _grow_once(spec: ArenaSpec) -> ArenaSpec:
 					continue
 				if not _clearance_problems(cand, grid).is_empty():
 					continue
-				return cand
-	return null
+				result = cand
+				break
+			if result != null:
+				break
+		if result != null:
+			break
+	if _grow_cache.size() >= GROW_CACHE_LIMIT:
+		_grow_cache.clear()
+	_grow_cache[cache_key] = result
+	return result.duplicate(true) if result != null else null
+
+
+## Everything `_grow_once` reads from the input arena, packed into a digest.
+static func _grow_key(spec: ArenaSpec) -> String:
+	var parts := PackedStringArray([
+		str(spec.tight), str(spec.columns), str(spec.rows), str(spec.base_columns), str(spec.tile_size),
+		"|".join(spec.solid_rows), str(spec.player_spawns), str(spec.ball_spawns), str(spec.enemy_spawns),
+		str(spec.target_spots), str(spec.markers), str(spec.column_map), str(spec.row_map),
+	])
+	return "|".join(parts).md5_text()
 
 
 static func _clearance_problems(spec: ArenaSpec, grid: ArenaGrid) -> PackedStringArray:

@@ -38,9 +38,17 @@ const TARGET_REACH_RADII := 0.85
 ## gate, level mobility gate, grown-step gates, repeated runs); the probe is
 ## deterministic, so each pair is simulated once and then reused from the
 ## user:// cache file. Bump CACHE_VERSION whenever the probe itself changes.
-const CACHE_VERSION := 1
+const CACHE_VERSION := 2
 const CACHE_PATH := "user://enemy-stuck-probe-cache.json"
-const ENGINE_DIRS: Array[String] = ["res://giveandgo-engine/modules/enemies", "res://giveandgo-engine/modules/arenas"]
+## Engine code that drives the simulated enemy (recursive) and the arena
+## collision helpers it uses. Other arena tools (gates, openness, scaling) are
+## deliberately left out so tuning them does not invalidate cached probes.
+const ENGINE_DIRS: Array[String] = ["res://giveandgo-engine/modules/enemies"]
+const ENGINE_FILES: Array[String] = [
+	"res://giveandgo-engine/modules/arenas/arena-grid.gd",
+	"res://giveandgo-engine/modules/arenas/tile-kind.gd",
+	"res://giveandgo-engine/modules/arenas/tile-mover.gd",
+]
 static var _cache: Dictionary = {}
 static var _disk_loaded: bool = false
 static var _disk_dirty: bool = false
@@ -126,21 +134,30 @@ static func _engine_fingerprint() -> String:
 	var parts := PackedStringArray(["v%d" % CACHE_VERSION])
 	var paths: Array[String] = []
 	for dir_path in ENGINE_DIRS:
-		var dir := DirAccess.open(dir_path)
-		if dir == null:
-			continue
-		dir.list_dir_begin()
-		var entry := dir.get_next()
-		while not entry.is_empty():
-			if not dir.current_is_dir() and entry.ends_with(".gd"):
-				paths.append(dir_path.path_join(entry))
-			entry = dir.get_next()
-		dir.list_dir_end()
+		_collect_gd(dir_path, paths)
+	for path in ENGINE_FILES:
+		if FileAccess.file_exists(path):
+			paths.append(path)
 	paths.sort()
 	for path in paths:
 		parts.append("%s:%s" % [path.get_file(), FileAccess.get_md5(path)])
 	_engine_stamp = str("|".join(parts).md5_text())
 	return _engine_stamp
+
+
+static func _collect_gd(dir_path: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while not entry.is_empty():
+		if dir.current_is_dir():
+			_collect_gd(dir_path.path_join(entry), out)
+		elif entry.ends_with(".gd"):
+			out.append(dir_path.path_join(entry))
+		entry = dir.get_next()
+	dir.list_dir_end()
 
 
 static func _load_disk() -> void:

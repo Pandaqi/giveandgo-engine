@@ -18,6 +18,12 @@ extends RefCounted
 ## - 80% or more of the spots can reach another standing spot 6+ tiles away
 ##   along a straight clear line, and the average spot sees 6 or more of them.
 ## `tools/dev/arena-report.gd` prints these numbers for every shipped arena.
+##
+## Speed: `report()` works on a flat cell byte table (0 empty, 1 solid/bouncy,
+## 2 hazard/other) instead of calling `grid.raw_kind()` inside the hot ray and
+## line loops, stops rays once they pass the longest threshold (8+ tiles), and
+## caches its result per grid signature. The numbers are identical to the
+## reference sampling (0.1 tile steps).
 
 const MAX_EMPTY_SQUARE := 5
 const RAY_COUNT := 32
@@ -33,6 +39,12 @@ const MIN_REACH_FRACTION := 0.8
 const MIN_AVG_TARGETS := 6.0
 const RAY_RANGE := 24.0
 const STEP := 0.1
+const CELL_EMPTY := 0
+const CELL_STAND := 1
+const CELL_OTHER := 2
+const REPORT_CACHE_LIMIT := 256
+
+static var _report_cache: Dictionary = {}
 
 
 ## All openness numbers for one arena. Keys: empty_square (side length in
@@ -44,8 +56,12 @@ const STEP := 0.1
 static func report(spec: ArenaSpec, grid: ArenaGrid) -> Dictionary:
 	var cols := spec.columns
 	var rows := spec.rows
-	var square := _largest_empty_square(grid, cols, rows)
-	var spots := _standing_cells(grid, cols, rows)
+	var key := "%d|%d|%s" % [cols, rows, grid.signature()]
+	if _report_cache.has(key):
+		return (_report_cache[key] as Dictionary).duplicate()
+	var cells := _cell_table(grid, cols, rows)
+	var square := _largest_empty_square(cells, cols, rows)
+	var spots := _standing_cells(cells, cols, rows)
 	var dirs: Array[Vector2] = []
 	for k in RAY_COUNT:
 		var angle := TAU * float(k) / float(RAY_COUNT)
@@ -58,7 +74,7 @@ static func report(spec: ArenaSpec, grid: ArenaGrid) -> Dictionary:
 		var long_count := 0
 		var has_smash := false
 		for dir in dirs:
-			var length := _ray_length(grid, cols, rows, origin, dir)
+			var length := _ray_length(cells, cols, rows, origin, dir)
 			if length >= RAY_TILES:
 				rays_long += 1
 			if length >= LONG_RAY_TILES:
@@ -72,13 +88,18 @@ static func report(spec: ArenaSpec, grid: ArenaGrid) -> Dictionary:
 	var targets: Array[int] = []
 	targets.resize(spots.size())
 	targets.fill(0)
+	var target_range_sq := TARGET_TILES * TARGET_TILES
 	for i in spots.size():
-		var a := Vector2(float(spots[i].x) + 0.5, float(spots[i].y) + 0.5)
+		var ax := float(spots[i].x) + 0.5
+		var ay := float(spots[i].y) + 0.5
 		for j in range(i + 1, spots.size()):
-			var b := Vector2(float(spots[j].x) + 0.5, float(spots[j].y) + 0.5)
-			if a.distance_to(b) < TARGET_TILES:
+			var bx := float(spots[j].x) + 0.5
+			var by := float(spots[j].y) + 0.5
+			var dx := bx - ax
+			var dy := by - ay
+			if dx * dx + dy * dy < target_range_sq:
 				continue
-			if _line_clear(grid, cols, rows, a, b):
+			if _line_clear(cells, cols, rows, ax, ay, dx, dy):
 				targets[i] += 1
 				targets[j] += 1
 	var count := spots.size()
@@ -89,7 +110,7 @@ static func report(spec: ArenaSpec, grid: ArenaGrid) -> Dictionary:
 		if value >= 1:
 			reach += 1
 	var divisor := float(maxi(count, 1))
-	return {
+	var result := {
 		"empty_square": square.x,
 		"empty_square_at": Vector2i(square.y, square.z),
 		"spots": count,
@@ -99,6 +120,10 @@ static func report(spec: ArenaSpec, grid: ArenaGrid) -> Dictionary:
 		"reach": float(reach) / divisor,
 		"avg_targets": float(total_targets) / divisor,
 	}
+	if _report_cache.size() >= REPORT_CACHE_LIMIT:
+		_report_cache.clear()
+	_report_cache[key] = result.duplicate()
+	return result
 
 
 ## Human-readable gate failures (empty = the arena is open enough and its
@@ -141,8 +166,25 @@ static func summary_line(info: Dictionary) -> String:
 	]
 
 
+## Flat cell table: 0 empty, 1 solid or bouncy (standable floor), 2 anything
+## else (spikes, pads, other hazards => blocking for lines).
+static func _cell_table(grid: ArenaGrid, cols: int, rows: int) -> PackedByteArray:
+	var cells := PackedByteArray()
+	cells.resize(cols * rows)
+	for row in rows:
+		for col in cols:
+			var kind := grid.raw_kind(col, row)
+			if kind == TileKind.Kind.EMPTY:
+				cells[row * cols + col] = CELL_EMPTY
+			elif kind == TileKind.Kind.SOLID or kind == TileKind.Kind.BOUNCY:
+				cells[row * cols + col] = CELL_STAND
+			else:
+				cells[row * cols + col] = CELL_OTHER
+	return cells
+
+
 ## Largest all-empty axis-aligned square as (side, top-left col, top-left row).
-static func _largest_empty_square(grid: ArenaGrid, cols: int, rows: int) -> Vector3i:
+static func _largest_empty_square(cells: PackedByteArray, cols: int, rows: int) -> Vector3i:
 	var best := 0
 	var best_col := 0
 	var best_row := 0
@@ -153,8 +195,9 @@ static func _largest_empty_square(grid: ArenaGrid, cols: int, rows: int) -> Vect
 		var current: Array[int] = []
 		current.resize(cols)
 		current.fill(0)
+		var row_offset := row * cols
 		for col in cols:
-			if grid.raw_kind(col, row) != TileKind.Kind.EMPTY:
+			if cells[row_offset + col] != CELL_EMPTY:
 				continue
 			var up := previous[col]
 			var left := current[col - 1] if col > 0 else 0
@@ -170,42 +213,49 @@ static func _largest_empty_square(grid: ArenaGrid, cols: int, rows: int) -> Vect
 
 
 ## Standing spots: open cell, open air above it, solid or bouncy tile below.
-static func _standing_cells(grid: ArenaGrid, cols: int, rows: int) -> Array[Vector2i]:
+static func _standing_cells(cells: PackedByteArray, cols: int, rows: int) -> Array[Vector2i]:
 	var spots: Array[Vector2i] = []
 	for row in range(1, rows - 1):
+		var row_offset := row * cols
+		var above_offset := row_offset - cols
+		var below_offset := row_offset + cols
 		for col in cols:
-			if grid.raw_kind(col, row) != TileKind.Kind.EMPTY:
+			if cells[row_offset + col] != CELL_EMPTY:
 				continue
-			if grid.raw_kind(col, row - 1) != TileKind.Kind.EMPTY:
+			if cells[above_offset + col] != CELL_EMPTY:
 				continue
-			var below := grid.raw_kind(col, row + 1)
-			if below == TileKind.Kind.SOLID or below == TileKind.Kind.BOUNCY:
+			if cells[below_offset + col] == CELL_STAND:
 				spots.append(Vector2i(col, row))
 	return spots
 
 
-static func _ray_length(grid: ArenaGrid, cols: int, rows: int, origin: Vector2, dir: Vector2) -> float:
+## Clear distance of a ray in tiles. Stops once it is past the longest
+## threshold (8+ tiles) because longer values never change a gate.
+static func _ray_length(cells: PackedByteArray, cols: int, rows: int, origin: Vector2, dir: Vector2) -> float:
 	var dist := 0.0
+	var cap := SMASH_TILES + STEP * 2.0
 	while dist < RAY_RANGE:
 		dist += STEP
 		var col := int(floor(origin.x + dir.x * dist))
 		var row := int(floor(origin.y + dir.y * dist))
 		if col < 0 or col >= cols or row < 0 or row >= rows:
 			return dist - STEP
-		if grid.raw_kind(col, row) != TileKind.Kind.EMPTY:
+		if cells[row * cols + col] != CELL_EMPTY:
 			return dist - STEP
+		if dist >= cap:
+			return SMASH_TILES + STEP
 	return RAY_RANGE
 
 
-static func _line_clear(grid: ArenaGrid, cols: int, rows: int, a: Vector2, b: Vector2) -> bool:
-	var distance := a.distance_to(b)
+static func _line_clear(cells: PackedByteArray, cols: int, rows: int, ax: float, ay: float, dx: float, dy: float) -> bool:
+	var distance := sqrt(dx * dx + dy * dy)
 	var steps := int(ceil(distance / STEP))
 	for index in range(1, steps):
 		var t := float(index) / float(steps)
-		var col := int(floor(a.x + (b.x - a.x) * t))
-		var row := int(floor(a.y + (b.y - a.y) * t))
+		var col := int(floor(ax + dx * t))
+		var row := int(floor(ay + dy * t))
 		if col < 0 or col >= cols or row < 0 or row >= rows:
 			return false
-		if grid.raw_kind(col, row) != TileKind.Kind.EMPTY:
+		if cells[row * cols + col] != CELL_EMPTY:
 			return false
 	return true
