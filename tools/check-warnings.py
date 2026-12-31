@@ -19,7 +19,9 @@ import time
 
 ENGINE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.abspath(os.getcwd())
-GODOT = os.path.join(ROOT, "engines", "godot-v4.8.exe")
+GODOT = os.path.join(os.path.dirname(ROOT), "engines", "godot-v4.8.exe")
+if not os.path.exists(GODOT):
+    GODOT = os.path.join(ROOT, "engines", "godot-v4.8.exe")
 PROJECT = os.path.join(ROOT, "project.godot")
 
 # Every warning that is on ("warn") in a default Godot 4.8 project. These are
